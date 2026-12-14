@@ -32,7 +32,7 @@ MediaMTX tarayıcı yayın sayfası: `https://MEDIAMTX_HOST/omega/publish`. Üre
 - Üretimde OMEGA ve MediaMTX için HTTPS kullan, yayın girişini güvenlik duvarıyla sınırla.
 - Anahtarın açığa çıktığından şüphelenirsen TikTok'tan yenile.
 
-## Sürekli yayın sınırı\nTikTok olay bağlantısı Node sunucusunda kalıcıdır; ancak görüntü ve sesin WHIP yayıncısı şu an Android/masaüstü tarayıcısında çalışır. Telefon tarayıcısı kapanırsa, uykuya alınırsa veya mikrofon izni düşerse MediaMTX kaynağı kesilir ve FFmpeg aktarımı sona erebilir. Gerçek 7/24 kullanım için sahne render'ı, karakter animasyonu ve TTS'nin VPS üzerinde çalışan ayrı bir yayın işçisine taşınması gerekir.\n\n## Sınırlar
+## Yedekleme\nVPS üzerinde `sudo bash scripts/backup-vps.sh` komutu veri hacmini ve `.env`/medya yapılandırmasını `/root/omega-backups` altına alır. Yapılandırma arşivi yönetici ve yayıncı parolalarını içerdiği için güvenli saklanmalıdır.\n\n## Sürekli yayın sınırı\nTikTok olay bağlantısı Node sunucusunda kalıcıdır; ancak görüntü ve sesin WHIP yayıncısı şu an Android/masaüstü tarayıcısında çalışır. Telefon tarayıcısı kapanırsa, uykuya alınırsa veya mikrofon izni düşerse MediaMTX kaynağı kesilir ve FFmpeg aktarımı sona erebilir. Gerçek 7/24 kullanım için sahne render'ı, karakter animasyonu ve TTS'nin VPS üzerinde çalışan ayrı bir yayın işçisine taşınması gerekir.\n\n## Sınırlar
 - Bu sistem TikTok LIVE oluşturmaz veya başlatmaz. TikTok'un verdiği RTMP adresine mevcut bir medya kaynağını aktarır.
 - FFmpeg aktarımı başlamadan önce MediaMTX `omega` yolunda ses ve görüntü kaynağı bulunmalıdır.
 - WebRTC sahnesi seçilen Ali/Veli görsellerini, telefon mikrofonunu ve sunucu TTS konuşmalarını gönderir. Gerçek yüz takibi yapan 3D dudak senkronizasyonu henüz yoktur.
