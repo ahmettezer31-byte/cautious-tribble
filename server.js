@@ -171,7 +171,7 @@ function rememberViewer(user, nickname, eventType, details = {}) {
   profile.nickname = cleanName(nickname); profile.lastSeen = now;
   if (eventType === "comment") {
     profile.comments++;
-    profile.lastComment = String(details.comment || "").replace(/[\\u0000-\\u001f\\u007f]/g, " ").slice(0,160);
+    profile.lastComment = String(details.comment || "").replace(/[\u0000-\u001f\u007f]/g, " ").slice(0,160);
   }
   if (eventType === "gift") { profile.gifts += Number(details.count || 1); profile.diamonds += Number(details.diamonds || 0); profile.lastGift = cleanName(details.giftName || "hediye"); }
   if (eventType === "follow") profile.follows++;
