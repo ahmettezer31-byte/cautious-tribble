@@ -24,6 +24,15 @@ test("server health and protected RTMP controls", async t => {
   assert.equal(ready, true, "server should start and answer health checks");
   const health = await (await fetch(base + "/api/health")).json();
   assert.equal(health.ok, true);
+  const readinessResponse = await fetch(base + "/api/ready");
+  assert.equal(readinessResponse.status, 200);
+  const readiness = await readinessResponse.json();
+  assert.equal(readiness.ok, true);
+  assert.equal(readiness.readyForLive, false, "LIVE must not be marked ready before TikTok connects");
+  assert.deepEqual(readiness.checks.map(item => item.id), ["server", "tiktok", "ai", "tts", "media", "rtmp"]);
+  assert.equal(readiness.checks.find(item => item.id === "tiktok").state, "waiting");
+  assert.equal(readiness.checks.find(item => item.id === "ai").state, "needs-config");
+  assert.equal(JSON.stringify(readiness).includes("test-only-secret"), false, "readiness response must never expose admin secrets");
   const status = await (await fetch(base + "/api/broadcast/status")).json();
   assert.equal(status.running, false);
   const denied = await fetch(base + "/api/broadcast/start", {
