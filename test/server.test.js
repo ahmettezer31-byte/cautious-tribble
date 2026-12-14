@@ -10,7 +10,10 @@ test("Caddy exposes WHIP CORS headers on authenticated media responses", async (
   const config = await readFile(new URL("../Caddyfile", import.meta.url), "utf8");
   const whip = config.split("handle @whip {")[1]?.split("\n  }")[0] || "";
   assert.match(whip, /header Access-Control-Allow-Origin "https:\/\/\{\$OMEGA_HOST\}"/);
-  assert.match(whip, /header Access-Control-Expose-Headers "Location"/);
+  assert.match(whip, /header Access-Control-Expose-Headers "Location, ETag, Link"/);
+  const preflight = config.split("handle @whip_preflight {")[1]?.split("\\n  }")[0] || "";
+  assert.match(preflight, /header Access-Control-Allow-Methods "POST, PATCH, DELETE, OPTIONS"/);
+  assert.match(preflight, /header Access-Control-Allow-Headers "Authorization, Content-Type, If-Match, Link"/);
   assert.match(whip, /basic_auth/);
   assert.match(whip, /reverse_proxy mediamtx:8889/);
 });
