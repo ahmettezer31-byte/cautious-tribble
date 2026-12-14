@@ -187,8 +187,9 @@ app.post("/api/ai/line", async (req,res) => {
   if (!process.env.AI_API_URL || !process.env.AI_API_KEY || !process.env.AI_MODEL) return res.status(503).json({error:"Yapay zekâ sohbet servisi henüz yapılandırılmadı. Sunucuya AI_API_URL, AI_API_KEY ve AI_MODEL eklenmeli."});
   try {
     const recent = db.lines.slice(-30).map(x=>x.host+": "+x.text).join("\n");
-    const prompt = `Sen İKİ KAFADAR AI TV'de Türkçe konuşan ${host}'sun. Doğal, kısa, canlı yayın sohbeti yap. Diğer sunucuya cevap ver, yeni konu açabilirsin. Aynı espriyi, soruyu veya anlamı tekrar etme. Ege şivesi kullanma. İzleyici yorumu uydurma. Sadece söyleyeceğin cümleyi yaz.\nBağlam: ${context}\nSon konuşmalar:\n${recent}`;
-    const r = await fetch(process.env.AI_API_URL, {method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+process.env.AI_API_KEY},body:JSON.stringify({model:process.env.AI_MODEL,messages:[{role:"user",content:prompt}],temperature:0.9})});
+    const persona = host === "Goca Ali" ? "Olgun, tok sözlü, kendinden emin, pratik zekâlı; Veli ile tatlı atışır, bazen inat eder ama kırıcı olmaz." : "Enerjik, meraklı, hazırcevap; Ali abiye takılır, sorular sorar ve sohbeti canlı tutar.";
+    const prompt = `Sen İKİ KAFADAR AI TV programının ${host} sunucususun. Kişilik: ${persona} Standart Türkiye Türkçesi kullan, Ege şivesi kullanma. 1-2 kısa, doğal konuşma cümlesi üret. Diğer sunucunun son sözünü dikkate al. Gerçek izleyici adı ve yorumu verilmişse ismiyle hitap et ve cevap ver. Yorum, hediye veya olay uydurma. Son 30 repliğin anlamını, espri fikrini ve soru kalıbını tekrarlama. Sürekli selamlama yapma. Yalnızca söylenecek cümleyi yaz.\nBağlam: ${context}\nSon konuşmalar:\n${recent}`;
+    const r = await fetch(process.env.AI_API_URL, {method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+process.env.AI_API_KEY},body:JSON.stringify({model:process.env.AI_MODEL,messages:[{role:"user",content:prompt}],temperature:0.92,max_tokens:110})});
     if (!r.ok) throw new Error("AI sağlayıcısı HTTP "+r.status);
     const j = await r.json(); const line = j.choices?.[0]?.message?.content?.trim();
     if (!line) throw new Error("AI yanıtı boş döndü.");
