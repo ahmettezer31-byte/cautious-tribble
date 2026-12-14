@@ -7,7 +7,8 @@ const stage=document.getElementById("modelStage");
 if(canvas&&status){
  let renderer;
  try{renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true})}
- catch(error){status.textContent="Bu telefonda WebGL 3D desteği açılamadı. 2D yayın sahnesi kullanılabilir. "+(error?.message||"");return}
+ catch(error){status.textContent="Bu telefonda WebGL 3D desteği açılamadı. 2D yayın sahnesi kullanılabilir. "+(error?.message||"");renderer=null}
+ if(renderer){
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
  renderer.setSize(960,540,false);
  renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -152,4 +153,5 @@ if(canvas&&status){
  animate();
  window.Omega3D={renderer,scene,slots,getCanvas:()=>canvas,hasModel:name=>!!slots[name],setHostPose,setSpeechProgress,poseState,morphs,arms,setCamera};
  window.addEventListener("resize",()=>{renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.render(scene,camera)});
+ }
 }
