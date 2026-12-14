@@ -10,8 +10,17 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 // One trusted reverse-proxy hop (Render/Nginx) so rate limits use the visitor IP.
 app.set("trust proxy", 1);
+app.disable("x-powered-by");
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(self), geolocation=()");
+  if (req.secure || req.get("x-forwarded-proto") === "https") res.setHeader("Strict-Transport-Security", "max-age=15552000; includeSubDomains");
+  next();
+});
 const PORT = process.env.PORT || 3000;
-const DATA_DIR = path.join(__dirname, "data");
+const DATA_DIR = process.env.OMEGA_DATA_DIR || path.join(__dirname, "data");
 const DB_FILE = path.join(DATA_DIR, "history.json");
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
@@ -21,7 +30,7 @@ const load = () => {
 };
 let db = load();
 db.lines ||= []; db.events ||= []; db.gifts ||= {}; db.dailyGifts ||= {}; db.viewers ||= {};
-const save = () => fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2));
+const save = () => { const temp = DB_FILE + ".tmp"; fs.writeFileSync(temp, JSON.stringify(db, null, 2), { mode: 0o600 }); fs.renameSync(temp, DB_FILE); };
 const VIEWER_HISTORY_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 function pruneViewerHistory(now = Date.now()) {
   let changed = false;
@@ -516,16 +525,22 @@ app.get("/api/ready", (_, res) => {
   const aiConfigured = !!(process.env.AI_API_URL && process.env.AI_API_KEY && process.env.AI_MODEL);
   const cloudTtsConfigured = !!(process.env.TTS_API_KEY || process.env.OPENAI_API_KEY);
   const mediaConfigured = !!process.env.MEDIAMTX_PUBLIC_URL;
+  let storageReady = false;
+  try { fs.accessSync(DATA_DIR, fs.constants.R_OK | fs.constants.W_OK); storageReady = true; } catch {}
+  const adminConfigured = String(process.env.OMEGA_ADMIN_TOKEN || "").length >= 32;
+  const broadcastRunning = !!broadcastProcess && broadcastProcess.exitCode === null;
   const checks = [
     { id: "server", label: "Uygulama sunucusu", state: "ready", detail: "API yanıt veriyor." },
-    { id: "tiktok", label: "TikTok LIVE", state: liveStatus.connected ? "ready" : "waiting", detail: liveStatus.connected ? "Gerçek LIVE bağlantısı kuruldu." : "Gerçek LIVE bağlantısı henüz yok." },
-    { id: "ai", label: "Yapay zekâ diyaloğu", state: aiConfigured ? "ready" : "needs-config", detail: aiConfigured ? "AI uç noktası ve model ayarlı." : "AI_API_URL, AI_API_KEY ve AI_MODEL sunucuda ayarlanmalı." },
-    { id: "tts", label: "Seslendirme", state: cloudTtsConfigured ? "ready" : "local", detail: cloudTtsConfigured ? "Bulut seslendirme anahtarı tanımlı." : "Bulut anahtarı yok; Docker'daki yerel ses motoru kullanılmaya çalışılır." },
-    { id: "media", label: "WebRTC medya sunucusu", state: mediaConfigured ? "configured" : "needs-config", detail: mediaConfigured ? "Medya sunucusu adresi tanımlı; gerçek bağlantı ayrıca denenmeli." : "MEDIAMTX_PUBLIC_URL tanımlanmalı." },
-    { id: "rtmp", label: "TikTok RTMP aktarımı", state: broadcastProcess && broadcastProcess.exitCode === null ? "ready" : "waiting", detail: broadcastProcess && broadcastProcess.exitCode === null ? "FFmpeg aktarım süreci çalışıyor; TikTok tarafındaki yayın durumu ayrıca doğrulanmalı." : "Aktarım başlamadı. Gerçek RTMP adresi/anahtarı ve çalışan medya kaynağı gerekir." }
+    { id: "security", label: "Özel hesap güvenliği", state: adminConfigured ? "ready" : "needs-config", detail: adminConfigured ? "Uzun yönetici anahtarı tanımlı." : "OMEGA_ADMIN_TOKEN en az 32 karakter olmalı." },
+    { id: "storage", label: "Kalıcı veri alanı", state: storageReady ? "ready" : "needs-config", detail: storageReady ? "Veri alanı okunabilir ve yazılabilir." : "Veri klasörü yazılamıyor; kalıcı disk ayarını kontrol et." },
+    { id: "tiktok", label: "TikTok LIVE olay bağlantısı", state: liveStatus.connected ? "ready" : liveStatus.connecting ? "waiting" : "waiting", detail: liveStatus.connected ? "Webcast bağlantısı kuruldu; olaylar geldikçe doğrulanır." : liveStatus.connecting ? "Gerçek LIVE bağlantısı deneniyor." : "TikTok'ta herkese açık LIVE başlatılmalı ve bağlantı kurulmalı." },
+    { id: "ai", label: "Yapay zekâ diyaloğu", state: aiConfigured ? "ready" : "needs-config", detail: aiConfigured ? "AI uç noktası, model ve sunucu anahtarı ayarlı." : "AI_API_URL, AI_API_KEY ve AI_MODEL sunucuda ayarlanmalı." },
+    { id: "tts", label: "Türkçe seslendirme", state: cloudTtsConfigured ? "ready" : "local", detail: cloudTtsConfigured ? "Bulut TTS anahtarı tanımlı." : "Bulut TTS anahtarı yok; yerel eSpeak NG motoru gerekir." },
+    { id: "media", label: "WebRTC medya sunucusu", state: mediaConfigured ? "configured" : "needs-config", detail: mediaConfigured ? "MediaMTX adresi tanımlı; gerçek yayıncı bağlantısı ayrıca denenmeli." : "MEDIAMTX_PUBLIC_URL tanımlanmalı." },
+    { id: "rtmp", label: "TikTok RTMP aktarımı", state: broadcastRunning ? "ready" : "waiting", detail: broadcastRunning ? "FFmpeg çalışıyor; TikTok ekranından yayın kabulü ayrıca doğrulanmalı." : (broadcastState.error || "Medya kaynağı ve TikTok RTMP bilgileri bekleniyor.") }
   ];
-  const broadcastRunning = !!broadcastProcess && broadcastProcess.exitCode === null;
-  const readyForLive = liveStatus.connected && broadcastRunning && checks.every(c => ["ready", "configured", "local"].includes(c.state));
+  const readyForLive = checks.every(c => ["ready", "configured", "local"].includes(c.state));
+  res.set("Cache-Control", "no-store");
   res.json({ ok: true, checkedAt: new Date().toISOString(), readyForLive, checks });
 });
 app.get("/api/health", (_,res)=>res.json({ok:true,service:"iki-kafadar-ai-tv-omega"}));
