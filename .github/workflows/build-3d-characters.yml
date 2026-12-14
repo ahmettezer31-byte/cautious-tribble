@@ -60,6 +60,7 @@ jobs:
             echo "Modeller değişmedi."
           else
             git commit -m "Add generated Goca Ali and Kucuk Veli 3D models"
+            git pull --rebase origin main
             git push
           fi
 
