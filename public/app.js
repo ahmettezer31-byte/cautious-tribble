@@ -96,10 +96,26 @@ $("stop").onclick=()=>{autoPaused=true;if(autoTimer){clearInterval(autoTimer);au
 $("autoToggle").onclick=()=>{autoPaused=!autoPaused;if(autoPaused){if(autoTimer){clearInterval(autoTimer);autoTimer=null}if(bargeTimer){clearInterval(bargeTimer);bargeTimer=null}stopCurrentSpeech();$("autoToggle").textContent="OTOPİLOTU DEVAM ETTİR"}else{if(connected)startAutopilot();$("autoToggle").textContent="OTOPİLOTU DURAKLAT"}};
 $("sayManual").onclick=()=>{const t=$("manualLine").value.trim();if(t){say("ali",t);$("manualLine").value=""}};
 $("username").value=savedUsername()||"2kafadaralsat";
+function refreshReadiness(){
+  fetch("/api/ready").then(r=>r.json()).then(data=>{
+    const target=$("readinessChecks");if(!target)return;
+    target.replaceChildren();
+    const labels={ready:"HAZIR",configured:"AYARLI",local:"YEREL MOTOR",waiting:"BEKLENİYOR","needs-config":"AYAR GEREKİYOR",manual:"MANUEL KOŞUL"};
+    for(const check of data.checks||[]){
+      const item=document.createElement("div");item.className="event";
+      const heading=document.createElement("strong");heading.textContent=check.label+" · "+(labels[check.state]||"KONTROL");
+      const detail=document.createElement("div");detail.textContent=check.detail;
+      item.append(heading,detail);target.append(item);
+    }
+  }).catch(()=>{
+    const target=$("readinessChecks");if(target)target.textContent="Hazırlık bilgisi alınamadı. Sunucu bağlantısını kontrol et.";
+  });
+}
 listen();
 fetch("/api/tts/status").then(r=>r.json()).then(s=>{$("voiceStatus").textContent=s.provider==="local-espeak-ng"?"Sunucu Türkçe ses motoru hazır. Ali ve Veli ayrı tonlarda konuşur; yayın sesi WebRTC ses kanalına eklenir.":"Bulut TTS motoru hazır: "+s.model}).catch(()=>{$("voiceStatus").textContent="Ses motoru durumu alınamadı."});
 fetch("/api/status").then(r=>r.json()).then(async s=>{setStatus(s);renderTop(s.topSupporters||[]);if(!s.connected&&savedUsername())await connect(savedUsername())}).catch(()=>{if(savedUsername())connect(savedUsername())});
 fetch("/api/events").then(r=>r.json()).then(items=>items.reverse().forEach(renderEvent)).catch(()=>{});
+refreshReadiness();setInterval(refreshReadiness,30000);
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
 async function refreshBroadcastStatus(){
   try{
