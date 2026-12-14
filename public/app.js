@@ -135,7 +135,7 @@ function drawBroadcastScene(){
     ctx.textAlign="left";ctx.fillStyle="#ff5555";ctx.beginPath();ctx.arc(82,62,12,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.font="bold 20px system-ui";ctx.fillText("3D YAYIN KAYNAĞI",105,70);
     return;
   }
-  const focus={wide:[w/2,h/2,1],ali:[255,300,1.55],veli:[635,300,1.55],guest:[975,370,1.75]}[cameraMode]||[w/2,h/2,1];
+  const focus={wide:[w/2,h/2,1],ali:[255,300,1.55],veli:[635,300,1.55]}[cameraMode]||[w/2,h/2,1];
   ctx.save();ctx.translate(w/2,h/2);ctx.scale(focus[2],focus[2]);ctx.translate(-focus[0],-focus[1]);
   // Depth layers: studio wall, timber floor and perspective stage.
   ctx.fillStyle="#263b2d";ctx.fillRect(0,0,w,112);
@@ -157,14 +157,6 @@ function drawBroadcastScene(){
     ctx.fillStyle="#fff";ctx.font="bold 26px system-ui";ctx.fillText(host.label,x+iw/2,470);
     ctx.fillStyle="#fff";ctx.fillRect(x-18,105,iw+36,38);ctx.fillStyle="#233329";ctx.font="18px system-ui";ctx.fillText(String(host.line).slice(0,54),x+iw/2,131);
   }
-  // Empty guest chair: never fabricate a guest video feed.
-  const gx=885,gy=245;
-  ctx.fillStyle="#18251d";ctx.fillRect(gx,gy+65,185,150);
-  ctx.fillStyle="#b88952";ctx.fillRect(gx+18,gy+20,149,105);
-  ctx.fillStyle="#26372c";ctx.beginPath();ctx.arc(gx+92,gy-3,48,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle="#e9bd69";ctx.lineWidth=5;ctx.stroke();
-  ctx.fillStyle="#f4dfb3";ctx.font="bold 22px system-ui";ctx.fillText("KONUK",gx+92,gy+255);
-  ctx.font="16px system-ui";ctx.fillStyle="#d7d8c8";ctx.fillText("KOLTUK BOŞ",gx+92,gy+282);
   ctx.fillStyle="#6e5638";ctx.fillRect(70,520,w-140,110);
   ctx.fillStyle="#d3b17a";ctx.fillRect(70,510,w-140,16);
   if(currentSpeakingHost){const hostX=currentSpeakingHost==="ali"?255:635;let level=0;if(activeMouthAnalyser){const samples=new Uint8Array(activeMouthAnalyser.frequencyBinCount);activeMouthAnalyser.getByteFrequencyData(samples);level=samples.reduce((a,b)=>a+b,0)/samples.length/255}const mx=hostX,my=390;ctx.fillStyle="#241512";ctx.beginPath();ctx.ellipse(mx,my,15,4+level*12,0,0,Math.PI*2);ctx.fill()}
@@ -172,7 +164,7 @@ function drawBroadcastScene(){
   ctx.restore();
 }
 
-document.querySelectorAll(".camera-choice").forEach(button=>button.addEventListener("click",()=>{cameraMode=button.dataset.camera;document.querySelectorAll(".camera-choice").forEach(x=>x.classList.toggle("active",x===button));const labels={wide:"Genel stüdyo planı",ali:"Goca Ali yakın planı",veli:"Küçük Veli yakın planı",guest:"Konuk koltuğu yakın planı"};$("cameraStatus").textContent=labels[cameraMode]+" seçildi. Seçim yayın görüntüsüne uygulanır.";drawBroadcastScene()}));
+document.querySelectorAll(".camera-choice").forEach(button=>button.addEventListener("click",()=>{cameraMode=button.dataset.camera;document.querySelectorAll(".camera-choice").forEach(x=>x.classList.toggle("active",x===button));const labels={wide:"Genel stüdyo planı",ali:"Goca Ali yakın planı",veli:"Küçük Veli yakın planı"};$("cameraStatus").textContent=labels[cameraMode]+" seçildi. Seçim yayın görüntüsüne uygulanır.";drawBroadcastScene()}));
 $("studioLights").onclick=()=>{studioLightsOn=!studioLightsOn;$("studioLights").textContent=studioLightsOn?"IŞIKLARI KAPAT":"IŞIKLARI AÇ";$("cameraStatus").textContent=studioLightsOn?"Stüdyo ışıkları açık.":"Stüdyo ışıkları kapalı.";drawBroadcastScene()};
 function waitIce(pc){
   if(pc.iceGatheringState==="complete")return Promise.resolve();
