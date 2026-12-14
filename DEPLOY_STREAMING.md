@@ -17,14 +17,14 @@ MediaMTX tarayıcı yayın sayfası: `https://MEDIAMTX_HOST/omega/publish`. Üre
 4. `MEDIAMTX_PUBLIC_URL` değerine MediaMTX'in HTTPS adresini yaz.
 5. `docker compose up -d --build` komutuyla servisleri başlat.
 6. OMEGA panelini HTTPS üzerinden aç. `Görüntü + Mikrofonu Bağla` düğmesine bas ve Android mikrofon iznini ver. Uygulama seçili Ali/Veli görsellerini 720p sahneye çizerek MediaMTX WHIP (`/omega/whip`) uç noktasına WebRTC ile gönderir.
-7. OMEGA panelindeki TikTok RTMP bölümüne TikTok'un verdiği sunucu adresini ve yayın anahtarını gir. Yönetici anahtarı ile aktarımı başlat.
+7. OMEGA panelindeki TikTok RTMP bölümüne TikTok'un verdiği sunucu adresini ve yayın anahtarını gir. Özel stüdyo oturumun açıkken TikTok RTMP bilgilerini girip aktarımı başlat. RTMP başlat/durdur istekleri HttpOnly oturum çereziyle korunur; anahtarı tekrar forma yazman gerekmez.
 8. Medya kaynağı ve FFmpeg RTMP aktarımı ayrı ayrı durdurulur. Önce TikTok aktarımını, ardından medya kaynağını kapat.
 
 ## Konuşma ve ses
 - Docker imajı API anahtarı gerektirmeyen yerel `espeak-ng` Türkçe ses motorunu içerir. Ali ve Veli farklı hız ve perde ayarlarıyla konuşur.
 - Daha doğal bulut sesi için `.env` içinde `TTS_API_URL`, `TTS_API_KEY`, `TTS_MODEL`, `TTS_VOICE_ALI` ve `TTS_VOICE_VELI` ayarlanabilir. TTS anahtarı yalnızca sunucuda kalır.
 - AI tarafından yeni, bağlama duyarlı diyalog üretimi ayrı bir özelliktir ve `AI_API_URL`, `AI_API_KEY`, `AI_MODEL` ister. Bu bilgiler olmadan sunucu TTS, yalnızca verilen metni seslendirir.
-- Sahne, konuşma sırasında görsel bir ağız hareketi göstergesi çizer. Bu henüz yüz işaret noktalarını izleyen gerçek dudak senkronizasyonu veya 3D karakter rig animasyonu değildir.
+- 3D sahne, modelde bulunan viseme/ağız morph target'larını konuşma ilerlemesine göre sürer; uygun jaw/mandible kemiği bulunan modellerde çene animasyonu yedek olarak kullanılır. Sonuç modelin yüz rig kalitesine bağlıdır. 2D yayın sahnesindeki ağız göstergesi ise basit görsel animasyondur.
 
 ## Güvenlik
 - `.env`, TikTok yayın anahtarı ve yönetici anahtarını GitHub'a yükleme.
