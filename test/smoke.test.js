@@ -64,8 +64,8 @@ test("server health and protected RTMP controls", async t => {
   assert.equal(emittedLine.status, 200);
   const eventChunk = await eventStreamReader.read();
   const eventText = new TextDecoder().decode(eventChunk.value);
-  assert.match(eventText, /data: \\{/);
-  assert.match(eventText, /\\n\\n$/, "SSE events must end with a real blank-line frame delimiter");
+  assert.match(eventText, /data: \{/);
+  assert.match(eventText, /\n\n$/, "SSE events must end with a real blank-line frame delimiter");
   eventStreamController.abort();
   await eventStreamReader.cancel().catch(() => {});
 
