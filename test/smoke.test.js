@@ -57,6 +57,15 @@ test("server health and protected RTMP controls", async t => {
   const eventStreamReader = eventStreamResponse.body.getReader();
   const firstStreamChunk = await eventStreamReader.read();
   assert.match(new TextDecoder().decode(firstStreamChunk.value), /retry: 3000/, "event stream should send reconnect guidance immediately");
+  const emittedLine = await fetch(base + "/api/line", {
+    method: "POST", headers: { ...privateHeaders, "Content-Type": "application/json" },
+    body: JSON.stringify({ host: "ali", text: "SSE olay çerçevesi için benzersiz test repliği." })
+  });
+  assert.equal(emittedLine.status, 200);
+  const eventChunk = await eventStreamReader.read();
+  const eventText = new TextDecoder().decode(eventChunk.value);
+  assert.match(eventText, /data: \\{/);
+  assert.match(eventText, /\\n\\n$/, "SSE events must end with a real blank-line frame delimiter");
   eventStreamController.abort();
   await eventStreamReader.cancel().catch(() => {});
 
