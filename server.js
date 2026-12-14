@@ -585,12 +585,22 @@ function authorized(req) {
   // HttpOnly studio session. Never accept a reusable secret header here.
   return !!expected && validAdminSession(req);
 }
-app.get("/api/broadcast/status", (_, res) => res.json({
-  ...broadcastState,
-  running: !!broadcastProcess && broadcastProcess.exitCode === null,
-  ingestUrl: process.env.MEDIAMTX_PUBLIC_URL ? process.env.MEDIAMTX_PUBLIC_URL.replace(/\/$/, "") + "/omega/publish" : "",
-  sourceUrl: "rtsp://mediamtx:8554/omega"
-}));
+app.get("/api/broadcast/status", (_, res) => {
+  const running = !!broadcastProcess && broadcastProcess.exitCode === null;
+  res.set("Cache-Control", "no-store");
+  res.json({
+    ...broadcastState,
+    running,
+    // This timestamp is the authoritative FFmpeg start time used by the
+    // five-hour target display, including after a browser refresh.
+    startedAt: running ? broadcastState.startedAt : null,
+    uptimeSeconds: running && broadcastState.startedAt
+      ? Math.max(0, Math.floor((Date.now() - Date.parse(broadcastState.startedAt)) / 1000))
+      : 0,
+    ingestUrl: process.env.MEDIAMTX_PUBLIC_URL ? process.env.MEDIAMTX_PUBLIC_URL.replace(/\/$/, "") + "/omega/publish" : "",
+    sourceUrl: "rtsp://mediamtx:8554/omega"
+  });
+});
 app.post("/api/broadcast/start", (req, res) => {
   if (!authorized(req)) return res.status(401).json({ error: "Yönetici anahtarı geçersiz veya sunucuda OMEGA_ADMIN_TOKEN tanımlı değil." });
   if (broadcastProcess && broadcastProcess.exitCode === null) return res.status(409).json({ error: "TikTok aktarımı zaten çalışıyor." });
