@@ -215,7 +215,7 @@ if(canvas&&status){
   ball(head,eyeMat,[-.15,.1,.369],[.032,.04,.02]);ball(head,eyeMat,[.15,.1,.369],[.032,.04,.02]);
   const brow=new THREE.MeshStandardMaterial({color:ali?0x34251d:0x4a3328,roughness:1});ball(head,brow,[-.15,.205,.345],[.105,.028,.04]);ball(head,brow,[.15,.205,.345],[.105,.028,.04]);
   const mouth=ball(head,mouthMat,[0,-.245,.374],[.105,.018,.022]);parts.mouth=mouth;
-  cylinder(torso,skin,[0,.78,0],.18,.2,.32);
+  cyl3(torso,skin,[0,.78,0],.18,.2,.32);
   if(ali){
    const hair=new THREE.MeshStandardMaterial({color:0x30231d,roughness:1});
    ball(head,hair,[0,.39,-.015],[.43,.2,.38],24);
