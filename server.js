@@ -323,5 +323,19 @@ app.post("/api/broadcast/stop", (req,res) => {
   broadcastProcess=null; broadcastState={running:false,startedAt:null,error:"",destinationConfigured:false}; res.json({ok:true});
 });
 
+app.get("/api/ready", (_, res) => {
+  const aiConfigured = !!(process.env.AI_API_URL && process.env.AI_API_KEY && process.env.AI_MODEL);
+  const cloudTtsConfigured = !!(process.env.TTS_API_KEY || process.env.OPENAI_API_KEY);
+  const mediaConfigured = !!process.env.MEDIAMTX_PUBLIC_URL;
+  const checks = [
+    { id: "server", label: "Uygulama sunucusu", state: "ready", detail: "API yanıt veriyor." },
+    { id: "tiktok", label: "TikTok LIVE", state: liveStatus.connected ? "ready" : "waiting", detail: liveStatus.connected ? "Gerçek LIVE bağlantısı kuruldu." : "Gerçek LIVE bağlantısı henüz yok." },
+    { id: "ai", label: "Yapay zekâ diyaloğu", state: aiConfigured ? "ready" : "needs-config", detail: aiConfigured ? "AI uç noktası ve model ayarlı." : "AI_API_URL, AI_API_KEY ve AI_MODEL sunucuda ayarlanmalı." },
+    { id: "tts", label: "Seslendirme", state: cloudTtsConfigured ? "ready" : "local", detail: cloudTtsConfigured ? "Bulut seslendirme anahtarı tanımlı." : "Bulut anahtarı yok; Docker'daki yerel ses motoru kullanılmaya çalışılır." },
+    { id: "media", label: "WebRTC medya sunucusu", state: mediaConfigured ? "configured" : "needs-config", detail: mediaConfigured ? "Medya sunucusu adresi tanımlı; gerçek bağlantı ayrıca denenmeli." : "MEDIAMTX_PUBLIC_URL tanımlanmalı." },
+    { id: "rtmp", label: "TikTok RTMP aktarımı", state: "manual", detail: "Yalnızca TikTok hesabında RTMP sunucu adresi ve yayın anahtarı verilirse başlatılabilir." }
+  ];
+  res.json({ ok: true, checkedAt: new Date().toISOString(), readyForLive: checks.every(c => ["ready", "configured", "local", "manual"].includes(c.state)) && liveStatus.connected, checks });
+});
 app.get("/api/health", (_,res)=>res.json({ok:true,service:"iki-kafadar-ai-tv-omega"}));
 app.listen(PORT, () => console.log(`İKİ KAFADAR AI TV OMEGA hazır: http://localhost:${PORT}`));
