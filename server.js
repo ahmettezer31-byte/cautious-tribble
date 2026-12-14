@@ -121,6 +121,13 @@ app.use("/api", (req, res, next) => {
   res.set("Pragma", "no-cache");
   next();
 });
+app.get("/api/media/credentials", (_, res) => {
+  const username = process.env.MEDIAMTX_PUBLISH_USER || "";
+  const password = process.env.MEDIAMTX_PUBLISH_PASSWORD || "";
+  if (!username || !password) return res.status(503).json({ error:"MediaMTX yayın kimliği sunucuda yapılandırılmamış." });
+  res.set("Cache-Control", "no-store");
+  res.json({ username, password });
+});
 app.get("/api/status", (_, res) => res.json({ ...liveStatus, eventCount: db.events.length, commentCount: db.events.filter(x=>x.type==="comment").length, giftCount: db.events.filter(x=>x.type==="gift").length, rememberedLines: db.lines.length, topSupporters: topList() }));
 app.get("/api/events", (_, res) => res.json(db.events.slice(-100).reverse()));
 app.get("/api/history", (_, res) => res.json({ lines: db.lines.slice(-100), sessionStartedAt: db.sessionStartedAt }));
@@ -565,7 +572,7 @@ app.post("/api/broadcast/stop", (req,res) => {
 app.get("/api/ready", (_, res) => {
   const aiConfigured = !!(process.env.AI_API_URL && process.env.AI_API_KEY && process.env.AI_MODEL);
   const cloudTtsConfigured = !!(process.env.TTS_API_KEY || process.env.OPENAI_API_KEY);
-  const mediaConfigured = !!process.env.MEDIAMTX_PUBLIC_URL;
+  const mediaConfigured = !!(process.env.MEDIAMTX_PUBLIC_URL && process.env.MEDIAMTX_PUBLISH_USER && process.env.MEDIAMTX_PUBLISH_PASSWORD);
   let storageReady = false;
   try { fs.accessSync(DATA_DIR, fs.constants.R_OK | fs.constants.W_OK); storageReady = true; } catch {}
   const adminConfigured = String(process.env.OMEGA_ADMIN_TOKEN || "").length >= 32;
@@ -577,7 +584,7 @@ app.get("/api/ready", (_, res) => {
     { id: "tiktok", label: "TikTok LIVE olay bağlantısı", state: liveStatus.connected ? "ready" : liveStatus.connecting ? "waiting" : "waiting", detail: liveStatus.connected ? "Webcast bağlantısı kuruldu; olaylar geldikçe doğrulanır." : liveStatus.connecting ? "Gerçek LIVE bağlantısı deneniyor." : "TikTok'ta herkese açık LIVE başlatılmalı ve bağlantı kurulmalı." },
     { id: "ai", label: "Yapay zekâ diyaloğu", state: aiConfigured ? "ready" : "needs-config", detail: aiConfigured ? "AI uç noktası, model ve sunucu anahtarı ayarlı." : "AI_API_URL, AI_API_KEY ve AI_MODEL sunucuda ayarlanmalı." },
     { id: "tts", label: "Türkçe seslendirme", state: cloudTtsConfigured ? "ready" : "local", detail: cloudTtsConfigured ? "Bulut TTS anahtarı tanımlı." : "Bulut TTS anahtarı yok; yerel eSpeak NG motoru gerekir." },
-    { id: "media", label: "WebRTC medya sunucusu", state: mediaConfigured ? "configured" : "needs-config", detail: mediaConfigured ? "MediaMTX adresi tanımlı; gerçek yayıncı bağlantısı ayrıca denenmeli." : "MEDIAMTX_PUBLIC_URL tanımlanmalı." },
+    { id: "media", label: "WebRTC medya sunucusu", state: mediaConfigured ? "configured" : "needs-config", detail: mediaConfigured ? "MediaMTX adresi ve yayıncı kimliği tanımlı; gerçek WebRTC bağlantısı ayrıca denenmeli." : "MediaMTX adresi, MEDIAMTX_PUBLISH_USER ve MEDIAMTX_PUBLISH_PASSWORD tanımlanmalı." },
     { id: "rtmp", label: "TikTok RTMP aktarımı", state: broadcastRunning ? "ready" : "waiting", detail: broadcastRunning ? "FFmpeg çalışıyor; TikTok ekranından yayın kabulü ayrıca doğrulanmalı." : (broadcastState.error || "Medya kaynağı ve TikTok RTMP bilgileri bekleniyor.") }
   ];
   const readyForLive = checks.every(c => ["ready", "configured", "local"].includes(c.state));
