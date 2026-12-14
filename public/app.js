@@ -338,7 +338,7 @@ $("stopBroadcast").onclick=async()=>{
   try{const r=await fetch("/api/broadcast/stop",{method:"POST",credentials:"same-origin"});const j=await r.json();if(!r.ok)throw new Error(j.error);$("broadcastStatus").textContent="RTMP aktarımı durduruldu."}catch(e){$("broadcastStatus").textContent=e.message}
 };
 
-let mediaPc=null, mediaStream=null, mediaCanvasStream=null, mediaResourceUrl="", drawFrame=0;
+let mediaPc=null, mediaStream=null, mediaCanvasStream=null, mediaResourceUrl="", mediaAuthorization="", drawFrame=0;
 function drawBroadcastScene(){
   const canvas=$("broadcastCanvas");if(!canvas)return;
   const ctx=canvas.getContext("2d"),w=canvas.width,h=canvas.height;
@@ -414,6 +414,10 @@ async function startMediaPublisher(){
   if(location.protocol!=="https:"&&location.hostname!=="localhost"&&location.hostname!=="127.0.0.1")throw new Error("Mikrofon ve WebRTC için stüdyo HTTPS üzerinden açılmalı.");
   const status=await (await fetch("/api/broadcast/status")).json();
   if(!status.ingestUrl)throw new Error("Sunucuda MEDIAMTX_PUBLIC_URL tanımlı değil.");
+  const credentialsResponse=await fetch("/api/media/credentials",{cache:"no-store"});
+  const credentials=await credentialsResponse.json().catch(()=>({}));
+  if(!credentialsResponse.ok||!credentials.username||!credentials.password)throw new Error(credentials.error||"MediaMTX yayıncı kimliği alınamadı.");
+  mediaAuthorization="Basic "+btoa(credentials.username+":"+credentials.password);
   if(!navigator.mediaDevices?.getUserMedia)throw new Error("Bu tarayıcıda mikrofon erişimi yok. HTTPS bağlantısıyla aç.");
   $("mediaStart").disabled=true;$("mediaStatus").textContent="Mikrofon izni bekleniyor...";
   try{
@@ -432,7 +436,7 @@ async function startMediaPublisher(){
     await mediaPc.setLocalDescription(offer);
     await waitIce(mediaPc);
     const whip=status.ingestUrl.replace(/\/omega\/publish\/?$/,"/omega/whip");
-    const response=await fetch(whip,{method:"POST",headers:{"Content-Type":"application/sdp","Accept":"application/sdp"},body:mediaPc.localDescription.sdp});
+    const response=await fetch(whip,{method:"POST",headers:{"Content-Type":"application/sdp","Accept":"application/sdp","Authorization":mediaAuthorization},body:mediaPc.localDescription.sdp});
     if(!response.ok)throw new Error("MediaMTX WebRTC bağlantısı reddedildi (HTTP "+response.status+"). HTTPS/CORS ve 8889/8189 portlarını kontrol et.");
     const answer=await response.text();
     mediaResourceUrl=response.headers.get("Location")?new URL(response.headers.get("Location"),whip).toString():"";
@@ -447,8 +451,8 @@ async function startMediaPublisher(){
 async function stopMediaPublisher(){
   stopCurrentSpeech();
   if(drawFrame)cancelAnimationFrame(drawFrame);drawFrame=0;
-  if(mediaResourceUrl){try{await fetch(mediaResourceUrl,{method:"DELETE"})}catch{}}
-  mediaResourceUrl="";
+  if(mediaResourceUrl){try{await fetch(mediaResourceUrl,{method:"DELETE",headers:{"Authorization":mediaAuthorization}})}catch{}}
+  mediaResourceUrl="";mediaAuthorization="";
   if(mediaPc){mediaPc.close();mediaPc=null}
   for(const stream of [mediaStream,mediaCanvasStream])if(stream)stream.getTracks().forEach(t=>t.stop());
   mediaStream=null;mediaCanvasStream=null;
