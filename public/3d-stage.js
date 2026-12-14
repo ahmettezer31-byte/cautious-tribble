@@ -402,11 +402,20 @@ if(canvas&&status){
  Promise.all(["ali","veli"].map(async name=>{
   try{
    const saved=await readSavedModel(name);
-   if(saved?.blob)await loadModel(name,new File([saved.blob],saved.fileName||name+".glb",{type:"model/gltf-binary"}),true);
-  }catch(error){status.textContent="Kayıtlı "+(name==="ali"?"Goca Ali":"Küçük Veli")+" modeli geri yüklenemedi: "+(error?.message||"Depolama hatası")}
+   if(saved?.blob){
+    await loadModel(name,new File([saved.blob],saved.fileName||name+".glb",{type:"model/gltf-binary"}),true);
+    return;
+   }
+   const modelPath=name==="ali"?"/models/Goca_Ali.glb":"/models/K_k_Veli.glb";
+   const response=await fetch(modelPath,{cache:"no-store"});
+   if(response.ok){
+    const blob=await response.blob();
+    await loadModel(name,new File([blob],modelPath.split("/").pop(),{type:"model/gltf-binary"}),true);
+   }
+  }catch(error){status.textContent=(name==="ali"?"Goca Ali":"Küçük Veli")+" 3D modeli yüklenemedi: "+(error?.message||"Ağ veya depolama hatası")}
  })).then(()=>{
   const loaded=Object.values(slots).filter(Boolean).length;
-  if(loaded)status.textContent=loaded+" kayıtlı 3D karakter modeli telefondan geri yüklendi.";
+  if(loaded)status.textContent=loaded+" gerçek rigli 3D karakter modeli hazır.";
  });
  const empty=document.createElement("div");empty.className="empty-model";empty.textContent="3D sahne hazır: Goca Ali ve Küçük Veli hareketli prosedürel karakterlerle gösteriliyor. Kendi rigli GLB modellerin yüklendiğinde otomatik değiştirilir.";stage.append(empty);
  const clock=new THREE.Clock();
