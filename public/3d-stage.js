@@ -48,7 +48,12 @@ if(canvas&&status){
     for(const [key,index] of Object.entries(o.morphTargetDictionary)){
      const k=key.toLowerCase().replace(/[^a-z0-9]/g,"");let kind=null;
      if(/blink|eyedown|eyelidclose|göz/.test(k))kind="blink";
-     else if(/jawopen|mouthopen|visemeaa|visemeah|visemeoh|moutha|moutho|aah/.test(k))kind="mouth";
+     else if(/viseme.*(aa|ah|a)|jawopen|mouthopen|moutha|aah/.test(k))kind="visemeA";
+     else if(/viseme.*(ee|ih|i)|mouthi/.test(k))kind="visemeI";
+     else if(/viseme.*(oh|ou|o|u)|moutho|mouthu/.test(k))kind="visemeO";
+     else if(/viseme.*(fv|ff)|mouthf|teeth/.test(k))kind="visemeF";
+     else if(/viseme.*(pp|mb|bmp)|mouthclose|lipclose/.test(k))kind="visemeM";
+     else if(/jawopen|mouthopen|mouth/.test(k))kind="mouth";
      else if(/smile|happy|mouthsmile/.test(k))kind="smile";
      else if(/frown|sad/.test(k))kind="sad";
      if(kind)morphs[name].push({mesh:o,index,kind});
@@ -62,11 +67,24 @@ if(canvas&&status){
   if(pose!=="ready"&&pose!=="listening"){poseState[other]="listening";chooseClip(slots[other],"listening")}
   else if(pose==="ready"){poseState[other]="ready";chooseClip(slots[other],"ready")}
  }
+ function setSpeechProgress(name,text,progress){
+  const chars=[...(text||"").toLocaleLowerCase("tr-TR").replace(/[^a-zçğıöşü]/g,"")];
+  if(!chars.length||!slots[name])return;
+  const idx=Math.min(chars.length-1,Math.floor(Math.max(0,Math.min(.999,progress))*chars.length));
+  const ch=chars[idx];
+  let shape="mouth";
+  if("ae".includes(ch))shape="visemeA";
+  else if("ıi".includes(ch))shape="visemeI";
+  else if("oöuü".includes(ch))shape="visemeO";
+  else if("fv".includes(ch))shape="visemeF";
+  else if("pbm".includes(ch))shape="visemeM";
+  window.__omegaViseme={name,shape,until:performance.now()+115};
+ }
  function animateFace(name,t,dt){
-  const pose=poseState[name],talking=["talking","explaining","laughing"].includes(pose);
+  const pose=poseState[name],talking=["talking","explaining","laughing"].includes(pose),vis=window.__omegaViseme?.name===name&&window.__omegaViseme.until>performance.now()?window.__omegaViseme.shape:null;
   for(const m of morphs[name]){
    const current=m.mesh.morphTargetInfluences[m.index]||0;let target=0;
-   if(m.kind==="mouth"&&talking)target=pose==="laughing"?.22:.12+Math.max(0,Math.sin(t*13+(name==="ali"?0:1.4)))*.58;
+   if(m.kind==="mouth"&&talking)target=vis?0:(pose==="laughing"?.22:.12+Math.max(0,Math.sin(t*13+(name==="ali"?0:1.4)))*.58);\n   if(m.kind===vis)target=vis==="visemeM"?.08:vis==="visemeF"?.16:vis==="visemeI"?.24:vis==="visemeO"?.38:.72;
    if(m.kind==="smile"&&(pose==="laughing"||pose==="explaining"))target=pose==="laughing"?.8:.22;
    if(m.kind==="sad"&&pose==="listening")target=.12;
    if(m.kind==="blink"){const b=blinkState[name];target=b.phase>0?Math.min(1,b.phase/.075,1):0}
@@ -114,6 +132,6 @@ if(canvas&&status){
  const clock=new THREE.Clock();
  function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;mixers.forEach(m=>m.update(dt));animateFace("ali",t,dt);animateFace("veli",t,dt);camera.position.lerp(cameraTarget,1-Math.exp(-dt*3.5));cameraLook.lerp(lookTargets[cameraMode3d],1-Math.exp(-dt*3.5));camera.lookAt(cameraLook);renderer.render(scene,camera)}
  animate();
- window.Omega3D={renderer,scene,slots,getCanvas:()=>canvas,hasModel:name=>!!slots[name],setHostPose,poseState,morphs,arms,setCamera};
+ window.Omega3D={renderer,scene,slots,getCanvas:()=>canvas,hasModel:name=>!!slots[name],setHostPose,setSpeechProgress,poseState,morphs,arms,setCamera};
  window.addEventListener("resize",()=>{renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.render(scene,camera)});
 }
