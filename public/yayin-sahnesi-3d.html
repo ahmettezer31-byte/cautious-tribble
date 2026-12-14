@@ -1,71 +1,81 @@
 <!doctype html>
 <html lang="tr">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#080d0b">
-<title>AL-SAT PEŞİNDE AI TV | Gerçek Görüntü Stüdyosu</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090d12">
+<meta name="description" content="Goca Ali ve Küçük Veli ile AL-SAT PEŞİNDE TALK SHOW">
+<title>AL-SAT PEŞİNDE | TALK SHOW</title>
 <style>
-:root{color-scheme:dark;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+:root{color-scheme:dark;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 *{box-sizing:border-box}
-body{margin:0;background:#080d0b;color:#f6f2e9;min-height:100vh}
-#stage{position:fixed;inset:0;background:#101815;overflow:hidden}
-#liveVideo{width:100%;height:100%;object-fit:cover;background:#101815;display:block}
-#stage:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.58),transparent 23%,transparent 66%,rgba(0,0,0,.68))}
-.empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:28px;background:radial-gradient(ellipse at center,#29362d,#0a100d 70%)}
-.empty strong{font-size:clamp(24px,5vw,48px);letter-spacing:.04em}
-.empty span{max-width:540px;margin:12px auto 0;color:#c6c9c0;line-height:1.6}
-.top{position:fixed;z-index:3;top:env(safe-area-inset-top,12px);left:12px;right:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;pointer-events:none}
-.top>*{pointer-events:auto}
-.brand,.status,.toolbar,.lower{border:1px solid #ffffff25;background:#0b120edb;backdrop-filter:blur(16px);box-shadow:0 12px 38px #0006}
-.brand{padding:12px 15px;border-radius:13px;font-weight:850;letter-spacing:.08em;font-size:12px}
-.status{margin-left:auto;padding:11px 13px;border-radius:12px;color:#e8c98f;font-size:12px}
-.toolbar{display:flex;gap:7px;align-items:center;flex-wrap:wrap;padding:9px;border-radius:14px}
-button,.filebtn{border:1px solid #ffffff2d;background:#1a2820;color:#f7f3e9;border-radius:10px;padding:10px 13px;font-size:12px;font-weight:700;cursor:pointer}
-button.primary{background:#bd8c4c;border-color:#e3bd82;color:#16110a}
-button:disabled{opacity:.4;cursor:not-allowed}
-.lower{position:fixed;z-index:3;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:12px;right:12px;padding:12px 14px;border-radius:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.lower p{margin:0;max-width:780px;color:#d2d6ce;font-size:12px;line-height:1.55}
-.lower b{color:#f1d29d}
-input[type=file],select{display:none}
-#fileName{color:#e9c98e;font-size:11px}
-#liveBadge{position:fixed;z-index:2;left:20px;bottom:112px;border-radius:7px;background:#a92323;padding:7px 10px;font-size:11px;font-weight:900;letter-spacing:.12em;display:none}
-#liveBadge.on{display:block}
-@media(max-width:760px){.top{top:calc(env(safe-area-inset-top,0px) + 8px);left:8px;right:8px;gap:6px}.brand{width:100%;font-size:11px}.status{margin-left:0}.toolbar{width:100%;gap:6px}.toolbar button,.filebtn{flex:1;padding:10px 8px;font-size:11px}.lower{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));padding:10px}.lower p{font-size:11px}#liveBadge{bottom:145px}}
+html,body{margin:0;min-height:100%;background:#080c12;color:#f6f2e9}
+body{min-height:100vh;background:radial-gradient(ellipse at 50% 0,#263244 0,#111923 42%,#080c12 100%)}
+header{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px clamp(14px,3vw,38px);border-bottom:1px solid #ffffff20;background:#080d14d9;backdrop-filter:blur(18px)}
+.brand{font-size:clamp(13px,2vw,19px);font-weight:900;letter-spacing:.13em;color:#f4d59a}
+.brand span{display:block;margin-top:5px;color:#cbd2dd;font-size:10px;letter-spacing:.25em;font-weight:650}
+.live{border:1px solid #b94b4b80;border-radius:99px;padding:8px 12px;color:#ffb6b6;font-size:11px;font-weight:800;letter-spacing:.1em}
+main{width:min(1500px,100%);margin:auto;padding:clamp(12px,2.5vw,30px)}
+.intro{display:flex;justify-content:space-between;align-items:end;gap:18px;margin:0 0 16px}
+h1{margin:0;font-size:clamp(24px,4vw,46px);line-height:1.05;letter-spacing:.02em}
+h1 span{color:#e3bd7b}
+.sub{margin:9px 0 0;color:#bac4d1;font-size:13px}
+.episode{color:#d6c29f;font-size:11px;letter-spacing:.12em;text-align:right}
+.stage-shell{position:relative;overflow:hidden;border:1px solid #b7c5d633;border-radius:20px;background:#111a24;box-shadow:0 28px 90px #0009}
+.stage-top{position:absolute;z-index:2;left:16px;right:16px;top:14px;display:flex;justify-content:space-between;pointer-events:none}
+.pill{padding:8px 11px;border:1px solid #ffffff2c;border-radius:9px;background:#080d14b8;backdrop-filter:blur(12px);font-size:10px;font-weight:800;letter-spacing:.12em}
+#modelStage{position:relative;width:100%;min-height:260px;aspect-ratio:16/9;background:radial-gradient(ellipse at center,#34475a,#101821 70%);overflow:hidden}
+#modelCanvas{display:block;width:100%;height:100%;object-fit:contain}
+.empty-model{display:none!important}
+.stage-bottom{position:absolute;z-index:2;bottom:14px;left:16px;right:16px;display:flex;justify-content:space-between;gap:12px;pointer-events:none}
+.name{padding:8px 12px;border-left:3px solid #d8ad67;background:#080d14c9;font-size:11px;font-weight:900;letter-spacing:.12em}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+button{border:1px solid #ffffff26;border-radius:10px;background:#1a2634;color:#f4f0e8;padding:11px 15px;font-size:11px;font-weight:800;letter-spacing:.06em;cursor:pointer}
+button.active,button:hover{background:#c39a5c;color:#17130d;border-color:#f0d39c}
+.status{padding:12px 14px;border:1px solid #ffffff1c;border-radius:12px;background:#0d141e;color:#cbd4df;font-size:12px;line-height:1.55}
+.program-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:14px;margin-top:16px}
+.card{padding:17px;border:1px solid #ffffff1c;border-radius:15px;background:#101925}
+.card h2{margin:0 0 9px;font-size:13px;letter-spacing:.1em;color:#e6c58f}
+.card p{margin:0;color:#c2ccd8;font-size:13px;line-height:1.7}
+.script{font-style:italic;color:#f2e8d5!important}
+footer{padding:18px 4px 6px;color:#8290a0;font-size:11px;line-height:1.6}
+@media(max-width:760px){header{align-items:flex-start}.intro{align-items:flex-start;flex-direction:column}.episode{text-align:left}.program-grid{grid-template-columns:1fr}#modelStage{min-height:230px}.stage-top{left:9px;right:9px;top:9px}.stage-bottom{left:9px;right:9px;bottom:9px}.pill,.name{font-size:9px;padding:7px 8px}}
 </style>
 </head>
 <body>
-<div id="stage">
- <div class="empty" id="empty"><strong>GERÇEK GÖRÜNTÜ STÜDYOSU</strong><span>3D karakter yok. Kamera görüntüsü veya gerçek çekilmiş sunucu videoları kullanılır. Başlamak için kamerayı aç.</span></div>
- <video id="liveVideo" autoplay playsinline muted></video>
-</div>
-<div class="top">
- <div class="brand">AL-SAT PEŞİNDE · GERÇEK YAYIN SAHNESİ</div>
- <div class="toolbar">
-  <button class="primary" id="cameraBtn">Kamerayı aç</button>
-  <button id="flipBtn" disabled>Ön / arka</button>
-  <label class="filebtn" for="videoFile">Gerçek video seç</label>
-  <input id="videoFile" type="file" accept="video/*">
-  <button id="stopBtn" disabled>Durdur</button>
-  <button id="fullBtn">Tam ekran</button>
+<header>
+ <div class="brand">AL-SAT PEŞİNDE <span>İKİ KAFADARIN TELEVİZYON PROGRAMI</span></div>
+ <div class="live">● TALK SHOW STÜDYOSU</div>
+</header>
+<main>
+ <section class="intro">
+  <div><h1>AL-SAT PEŞİNDE <span>TALK SHOW</span></h1><p class="sub">Goca Ali ve Küçük Veli ile ticaret, sohbet ve bol pazarlık.</p></div>
+  <div class="episode">İKİ SUNUCU · TEK PROGRAM<br>CANLI YAYIN SAHNESİ</div>
+ </section>
+ <section class="stage-shell">
+  <div class="stage-top"><span class="pill">STÜDYO GENEL PLANI</span><span class="pill">GOCA ALİ · KÜÇÜK VELİ</span></div>
+  <div id="modelStage"><canvas id="modelCanvas" width="1280" height="720" aria-label="Goca Ali ve Küçük Veli talk show 3D sahnesi"></canvas></div>
+  <div class="stage-bottom"><span class="name">GOCA ALİ · ANA SUNUCU</span><span class="name">KÜÇÜK VELİ · SUNUCU</span></div>
+ </section>
+ <div class="controls" aria-label="Stüdyo kamera açıları">
+  <button class="active" data-model-camera="wide">GENEL PLAN</button>
+  <button data-model-camera="two">İKİLİ ÇEKİM</button>
+  <button data-model-camera="ali">GOCA ALİ</button>
+  <button data-model-camera="veli">KÜÇÜK VELİ</button>
  </div>
- <div class="status" id="status">GERÇEK GÖRÜNTÜ BEKLENİYOR</div>
-</div>
-<div id="liveBadge">KAMERA GÖRÜNTÜSÜ</div>
-<div class="lower">
- <p><b>Goca Ali ve Küçük Veli:</b> Bu sürüm çizgi film/3D üretmez. Gerçek kamera görüntüsü veya ikisinin gerçek çekilmiş video kayıtları gösterilir. Yapay zekâ sunucu yüzleri ve doğal konuşma için ayrıca gerçekçi avatar/video üretim bağlantısı gerekir; henüz bağlı değil.</p>
- <span id="fileName">Video kaynağı seçilmedi</span>
-</div>
+ <div class="status" id="modelStatus" role="status">3D talk-show stüdyosu açılıyor, karakter modelleri yükleniyor...</div>
+ <section class="program-grid">
+  <article class="card"><h2>BU AKŞAMIN KONUSU</h2><p>Alırken kazanmak mı daha önemli, satarken kazanmak mı? Goca Ali ile Küçük Veli bu konuyu kendi yöntemleriyle tartışıyor.</p></article>
+  <article class="card"><h2>PROGRAM AÇILIŞI · KÜÇÜK VELİ</h2><p class="script">“İyi akşamlar, değerli izleyiciler! Al-Sat Peşinde Talk Show'a hoş geldiniz. Bu akşam yine ticareti konuşacağız. Alırken kazanmak mı daha önemli, satarken kazanmak mı?”</p></article>
+ </section>
+ <footer>Bu sayfa talk-show sahnesidir. TikTok'a yayın aktarımı ve gerçek izleyici yorumları, ana yönetim panelindeki bağlantılar etkinleştirildiğinde çalışır. Bağlantı kurulmadığında sahte yorum veya izleyici verisi gösterilmez.</footer>
+</main>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<script type="module" src="/3d-stage.js"></script>
 <script>
-const video=document.getElementById('liveVideo'),empty=document.getElementById('empty'),statusEl=document.getElementById('status'),cameraBtn=document.getElementById('cameraBtn'),flipBtn=document.getElementById('flipBtn'),stopBtn=document.getElementById('stopBtn'),fileInput=document.getElementById('videoFile'),fileName=document.getElementById('fileName'),badge=document.getElementById('liveBadge');
-let stream=null,facing='user',objectUrl=null;
-function status(t){statusEl.textContent=t}
-function stopAll(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.pause();video.srcObject=null;if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null}video.removeAttribute('src');video.load();video.style.transform='';empty.hidden=false;badge.classList.remove('on');flipBtn.disabled=true;stopBtn.disabled=true;cameraBtn.disabled=false;status('GERÇEK GÖRÜNTÜ BEKLENİYOR');fileName.textContent='Video kaynağı seçilmedi'}
-async function openCamera(){stopAll();try{stream=await navigator.mediaDevices.getUserMedia({audio:true,video:{facingMode:{ideal:facing},width:{ideal:3840},height:{ideal:2160},frameRate:{ideal:30,max:60}}});video.srcObject=stream;video.muted=true;await video.play();empty.hidden=true;badge.classList.add('on');flipBtn.disabled=false;stopBtn.disabled=false;cameraBtn.disabled=false;status('KAMERA AKTİF · CANLI ÖNİZLEME');fileName.textContent='Cihaz kamerası'}catch(e){status('KAMERA AÇILAMADI: '+(e.name==='NotAllowedError'?'Tarayıcı kamera izni vermedi':e.message));}}
-cameraBtn.addEventListener('click',openCamera);
-flipBtn.addEventListener('click',async()=>{facing=facing==='user'?'environment':'user';await openCamera()});
-stopBtn.addEventListener('click',stopAll);
-fileInput.addEventListener('change',async()=>{const f=fileInput.files&&fileInput.files[0];if(!f)return;stopAll();objectUrl=URL.createObjectURL(f);video.srcObject=null;video.src=objectUrl;video.muted=false;video.loop=true;video.controls=true;try{await video.play();empty.hidden=true;stopBtn.disabled=false;badge.classList.add('on');status('GERÇEK VİDEO OYNATILIYOR');fileName.textContent=f.name}catch(e){status('Video açılamadı: '+e.message)}});
-document.getElementById('fullBtn').addEventListener('click',()=>{const target=document.getElementById('stage');if(!document.fullscreenElement)target.requestFullscreen?.();else document.exitFullscreen?.()});
-window.addEventListener('pagehide',()=>{if(stream)stream.getTracks().forEach(t=>t.stop())});
+document.querySelectorAll("[data-model-camera]").forEach(button=>button.addEventListener("click",()=>{
+ document.querySelectorAll("[data-model-camera]").forEach(item=>item.classList.toggle("active",item===button));
+}));
 </script>
-</body></html>
+</body>
+</html>
