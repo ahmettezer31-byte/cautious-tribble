@@ -37,4 +37,13 @@ test("server health and protected RTMP controls", async t => {
     body: JSON.stringify({ serverUrl: "https://example.invalid/live", streamKey: "test" })
   });
   assert.equal(invalid.status, 400, "only RTMP/RTMPS destinations should be accepted");
+
+  const ttsStatus = await (await fetch(base + "/api/tts/status")).json();
+  assert.equal(ttsStatus.ready, true, "server TTS endpoint should be available");
+  const emptyTts = await fetch(base + "/api/tts", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ host: "ali", text: "" })
+  });
+  assert.equal(emptyTts.status, 400, "empty speech text must be rejected");
+
 });
