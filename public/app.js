@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id);
 const comments=$("comments"),gifts=$("gifts");
-let source=null, connected=false, hostTurn="ali", voiceList=[], mediaAudioContext=null, mediaMixDestination=null, mediaMicSource=null, activeMouthAnalyser=null, currentSpeakingHost="", currentSpeechAudio=null, currentSpeechUrl="", audioSpeaking=false, lastContext="Yayın yeni başladı. İzleyicilere hoş geldiniz deyin.", replyQueue=[], aiBusy=false, autoTimer=null, reconnectTimer=null, autoPaused=false;
+let cameraMode="wide", studioLightsOn=true, source=null, connected=false, hostTurn="ali", voiceList=[], mediaAudioContext=null, mediaMixDestination=null, mediaMicSource=null, activeMouthAnalyser=null, currentSpeakingHost="", currentSpeechAudio=null, currentSpeechUrl="", audioSpeaking=false, lastContext="Yayın yeni başladı. İzleyicilere hoş geldiniz deyin.", replyQueue=[], aiBusy=false, autoTimer=null, reconnectTimer=null, autoPaused=false;
 const savedUsername=()=>{try{return localStorage.getItem("omega_tiktok_autoconnect_disabled")==="1"?"":(localStorage.getItem("omega_tiktok_username")||"2kafadaralsat")}catch{return "2kafadaralsat"}};
 function addFeed(el,html){const empty=el.querySelector(".empty");if(empty)empty.remove();const d=document.createElement("div");d.className="event";d.innerHTML=html;el.prepend(d);while(el.children.length>60)el.lastChild.remove()}
 function setStatus(s){connected=!!s.connected;if($("likeCount"))$("likeCount").textContent=String(s.likesReceived||0);if($("commentCount"))$("commentCount").textContent=String(s.commentCount||0);if($("giftCount"))$("giftCount").textContent=String(s.giftCount||0);if($("viewerCount"))$("viewerCount").textContent=s.viewers==null?"—":String(s.viewers);if($("followCount"))$("followCount").textContent=String(s.followsReceived||0);if($("shareCount"))$("shareCount").textContent=String(s.sharesReceived||0);const badge=$("liveBadge");badge.textContent=connected?"● TİKTOK CANLI YAYIN BAĞLI":s.connecting?"● BAĞLANIYOR":"● TİKTOK BAĞLI DEĞİL";badge.className="badge "+(connected?"on":"off");$("connectionText").textContent=connected?"@"+s.username+" hesabının LIVE yayını izleniyor. Gerçek olaylar bekleniyor.":s.error?"Bağlantı hatası: "+s.error:"Bağlantı yok. Gerçek veri alınmıyor.";if(connected&&!autoTimer&&!autoPaused){startAutopilot();$("autoToggle").textContent="OTOPİLOTU DURAKLAT"}if(!connected&&autoTimer){clearInterval(autoTimer);autoTimer=null}if(!connected)$("autoToggle").textContent="OTOPİLOTU DEVAM ETTİR"}
@@ -110,6 +110,8 @@ function drawBroadcastScene(){
   const ctx=canvas.getContext("2d"),w=canvas.width,h=canvas.height;
   const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,"#526b4b");sky.addColorStop(.55,"#8e8059");sky.addColorStop(1,"#34271d");
   ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+  const focus={wide:[w/2,h/2,1],ali:[255,300,1.55],veli:[635,300,1.55],guest:[975,370,1.75]}[cameraMode]||[w/2,h/2,1];
+  ctx.save();ctx.translate(w/2,h/2);ctx.scale(focus[2],focus[2]);ctx.translate(-focus[0],-focus[1]);
   // Depth layers: studio wall, timber floor and perspective stage.
   ctx.fillStyle="#263b2d";ctx.fillRect(0,0,w,112);
   ctx.strokeStyle="#6b815d";ctx.lineWidth=8;
@@ -117,6 +119,7 @@ function drawBroadcastScene(){
   ctx.fillStyle="#705033";ctx.beginPath();ctx.moveTo(0,470);ctx.lineTo(w,470);ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fill();
   ctx.strokeStyle="#9a7046";ctx.lineWidth=3;
   for(let x=-100;x<w+100;x+=150){ctx.beginPath();ctx.moveTo(w/2,470);ctx.lineTo(x,h);ctx.stroke()}
+  if(studioLightsOn){ctx.fillStyle="#f3d18c";ctx.globalAlpha=.9;ctx.beginPath();ctx.arc(180,130,38,0,Math.PI*2);ctx.arc(640,130,38,0,Math.PI*2);ctx.arc(1080,130,38,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
   ctx.fillStyle="#f3d18c";ctx.font="bold 38px system-ui";ctx.textAlign="center";ctx.fillText("İKİ KAFADAR AI TV OMEGA",w/2,68);
   const hosts=[{id:"aliAvatar",x:115,label:"GOCA ALİ",line:$("aliLine")?.textContent||""},{id:"veliAvatar",x:495,label:"KÜÇÜK VELİ",line:$("veliLine")?.textContent||""}];
   for(const host of hosts){
@@ -141,7 +144,11 @@ function drawBroadcastScene(){
   ctx.fillStyle="#d3b17a";ctx.fillRect(70,510,w-140,16);
   if(currentSpeakingHost){const hostX=currentSpeakingHost==="ali"?255:635;let level=0;if(activeMouthAnalyser){const samples=new Uint8Array(activeMouthAnalyser.frequencyBinCount);activeMouthAnalyser.getByteFrequencyData(samples);level=samples.reduce((a,b)=>a+b,0)/samples.length/255}const mx=hostX,my=390;ctx.fillStyle="#241512";ctx.beginPath();ctx.ellipse(mx,my,15,4+level*12,0,0,Math.PI*2);ctx.fill()}
   ctx.textAlign="left";ctx.fillStyle="#ff5555";ctx.beginPath();ctx.arc(82,62,12,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.font="bold 20px system-ui";ctx.fillText("YAYIN KAYNAĞI",105,70);
+  ctx.restore();
 }
+
+document.querySelectorAll(".camera-choice").forEach(button=>button.addEventListener("click",()=>{cameraMode=button.dataset.camera;document.querySelectorAll(".camera-choice").forEach(x=>x.classList.toggle("active",x===button));const labels={wide:"Genel stüdyo planı",ali:"Goca Ali yakın planı",veli:"Küçük Veli yakın planı",guest:"Konuk koltuğu yakın planı"};$("cameraStatus").textContent=labels[cameraMode]+" seçildi. Seçim yayın görüntüsüne uygulanır.";drawBroadcastScene()}));
+$("studioLights").onclick=()=>{studioLightsOn=!studioLightsOn;$("studioLights").textContent=studioLightsOn?"IŞIKLARI KAPAT":"IŞIKLARI AÇ";$("cameraStatus").textContent=studioLightsOn?"Stüdyo ışıkları açık.":"Stüdyo ışıkları kapalı.";drawBroadcastScene()};
 function waitIce(pc){
   if(pc.iceGatheringState==="complete")return Promise.resolve();
   return new Promise(resolve=>{
