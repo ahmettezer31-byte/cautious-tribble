@@ -103,7 +103,7 @@ app.get("/api/stream", (req, res) => {
   res.setHeader("Connection", "keep-alive");
   res.setHeader("X-Accel-Buffering", "no");
   res.flushHeaders?.();
-  res.write("retry: 3000\\n\\n");
+  res.write("retry: 3000\n\n");
   clients.add(res);
   const heartbeat = setInterval(() => {
     if (res.destroyed || res.writableEnded) {
@@ -111,7 +111,7 @@ app.get("/api/stream", (req, res) => {
       clients.delete(res);
       return;
     }
-    try { res.write(": heartbeat\\n\\n"); }
+    try { res.write(": heartbeat\n\n"); }
     catch { clearInterval(heartbeat); clients.delete(res); }
   }, 20_000);
   req.on("close", () => {
