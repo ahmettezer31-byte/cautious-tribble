@@ -41,6 +41,7 @@ async function refreshBroadcastStatus(){
 }
 $("startBroadcast").onclick=async()=>{
   const token=$("adminToken").value,serverUrl=$("rtmpServer").value.trim(),streamKey=$("rtmpKey").value.trim();
+  if(!mediaPc||mediaPc.connectionState!=="connected")return alert("Önce GÖRÜNTÜ + MİKROFONU BAĞLA düğmesiyle gerçek medya kaynağını bağla.");
   if(!token||!serverUrl||!streamKey)return alert("Yönetici anahtarı, TikTok RTMP adresi ve yayın anahtarını gir.");
   $("startBroadcast").disabled=true;$("broadcastStatus").textContent="RTMP aktarımı başlatılıyor...";
   try{const r=await fetch("/api/broadcast/start",{method:"POST",headers:{"Content-Type":"application/json","x-omega-admin-token":token},body:JSON.stringify({serverUrl,streamKey})});const j=await r.json();if(!r.ok)throw new Error(j.error||"Aktarım başlatılamadı.");$("broadcastStatus").textContent=j.message;$("rtmpKey").value="";await refreshBroadcastStatus()}catch(e){$("broadcastStatus").textContent=e.message}finally{$("startBroadcast").disabled=false}
@@ -84,6 +85,7 @@ function waitIce(pc){
 }
 async function startMediaPublisher(){
   if(mediaPc)return;
+  if(location.protocol!=="https:"&&location.hostname!=="localhost"&&location.hostname!=="127.0.0.1")throw new Error("Mikrofon ve WebRTC için stüdyo HTTPS üzerinden açılmalı.");
   const status=await (await fetch("/api/broadcast/status")).json();
   if(!status.ingestUrl)throw new Error("Sunucuda MEDIAMTX_PUBLIC_URL tanımlı değil.");
   if(!navigator.mediaDevices?.getUserMedia)throw new Error("Bu tarayıcıda mikrofon erişimi yok. HTTPS bağlantısıyla aç.");
