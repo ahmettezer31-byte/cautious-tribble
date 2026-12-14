@@ -51,6 +51,15 @@ test("server health and protected RTMP controls", async t => {
   const viewerHistory = await (await fetch(base + "/api/viewers", { headers: privateHeaders })).json();
   assert.deepEqual(viewerHistory.viewers, [], "viewer history starts empty and must not invent viewers");
 
+  const eventStreamController = new AbortController();
+  const eventStreamResponse = await fetch(base + "/api/stream", { headers: privateHeaders, signal: eventStreamController.signal });
+  assert.match(eventStreamResponse.headers.get("content-type") || "", /^text\\/event-stream/, "private event stream should use SSE");
+  const eventStreamReader = eventStreamResponse.body.getReader();
+  const firstStreamChunk = await eventStreamReader.read();
+  assert.match(new TextDecoder().decode(firstStreamChunk.value), /retry: 3000/, "event stream should send reconnect guidance immediately");
+  eventStreamController.abort();
+  await eventStreamReader.cancel().catch(() => {});
+
   const status = await (await fetch(base + "/api/broadcast/status", { headers: privateHeaders })).json();
   assert.equal(status.running, false);
   const denied = await fetch(base + "/api/broadcast/start", {
