@@ -1,0 +1,40 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+
+test("server health and protected RTMP controls", async t => {
+  const port = 43187;
+  const child = spawn(process.execPath, ["server.js"], {
+    env: { ...process.env, PORT: String(port), OMEGA_ADMIN_TOKEN: "test-only-secret" },
+    stdio: ["ignore", "ignore", "pipe"]
+  });
+  let stderr = "";
+  child.stderr.on("data", chunk => { stderr += String(chunk); });
+  t.after(() => { if (!child.killed) child.kill("SIGTERM"); });
+  const base = "http://127.0.0.1:" + port;
+  let ready = false;
+  for (let i = 0; i < 60; i++) {
+    if (child.exitCode !== null) throw new Error("Server exited early: " + stderr);
+    try {
+      const response = await fetch(base + "/api/health");
+      if (response.ok) { ready = true; break; }
+    } catch {}
+    await new Promise(resolve => setTimeout(resolve, 250));
+  }
+  assert.equal(ready, true, "server should start and answer health checks");
+  const health = await (await fetch(base + "/api/health")).json();
+  assert.equal(health.ok, true);
+  const status = await (await fetch(base + "/api/broadcast/status")).json();
+  assert.equal(status.running, false);
+  const denied = await fetch(base + "/api/broadcast/start", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ serverUrl: "rtmp://example.invalid/live", streamKey: "not-a-real-key" })
+  });
+  assert.equal(denied.status, 401, "RTMP start must require admin token");
+  const invalid = await fetch(base + "/api/broadcast/start", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-omega-admin-token": "test-only-secret" },
+    body: JSON.stringify({ serverUrl: "https://example.invalid/live", streamKey: "test" })
+  });
+  assert.equal(invalid.status, 400, "only RTMP/RTMPS destinations should be accepted");
+});
