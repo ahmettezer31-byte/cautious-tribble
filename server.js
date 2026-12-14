@@ -69,9 +69,9 @@ function giftDiamonds(gift) {
 }
 function onChat(data) {
   const user = data.user || {};
-  const nickname = cleanName(user.nickname || user.uniqueId || data.nickname);
-  const username = cleanName(user.uniqueId || "");
-  const comment = String(data.comment || "").slice(0,500);
+  const nickname = cleanName(user.nickname || user.displayId || user.uniqueId || data.nickname);
+  const username = cleanName(user.displayId || user.uniqueId || "");
+  const comment = String(data.content || data.comment || data.text || "").slice(0,500);
   if (!comment) return;
   pruneSeen(recentComments, 60_000);
   const commentKey = `${username.toLocaleLowerCase("tr")}|${normalize(comment).join(" ")}`;
@@ -83,23 +83,25 @@ function onChat(data) {
   if (queue.length > 30) queue.shift();
 }
 function onLike(data) {
-  const count = Math.max(1, Number(data.likeCount || data.like_count || 1));
-  liveStatus.likesReceived = Number(liveStatus.likesReceived || 0) + count;
-  recordEvent("like", { nickname: cleanName(data.user?.nickname || data.user?.uniqueId || "izleyici"), count, likesReceived: liveStatus.likesReceived });
+  const count = Math.max(1, Number(data.count || data.likeCount || data.like_count || 1));
+  liveStatus.likesReceived = Number(data.total || data.totalLikeCount || (Number(liveStatus.likesReceived || 0) + count));
+  recordEvent("like", { nickname: cleanName(data.user?.nickname || data.user?.displayId || data.user?.uniqueId || "izleyici"), count, likesReceived: liveStatus.likesReceived });
 }
 function onGift(data) {
   const user = data.user || {};
   const nickname = cleanName(user.nickname || user.uniqueId || "izleyici");
-  const giftName = cleanName(data.giftName || data.giftDetails?.giftName || "hediye");
-  const diamonds = giftDiamonds(data);
-  const streakEnd = data.giftType !== 1 || data.repeatEnd === 1;
+  const giftName = cleanName(data.gift?.name || data.extendedGiftInfo?.name || data.giftName || data.giftDetails?.giftName || "hediye");
+  const count = Math.max(1, Number(data.repeatCount || data.comboCount || 1));
+  const unitDiamonds = Number(data.gift?.diamondCount || data.extendedGiftInfo?.diamond_count || data.diamondCount || data.diamond_count || 0);
+  const diamonds = Math.max(0, unitDiamonds * count);
+  const streakEnd = Number(data.gift?.type ?? data.giftType ?? 0) !== 1 || Number(data.repeatEnd) === 1;
   if (!streakEnd) return;
   const giftEventId = String(data.msgId || data.msg_id || data.common?.msgId || "");
   if (giftEventId) { pruneSeen(seenGiftIds, 10*60_000); if (seenGiftIds.has(giftEventId)) return; seenGiftIds.set(giftEventId, Date.now()); }
   db.gifts[nickname] ||= { diamonds: 0, gifts: 0 };
   db.gifts[nickname].diamonds += diamonds;
-  db.gifts[nickname].gifts += Number(data.repeatCount || 1);
-  recordEvent("gift", { nickname, username: cleanName(user.uniqueId || ""), giftName, diamonds, repeatCount: Number(data.repeatCount || 1), topSupporters: topList() });
+  db.gifts[nickname].gifts += count;
+  recordEvent("gift", { nickname, username: cleanName(user.displayId || user.uniqueId || ""), giftName, diamonds, repeatCount: count, topSupporters: topList() });
 }
 app.post("/api/tiktok/connect", async (req, res) => {
   const username = String(req.body.username || process.env.TIKTOK_USERNAME || "2kafadaralsat").trim().replace(/^@/, "");
