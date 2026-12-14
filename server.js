@@ -19,7 +19,7 @@ const load = () => {
 let db = load();
 const save = () => fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2));
 let live = null;
-let liveStatus = { connected: false, connecting: false, username: "", roomId: "", error: "", lastEventAt: null };
+let liveStatus = { connected: false, connecting: false, username: "", roomId: "", error: "", lastEventAt: null, likesReceived: 0 };
 let clients = new Set();
 let speaking = false;
 let queue = [];
@@ -82,6 +82,11 @@ function onChat(data) {
   queue.push({ nickname, username, comment });
   if (queue.length > 30) queue.shift();
 }
+function onLike(data) {
+  const count = Math.max(1, Number(data.likeCount || data.like_count || 1));
+  liveStatus.likesReceived = Number(liveStatus.likesReceived || 0) + count;
+  recordEvent("like", { nickname: cleanName(data.user?.nickname || data.user?.uniqueId || "izleyici"), count, likesReceived: liveStatus.likesReceived });
+}
 function onGift(data) {
   const user = data.user || {};
   const nickname = cleanName(user.nickname || user.uniqueId || "izleyici");
@@ -101,11 +106,12 @@ app.post("/api/tiktok/connect", async (req, res) => {
   if (!/^[a-zA-Z0-9._]{2,24}$/.test(username)) return res.status(400).json({ error: "Geçerli bir TikTok kullanıcı adı girin." });
   try {
     if (live) { try { await live.disconnect(); } catch {} live = null; }
-    liveStatus = { connected:false, connecting:true, username, roomId:"", error:"", lastEventAt:null };
+    liveStatus = { connected:false, connecting:true, username, roomId:"", error:"", lastEventAt:null, likesReceived:0 };
     emit("status", liveStatus);
     live = new TikTokLiveConnection(username);
     live.on(WebcastEvent.CHAT, onChat);
     live.on(WebcastEvent.GIFT, onGift);
+    live.on(WebcastEvent.LIKE, onLike);
     live.on("disconnected", () => {
       liveStatus.connected = false; liveStatus.connecting = false;
       emit("status", liveStatus);
@@ -128,7 +134,7 @@ app.post("/api/tiktok/connect", async (req, res) => {
 app.post("/api/tiktok/disconnect", async (_, res) => {
   try { if (live) await live.disconnect(); } catch {}
   live = null;
-  liveStatus = { connected:false, connecting:false, username:"", roomId:"", error:"", lastEventAt:null };
+  liveStatus = { connected:false, connecting:false, username:"", roomId:"", error:"", lastEventAt:null, likesReceived:0 };
   emit("status", liveStatus);
   res.json({ ok:true });
 });
