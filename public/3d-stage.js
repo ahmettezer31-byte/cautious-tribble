@@ -128,6 +128,7 @@ if(canvas&&status){
   window.__omegaViseme={name,shape,until:performance.now()+115};
   const t=(text||"").toLocaleLowerCase("tr-TR");
   emotionState[name]=/harika|müthiş|sevindim|teşekkür|maşallah|güzel haber|başardık|yaşasın/.test(t)?"happy":/kızdım|sinir|olmaz böyle|ayıp|haksız|kandır|yalan/.test(t)?"angry":/şaşır|vay canına|inanamıyorum|gerçekten mi|yok artık/.test(t)?"surprised":/üzgün|maalesef|kötü haber|geçmiş olsun|üzüldüm/.test(t)?"sad":"neutral";
+  window.__omegaEmotion={name,value:emotionState[name],until:performance.now()+Math.max(1200,(text||"").length*38)};
  }
  function animateFace(name,t,dt){
   const pose=poseState[name],talking=["talking","explaining","laughing"].includes(pose),vis=window.__omegaViseme?.name===name&&window.__omegaViseme.until>performance.now()?window.__omegaViseme.shape:null;
@@ -213,8 +214,18 @@ if(canvas&&status){
   ball(head,skin,[-.19,-.16,.285],[.15,.105,.09]);ball(head,skin,[.19,-.16,.285],[.15,.105,.09]);
   ball(head,white,[-.15,.1,.33],[.083,.06,.04]);ball(head,white,[.15,.1,.33],[.083,.06,.04]);
   ball(head,eyeMat,[-.15,.1,.369],[.032,.04,.02]);ball(head,eyeMat,[.15,.1,.369],[.032,.04,.02]);
-  const brow=new THREE.MeshStandardMaterial({color:ali?0x34251d:0x4a3328,roughness:1});ball(head,brow,[-.15,.205,.345],[.105,.028,.04]);ball(head,brow,[.15,.205,.345],[.105,.028,.04]);
+  const brow=new THREE.MeshStandardMaterial({color:ali?0x34251d:0x4a3328,roughness:1});parts.browMat=brow;
   const mouth=ball(head,mouthMat,[0,-.245,.374],[.105,.018,.022]);parts.mouth=mouth;
+  // Animated eyelids and expressive brows for the free fallback faces.
+  const eyeLids=[
+   ball(head,skin,[-.15,.1,.382],[.088,.002,.045]),
+   ball(head,skin,[.15,.1,.382],[.088,.002,.045])
+  ];
+  const brows=[
+   ball(head,brow,[-.15,.205,.345],[.105,.028,.04]),
+   ball(head,brow,[.15,.205,.345],[.105,.028,.04])
+  ];
+  parts.eyeLids=eyeLids;parts.brows=brows;
   // Additional free procedural facial detail: nose bridge, nostrils, ears,
   // eye highlights and brows make the fallback hosts read more clearly in 3D.
   ball(head,skin,[0,.015,.405],[.075,.115,.105]);
@@ -293,6 +304,13 @@ if(canvas&&status){
   const vis=window.__omegaViseme?.name===name&&window.__omegaViseme.until>performance.now()?window.__omegaViseme.shape:null;
   const open=vis==="visemeA"?.24:vis==="visemeO"?.17:vis==="visemeI"?.09:vis==="visemeM"?.015:talking?.07+Math.abs(Math.sin(t*12+p.phase))*.1:0;
   p.mouth.scale.y=THREE.MathUtils.damp(p.mouth.scale.y,.018+open,.32,dt);
+  // Staggered natural blinks; eyelids close briefly and reopen smoothly.
+  const blinkCycle=(t+(p.ali?0:1.15))%3.7;
+  const blink=Math.max(0,1-Math.abs(blinkCycle-3.55)/.12);
+  p.eyeLids.forEach(lid=>{lid.scale.y=THREE.MathUtils.damp(lid.scale.y,.002+blink*.062,26,dt)});
+  const emotion=window.__omegaEmotion?.name===name?window.__omegaEmotion.value:"neutral";
+  const browLift=emotion==="surprised"?.055:emotion==="angry"?-.035:talking?.012:0;
+  p.brows.forEach((brow,index)=>{brow.position.y=THREE.MathUtils.damp(brow.position.y,.205+browLift,8,dt);brow.rotation.z=THREE.MathUtils.damp(brow.rotation.z,(emotion==="angry"?(index===0?-.13:.13):0),8,dt)});
   p.arms.forEach(({pivot,side})=>{
    const amount=poseState[name]==="explaining"?.42:poseState[name]==="laughing"?.3:talking?.18:poseState[name]==="listening"?.035:0;
    pivot.rotation.z=THREE.MathUtils.damp(pivot.rotation.z,side*(amount*(.7+.3*Math.sin(t*3+p.phase))),7,dt);
