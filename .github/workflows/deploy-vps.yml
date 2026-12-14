@@ -42,18 +42,21 @@ jobs:
             echo "ready=false" >> "$GITHUB_OUTPUT"
             echo "VPS erişim sırları tanımlı değil; dağıtım güvenli biçimde atlandı."
           fi
+
       - name: Prepare SSH
         if: steps.config.outputs.ready == 'true'
+        shell: bash
         run: |
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
-          printf '%s\n' "${{ secrets.OMEGA_SSH_PRIVATE_KEY }}" > ~/.ssh/omega_deploy
+          printf '%s\n' "$OMEGA_SSH_PRIVATE_KEY" > ~/.ssh/omega_deploy
           chmod 600 ~/.ssh/omega_deploy
-          printf '%s\n' "${{ secrets.OMEGA_SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          printf '%s\n' "$OMEGA_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
+
       - name: Deploy existing VPS installation
-        env:
         if: steps.config.outputs.ready == 'true'
+        shell: bash
         run: |
           APP_DIR="${OMEGA_APP_DIR:-/opt/iki-kafadar-ai-tv-omega}"
           ssh -i ~/.ssh/omega_deploy -o BatchMode=yes "$OMEGA_SSH_USER@$OMEGA_SSH_HOST" \
