@@ -139,14 +139,18 @@ app.get("/api/viewers", (req, res) => {
   res.json({ viewers });
 });
 
+function writeSse(response, type, payload, at = new Date().toISOString()) {
+  const packet = JSON.stringify({ type, payload, at });
+  const eventId = type === "event" && payload?.id ? `id: ${payload.id}\n` : "";
+  response.write(`${eventId}data: ${packet}\n\n`);
+}
 function emit(type, payload) {
-  const packet = JSON.stringify({ type, payload, at: new Date().toISOString() });
   for (const response of clients) {
     if (response.destroyed || response.writableEnded) {
       clients.delete(response);
       continue;
     }
-    try { response.write(`data: ${packet}\n\n`); }
+    try { writeSse(response, type, payload); }
     catch { clients.delete(response); }
   }
 }
@@ -157,7 +161,17 @@ app.get("/api/stream", (req, res) => {
   res.setHeader("X-Accel-Buffering", "no");
   res.flushHeaders?.();
   res.write("retry: 3000\n\n");
+  const lastEventId = String(req.get("Last-Event-ID") || "").slice(0,80);
   clients.add(res);
+  if (lastEventId) {
+    const previousIndex = db.events.findIndex(item => item.id === lastEventId);
+    if (previousIndex >= 0) {
+      for (const item of db.events.slice(previousIndex + 1)) {
+        try { writeSse(res, "event", item, item.at); }
+        catch { clients.delete(res); break; }
+      }
+    }
+  }
   const heartbeat = setInterval(() => {
     if (res.destroyed || res.writableEnded) {
       clearInterval(heartbeat);
