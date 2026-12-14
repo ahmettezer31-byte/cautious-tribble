@@ -159,24 +159,35 @@ if(canvas&&status){
   try{return await new Promise((resolve,reject)=>{const tx=db.transaction("models","readonly"),request=tx.objectStore("models").get(name);request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error||new Error("Kayıtlı model okunamadı."))})}
   finally{db.close()}
  }
+ const modelLoadGeneration={ali:0,veli:0};
  async function loadModel(name,file,restore=false){
   if(!file)return;
-  if(!/\.(glb|gltf)$/i.test(file.name)){status.textContent="Yalnızca .glb veya .gltf dosyası seç.";return}
-  if(!restore&&/\.glb$/i.test(file.name)){
+  if(!/\\.(glb|gltf)$/i.test(file.name)){status.textContent="Yalnızca .glb veya .gltf dosyası seç.";return}
+  const generation=++modelLoadGeneration[name];
+  if(!restore&&/\\.glb$/i.test(file.name)){
    try{await saveModelFile(name,file)}catch(error){status.textContent="Model açılacak ancak telefona kalıcı kaydedilemedi: "+(error?.message||"Depolama sınırı")}
   }
-  disposeSlot(name);const url=URL.createObjectURL(file);status.textContent=(name==="ali"?"Goca Ali":"Küçük Veli")+" modeli yükleniyor...";
+  if(generation!==modelLoadGeneration[name])return;
+  const url=URL.createObjectURL(file);status.textContent=(name==="ali"?"Goca Ali":"Küçük Veli")+" modeli yükleniyor...";
   try{
-   const gltf=await loader.loadAsync(url);const root=gltf.scene;const group=new THREE.Group();group.add(root);fitModel(root,name==="ali"?-1.65:1.65);scene.add(group);
+   const gltf=await loader.loadAsync(url);
+   if(generation!==modelLoadGeneration[name]){
+    gltf.scene.traverse(o=>{if(o.isMesh){o.geometry?.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose()}});
+    URL.revokeObjectURL(url);return;
+   }
+   const root=gltf.scene;const group=new THREE.Group();group.add(root);fitModel(root,name==="ali"?-1.65:1.65);
    let mixer=null;if(gltf.animations?.length){mixer=new THREE.AnimationMixer(root);mixers.push(mixer)}
-   slots[name]={group,mixer,url,clips:gltf.animations||[],activeAction:null,activeClip:""};scanRig(name,root);chooseClip(slots[name],"ready");
+   disposeSlot(name);scene.add(group);
+   slots[name]={group,mixer, url,clips:gltf.animations||[],activeAction:null,activeClip:""};scanRig(name,root);chooseClip(slots[name],"ready");
    root.rotation.y=(name==="ali" ? .12 : -.12);
-   const diag=document.getElementById("modelDiagnostics");if(diag){const lines=["Goca Ali","Küçük Veli"].map((label,i)=>{const key=i===0?"ali":"veli",v=slots[key];return label+": "+(v?(v.clips.length+" animasyon, "+morphs[key].filter(m=>m.kind==="mouth").length+" ağız, "+morphs[key].filter(m=>m.kind==="blink").length+" göz hedefi, "+heads[key].length+" baş kemiği, "+arms[key].length+" kol kemiği, "+eyes[key].length+" göz kemiği"):"henüz yüklenmedi")});diag.textContent=lines.join(" · ")}
-   const names=Object.entries(slots).filter(([,v])=>v).map(([k])=>k==="ali"?"Goca Ali":"Küçük Veli");
    const diag2=document.getElementById("modelDiagnostics");if(diag2){const lines=["ali","veli"].map(key=>{const v=slots[key];return (key==="ali"?"Goca Ali":"Küçük Veli")+": "+(v?(v.clips.length+" animasyon, "+(v.activeClip||"klip yok")+" aktif, "+morphs[key].filter(m=>m.kind==="mouth"||m.kind.startsWith("viseme")).length+" ağız hedefi, "+jaws[key].length+" çene kemiği, "+morphs[key].filter(m=>m.kind==="blink").length+" göz hedefi, "+heads[key].length+" baş kemiği, "+arms[key].length+" kol kemiği"):"henüz yüklenmedi")});diag2.textContent=lines.join(" · ")}
+   const names=Object.entries(slots).filter(([,v])=>v).map(([k])=>k==="ali"?"Goca Ali":"Küçük Veli");
    status.textContent=names.join(" ve ")+" 3D modeli yüklendi. "+(gltf.animations?.length?gltf.animations.length+" animasyon klibi bulundu.":"Animasyon klibi bulunamadı; model sabit durabilir.");
    const empty=stage.querySelector(".empty-model");if(empty)empty.remove();
-  }catch(err){URL.revokeObjectURL(url);status.textContent="Model açılamadı: "+(err?.message||"Dosya biçimini kontrol et.") }
+  }catch(err){
+   URL.revokeObjectURL(url);
+   if(generation===modelLoadGeneration[name])status.textContent="Model açılamadı: "+(err?.message||"Dosya biçimini kontrol et.");
+  }
  }
  document.getElementById("aliModelFile")?.addEventListener("change",e=>loadModel("ali",e.target.files?.[0]));
  document.getElementById("veliModelFile")?.addEventListener("change",e=>loadModel("veli",e.target.files?.[0]));
