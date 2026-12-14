@@ -30,7 +30,7 @@ function retryReply(item){
   const retry={...item,attempts:attempts+1};
   setTimeout(()=>{if(!connected)return;enqueueReply(retry,!!retry.priority);},5000);
 }
-let priorityReplyStreak=0;
+let wakeLockSentinel=null;\nasync function requestStudioWakeLock(){\n  if(!("wakeLock" in navigator)||document.visibilityState!=="visible")return;\n  try{\n    if(wakeLockSentinel&&!wakeLockSentinel.released)return;\n    wakeLockSentinel=await navigator.wakeLock.request("screen");\n    wakeLockSentinel.addEventListener("release",()=>{wakeLockSentinel=null;});\n    const status=$("mediaStatus");\n    if(status)status.textContent="Medya kaynağı açık. Telefon ekranı uykuya geçmeyecek; yayın boyunca bu sekmeyi açık tut.";\n  }catch(error){\n    const status=$("mediaStatus");\n    if(status)status.textContent="Medya kaynağı çalışıyor; ekran kilidi alınamadı. Android ekran zaman aşımını uzat ve sekmeyi açık tut.";\n  }\n}\nasync function releaseStudioWakeLock(){\n  if(!wakeLockSentinel)return;\n  try{await wakeLockSentinel.release()}catch{}\n  wakeLockSentinel=null;\n}\ndocument.addEventListener("visibilitychange",()=>{\n  if(document.visibilityState==="visible"&&mediaPc)void requestStudioWakeLock();\n});\nlet priorityReplyStreak=0;
 const lastViewerReplyAt=new Map();
 const VIEWER_REPLY_COOLDOWN_MS=30000;
 function takeNextReply(){
@@ -437,7 +437,7 @@ async function startMediaPublisher(){
   if(!navigator.mediaDevices?.getUserMedia)throw new Error("Bu tarayıcıda mikrofon erişimi yok. HTTPS bağlantısıyla aç.");
   $("mediaStart").disabled=true;$("mediaStatus").textContent="Mikrofon izni bekleniyor...";
   try{
-    mediaStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+    mediaStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});\n    void requestStudioWakeLock();
     mediaAudioContext=new (window.AudioContext||window.webkitAudioContext)();await mediaAudioContext.resume();
     mediaMixDestination=mediaAudioContext.createMediaStreamDestination();
     mediaMicSource=mediaAudioContext.createMediaStreamSource(mediaStream);mediaMicSource.connect(mediaMixDestination);
