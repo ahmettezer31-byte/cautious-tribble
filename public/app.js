@@ -248,6 +248,19 @@ $("speakAli").onclick=()=>say("ali","Veli kardeşim, bugün yayınımıza katıl
 $("speakVeli").onclick=()=>say("veli","Ali abi, ben hazırım! Ama bu sefer sözü biraz da izleyicilerimize bırakalım.");
 $("stop").onclick=()=>{autoPaused=true;if(autoTimer){clearInterval(autoTimer);autoTimer=null}if(bargeTimer){clearInterval(bargeTimer);bargeTimer=null}stopCurrentSpeech();$("autoToggle").textContent="OTOPİLOTU DEVAM ETTİR";$("connectionText").textContent="Otopilot duraklatıldı. Gerçek yorum ve hediyeler alınmaya devam eder."};
 $("autoToggle").onclick=()=>{autoPaused=!autoPaused;if(autoPaused){if(autoTimer){clearInterval(autoTimer);autoTimer=null}if(bargeTimer){clearInterval(bargeTimer);bargeTimer=null}stopCurrentSpeech();$("autoToggle").textContent="OTOPİLOTU DEVAM ETTİR"}else{if(connected)startAutopilot();$("autoToggle").textContent="OTOPİLOTU DURAKLAT"}};
+$("previewAI").onclick=async()=>{
+  const button=$("previewAI"),status=$("aiPreviewStatus");
+  if(button.disabled)return;
+  button.disabled=true;button.textContent="AI TEST EDİLİYOR...";
+  status.textContent="Sunucu AI sağlayıcısına bağlanıyor. Bu test yayın yapmaz, ses üretmez ve konuşma geçmişine kayıt eklemez.";
+  try{
+    const response=await fetch("/api/ai/line",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({host:"ali",context:"Yalnızca Goca Ali ve Küçük Veli'nin çiftlik stüdyosunda yaptığı doğal sohbet için kısa, özgün bir örnek replik üret. Gerçek izleyici veya canlı yayın olayı varmış gibi davranma."})});
+    const result=await response.json().catch(()=>({error:"Sunucudan okunabilir yanıt alınamadı."}));
+    if(!response.ok)throw new Error(result.error||"AI testi başarısız.");
+    status.textContent="AI bağlantısı çalışıyor. Örnek replik (yayınlanmadı): "+String(result.text||"").slice(0,500);
+  }catch(error){status.textContent="AI testi başarısız: "+(error.message||"Bilinmeyen hata");}
+  finally{button.disabled=false;button.textContent="AI DİYALOĞUNU TEST ET"}
+};
 $("sayManual").onclick=()=>{const t=$("manualLine").value.trim();if(t){say("ali",t);$("manualLine").value=""}};
 $("username").value=savedUsername()||"2kafadaralsat";
 function refreshReadiness(){
