@@ -220,6 +220,8 @@ if(canvas&&status){
   const procedural=makeFallbackCharacter(name);
   slots[name]={group:procedural.group,mixer:null,clips:[],activeAction:null,activeClip:"procedural idle",procedural};
  }
+ status.textContent="İki hareketli 3D karakter hazır. Kendi rigli GLB modellerini yüklediğinde otomatik olarak değiştirilecek.";
+ const diag=document.getElementById("modelDiagnostics");if(diag)diag.textContent="Goca Ali: prosedürel 3D hareket · Küçük Veli: prosedürel 3D hareket · yüz/beden animasyonu etkin";
  const modelDbName="omega-character-models";
  function openModelDb(){
   return new Promise((resolve,reject)=>{
@@ -244,9 +246,9 @@ if(canvas&&status){
  const modelLoadGeneration={ali:0,veli:0};
  async function loadModel(name,file,restore=false){
   if(!file)return;
-  if(!/\\.(glb|gltf)$/i.test(file.name)){status.textContent="Yalnızca .glb veya .gltf dosyası seç.";return}
+  if(!/\.(glb|gltf)$/i.test(file.name)){status.textContent="Yalnızca .glb veya .gltf dosyası seç.";return}
   const generation=++modelLoadGeneration[name];
-  if(!restore&&/\\.glb$/i.test(file.name)){
+  if(!restore&&/\.glb$/i.test(file.name)){
    try{await saveModelFile(name,file)}catch(error){status.textContent="Model açılacak ancak telefona kalıcı kaydedilemedi: "+(error?.message||"Depolama sınırı")}
   }
   if(generation!==modelLoadGeneration[name])return;
