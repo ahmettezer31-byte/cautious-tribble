@@ -1,0 +1,56 @@
+name: OMEGA code checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    name: syntax
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Validate VPS installer syntax
+        run: bash -n scripts/install-vps.sh scripts/backup-vps.sh
+
+      - name: Run JavaScript syntax checks
+        run: npm run check
+
+      - name: Run automated tests
+        run: npm test
+
+      - name: Validate production Compose configuration
+        run: |
+          cp .env.production.example .env
+          HASH="$(docker run --rm caddy:2 caddy hash-password --plaintext omega-ci-publisher-password)"
+          MEDIAMTX_PUBLISH_PASSWORD_HASH="$HASH" docker compose config --quiet
+
+      - name: Validate Caddy reverse proxy configuration
+        run: |
+          HASH="$(docker run --rm caddy:2 caddy hash-password --plaintext omega-ci-publisher-password)"
+          docker run --rm \
+            -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            -e OMEGA_HOST=studio.example.com \
+            -e MEDIAMTX_HOST=media.example.com \
+            -e ACME_EMAIL=ci@example.com \
+            -e MEDIAMTX_PUBLISH_USER=omega-publisher \
+            -e MEDIAMTX_PUBLISH_PASSWORD_HASH="$HASH" \
+            caddy:2 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
+      - name: Build production Docker image
+        run: docker build --tag iki-kafadar-ai-tv-omega:ci .
