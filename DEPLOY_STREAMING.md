@@ -38,3 +38,27 @@ MediaMTX tarayıcı yayın sayfası: `https://MEDIAMTX_HOST/omega/publish`. Üre
 - WebRTC sahnesi seçilen Ali/Veli görsellerini, telefon mikrofonunu ve sunucu TTS konuşmalarını gönderir. Gerçek yüz takibi yapan 3D dudak senkronizasyonu henüz yoktur.
 - TikTok yorum/hediye alımı ayrı, resmî olmayan Webcast bağlantısıdır; garanti edilmez.
 - GitHub tek başına yayın sunucusu değildir. Docker, kalıcı işlem, ağ portları ve H.264 kodlama kapasitesi olan sunucu gerekir.
+
+
+## GitHub üzerinden VPS otomatik dağıtımı
+
+`.github/workflows/deploy-vps.yml` mevcut VPS kurulumunu yeni `main` commitlerinden sonra günceller. GitHub deposunda **Settings → Secrets and variables → Actions** bölümüne şu Actions secrets değerlerini ekle:
+
+- `OMEGA_SSH_HOST`: VPS IPv4 adresi veya SSH ana bilgisayar adı.
+- `OMEGA_SSH_USER`: SSH kullanıcı adı.
+- `OMEGA_SSH_PRIVATE_KEY`: VPS'ye erişen özel SSH anahtarı. Bu anahtarı sohbete veya depoya yazma.
+- `OMEGA_SSH_KNOWN_HOSTS`: VPS ana bilgisayarının önceden doğrulanmış SSH host-key satırı. `ssh-keyscan` çıktısını güvenilir başka bir kanaldan doğrulamadan kullanma.
+
+İsteğe bağlı Actions variable: `OMEGA_APP_DIR` (varsayılan `/opt/iki-kafadar-ai-tv-omega`). Bu iş akışı sunucu oluşturmaz; daha önce kurulmuş VPS'ye SSH ile bağlanıp kodu günceller. Gerekli sırlar yoksa dağıtımı atlar.
+
+## Beş saatlik kesintisiz yayın dayanıklılık testi
+
+VPS kurulumu, gerçek medya kaynağı ve TikTok RTMP aktarımı başlatıldıktan sonra ikinci bir SSH oturumunda çalıştır:
+
+```bash
+sudo OMEGA_PUBLIC_URL=https://studio.ornek.com bash scripts/soak-test-vps.sh
+```
+
+Varsayılan test 18.000 saniye (5 saat), 30 saniyede bir kontrol yapar. Uygulama sağlık yanıtını, omega/mediamtx/caddy konteynerlerinin yeniden başlama sayısını, FFmpeg RTMP sürecini ve MediaMTX RTSP görüntü kaynağını izler. Günlük `/var/log/omega-five-hour-soak.log` dosyasına yazılır. Kısa test için `SOAK_DURATION_SECONDS=300`, kontrol aralığı için `SOAK_INTERVAL_SECONDS=15` verilebilir.
+
+Bu testin başarılı olması TikTok'un yayını kabul ettiğini tek başına kanıtlamaz; TikTok LIVE tarafındaki yayın önizlemesi/bağlantı durumu da beş saat boyunca gözlenmelidir. Gerçek kaynak yoksa test başarısız olur; boş veya sahte görüntüyle başarılı sayılmaz.
