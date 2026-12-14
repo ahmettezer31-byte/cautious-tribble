@@ -68,7 +68,7 @@ while (( $(date +%s) < end_epoch )); do
     fi
     probe="$(docker compose exec -T omega ffprobe -v error -show_entries stream=codec_type -of csv=p=0 -rtsp_transport tcp -i rtsp://mediamtx:8554/omega 2>/dev/null || true)"
     if [[ "$probe" != *video* ]]; then
-      echo "HATA $now | Sunucu tarafındaki 3D medya kaynağında görüntü akışı yok." | tee -a "$LOG_FILE"
+      echo "HATA $now | MediaMTX RTSP görüntü kaynağında akış yok." | tee -a "$LOG_FILE"
       failures=$((failures + 1))
     fi
     if [[ "$probe" != *audio* ]]; then
