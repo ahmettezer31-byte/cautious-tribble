@@ -107,5 +107,15 @@ test("server health and protected RTMP controls", async t => {
   const afterLogout = await fetch(base + "/api/status", { headers: privateHeaders });
   assert.equal(afterLogout.status, 401, "logged-out session must immediately lose private API access");
   assert.equal(cookie.includes("test-only-secret"), false, "session cookie must not contain the admin password");
+  const secondLogin = await fetch(base + "/api/session", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token: "test-only-secret" })
+  });
+  assert.equal(secondLogin.status, 200);
+  const oldSession = await fetch(base + "/api/status", { headers: privateHeaders });
+  assert.equal(oldSession.status, 401, "a new owner login must invalidate the previous browser session");
+  const newCookie = String(secondLogin.headers.get("set-cookie") || "").split(";")[0];
+  const newSessionStatus = await fetch(base + "/api/status", { headers: { Cookie: newCookie } });
+  assert.equal(newSessionStatus.status, 200, "the newest owner session must remain active");
 
 });
