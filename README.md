@@ -92,3 +92,15 @@ Yeşil uygulama sağlık kontrolü, TikTok'un yayını kabul ettiği veya gerçe
 ## Operatör kılavuzu
 
 Yayın başlatma sırası, ortam değişkenleri, güvenlik ve beş saatlik kullanım sınırları için [OMEGA operatör kılavuzunu](docs/OMEGA_OPERATOR_RUNBOOK.md) oku.
+
+
+## Ücretsiz gerçekçi rigli Goca Ali ve Küçük Veli modelleri
+
+Gerçek insan anatomisi, rig, animasyon ve konuşma yüz şekilleri için ücretsiz açık kaynak **Ara 3D Gen** hattı eklendi. Türkçe adım adım kılavuz: [Ücretsiz gerçek 3D modeller](https://github.com/ahmettezer31-byte/cautious-tribble/blob/main/docs/GERCEK_3D_MODELLER_UCRETSIZ.md).
+
+- [Ara 3D Gen oluşturucu](https://ara3dgen.com/app/) ücretsiz ve hesapsız tarayıcı tabanlı üretim sunar.
+- GLB dışa aktarımında Mixamo uyumlu Game Rig, yüz blend shape'leri ve konuşma ağız şekilleri seçilir.
+- Stüdyodaki Goca Ali ve Küçük Veli GLB yükleme alanları Ara'nın Oculus viseme adlarıyla uyumlu olacak şekilde güncellendi.
+- Kaynak proje MIT, MakeHuman taban karakter varlıkları CC0 1.0 lisanslıdır.
+
+Not: Bu depo Ara karakter üreticisini barındırmaz ve bu commit iki GLB karakter dosyasını otomatik üretmiş değildir. İki ayrı karakter Ara oluşturucuda hazırlanıp GLB olarak dışa aktarılmalı ve stüdyodaki ilgili alanlara yüklenmelidir.
