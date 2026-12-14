@@ -25,9 +25,25 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    if: ${{ secrets.OMEGA_SSH_HOST != '' && secrets.OMEGA_SSH_USER != '' && secrets.OMEGA_SSH_PRIVATE_KEY != '' && secrets.OMEGA_SSH_KNOWN_HOSTS != '' }}
+    env:
+      OMEGA_SSH_HOST: ${{ secrets.OMEGA_SSH_HOST }}
+      OMEGA_SSH_USER: ${{ secrets.OMEGA_SSH_USER }}
+      OMEGA_SSH_PRIVATE_KEY: ${{ secrets.OMEGA_SSH_PRIVATE_KEY }}
+      OMEGA_SSH_KNOWN_HOSTS: ${{ secrets.OMEGA_SSH_KNOWN_HOSTS }}
+      OMEGA_APP_DIR: ${{ vars.OMEGA_APP_DIR }}
     steps:
+      - name: Check deployment secrets
+        id: config
+        shell: bash
+        run: |
+          if [[ -n "$OMEGA_SSH_HOST" && -n "$OMEGA_SSH_USER" && -n "$OMEGA_SSH_PRIVATE_KEY" && -n "$OMEGA_SSH_KNOWN_HOSTS" ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "VPS erişim sırları tanımlı değil; dağıtım güvenli biçimde atlandı."
+          fi
       - name: Prepare SSH
+        if: steps.config.outputs.ready == 'true'
         run: |
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
@@ -37,10 +53,8 @@ jobs:
           chmod 600 ~/.ssh/known_hosts
       - name: Deploy existing VPS installation
         env:
-          SSH_HOST: ${{ secrets.OMEGA_SSH_HOST }}
-          SSH_USER: ${{ secrets.OMEGA_SSH_USER }}
-          APP_DIR: ${{ vars.OMEGA_APP_DIR }}
+        if: steps.config.outputs.ready == 'true'
         run: |
-          APP_DIR="${APP_DIR:-/opt/iki-kafadar-ai-tv-omega}"
-          ssh -i ~/.ssh/omega_deploy -o BatchMode=yes "$SSH_USER@$SSH_HOST" \
+          APP_DIR="${OMEGA_APP_DIR:-/opt/iki-kafadar-ai-tv-omega}"
+          ssh -i ~/.ssh/omega_deploy -o BatchMode=yes "$OMEGA_SSH_USER@$OMEGA_SSH_HOST" \
             "set -e; cd '$APP_DIR'; git pull --ff-only; docker compose config --quiet; docker compose up -d --build; sleep 8; curl --fail --silent http://127.0.0.1:3000/api/health"
