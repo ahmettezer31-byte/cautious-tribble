@@ -15,5 +15,7 @@ jobs:
       - run: npm install
       - run: npm run check
       - run: npm test
+      - name: Validate production Compose configuration
+        run: cp .env.production.example .env && docker compose config --quiet
       - name: Build production Docker image
         run: docker build --tag iki-kafadar-ai-tv-omega:ci .
