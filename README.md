@@ -51,7 +51,7 @@ Sunucu TTS için `TTS_API_URL`, `TTS_API_KEY` ve `TTS_MODEL` ayarlanabilir. Bunl
 
 ## 3D karakterler
 
-Sahnede GLB modeller yüklenmediğinde prosedürel 3D yedek karakterler kullanılır. Bunlar fotogerçekçi insan modelleri değildir. Gerçekçi yüz, doğal dudak senkronizasyonu ve beden hareketi için Goca Ali ve Küçük Veli'ye ait uygun iskelet, animasyon klipleri ve yüz morph target'ları içeren rigli GLB/GLTF dosyaları gerekir. Kullanıcı görselleri tek başına otomatik olarak rigli 3D modele dönüşmez.
+Depoda Goca Ali ve Küçük Veli için rigli GLB başlangıç modelleri bulunur ve 3D sahne açıldığında otomatik yüklenir. Modelde uygun iskelet, animasyon klipleri ve yüz morph target'ları varsa baş, kol ve ağız hareketleri uygulanır; modelde bulunmayan yüz ayrıntıları yazılımla varmış gibi gösterilmez. Bu başlangıç modelleri kullanıcının tarif ettiği özel yüz ve kıyafet tasarımının son hâli değildir. Kullanıcı görselleri tek başına otomatik olarak rigli 3D modele dönüşmez.
 
 ## RTMP aktarımı ve yayın sınırları
 
