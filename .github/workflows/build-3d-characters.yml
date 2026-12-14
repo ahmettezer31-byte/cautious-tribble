@@ -1,6 +1,11 @@
 name: Ücretsiz 3D Karakterleri Oluştur
 
 on:
+  push:
+    paths:
+      - "characters/goca-ali.json"
+      - "characters/kucuk-veli.json"
+      - ".github/workflows/build-3d-characters.yml"
   workflow_dispatch:
     inputs:
       detail:
