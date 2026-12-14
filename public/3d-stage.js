@@ -25,7 +25,7 @@ if(canvas&&status){
  const grid=new THREE.GridHelper(10,20,0x8b774d,0x53664a);grid.position.y=-1.63;scene.add(grid);
  const loader=new GLTFLoader(),slots={ali:null,veli:null},mixers=[];
  const poseState={ali:"ready",veli:"ready"},blinkState={ali:{next:2.4,phase:0},veli:{next:3.1,phase:0}};
- const morphs={ali:[],veli:[]},heads={ali:[],veli:[]};
+ const morphs={ali:[],veli:[]},heads={ali:[],veli:[]},arms={ali:[],veli:[]};
  const clipPatterns={ready:/idle|stand|breath|wait|rest|neutral|bekle|dur/i,talking:/talk|speak|conversation|chat|talking|konus/i,listening:/listen|hear|attention|dinle/i,laughing:/laugh|smile|joy|happy|kahkaha|gül/i,explaining:/explain|gesture|point|present|wave|anlat|el/i};
  function chooseClip(slot,pose){
   if(!slot?.mixer||!slot.clips?.length)return;
@@ -40,9 +40,10 @@ if(canvas&&status){
   slot.activeAction=next;slot.activeClip=clip.name;
  }
  function scanRig(name,root){
-  morphs[name]=[];heads[name]=[];
+  morphs[name]=[];heads[name]=[];arms[name]=[];
   root.traverse(o=>{
-   if(o.isBone&&/(head|neck|kafa|boyun)/i.test(o.name))heads[name].push({bone:o,base:o.rotation.y});
+   if(o.isBone&&/(head|neck|kafa|boyun)/i.test(o.name))heads[name].push({bone:o,baseY:o.rotation.y,baseX:o.rotation.x,lastY:0,lastX:0});
+   if(o.isBone&&/(shoulder|upperarm|lowerarm|forearm|elbow|hand|kol|dirsek|bilek)/i.test(o.name)&&!/(thumb|finger|index|middle|ring|pinky)/i.test(o.name))arms[name].push({bone:o,side:/(left|\.l|_l|\.L|_L|sol)/i.test(o.name)?-1:1,last:0});
    if(o.isMesh&&o.morphTargetDictionary&&o.morphTargetInfluences){
     for(const [key,index] of Object.entries(o.morphTargetDictionary)){
      const k=key.toLowerCase().replace(/[^a-z0-9]/g,"");let kind=null;
@@ -78,7 +79,7 @@ if(canvas&&status){
   }
  }
 
- function disposeSlot(name){const old=slots[name];if(!old)return;scene.remove(old.group);old.mixer?.stopAllAction();const mi=mixers.indexOf(old.mixer);if(mi>=0)mixers.splice(mi,1);old.group.traverse(o=>{if(o.isMesh){o.geometry?.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose()}});if(old.url)URL.revokeObjectURL(old.url);slots[name]=null;morphs[name]=[];heads[name]=[]}
+ function disposeSlot(name){const old=slots[name];if(!old)return;scene.remove(old.group);old.mixer?.stopAllAction();const mi=mixers.indexOf(old.mixer);if(mi>=0)mixers.splice(mi,1);old.group.traverse(o=>{if(o.isMesh){o.geometry?.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose()}});if(old.url)URL.revokeObjectURL(old.url);slots[name]=null;morphs[name]=[];heads[name]=[];arms[name]=[]}
  function fitModel(root,x){const box=new THREE.Box3().setFromObject(root);const size=box.getSize(new THREE.Vector3());const center=box.getCenter(new THREE.Vector3());const max=Math.max(size.x,size.y,size.z)||1;root.scale.setScalar(2.65/max);root.position.set(x-center.x*root.scale.x,-1.62-box.min.y*root.scale.y,0);root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.FrontSide}}})}
  async function loadModel(name,file){
   if(!file)return;
@@ -89,9 +90,9 @@ if(canvas&&status){
    let mixer=null;if(gltf.animations?.length){mixer=new THREE.AnimationMixer(root);mixers.push(mixer)}
    slots[name]={group,mixer,url,clips:gltf.animations||[],activeAction:null,activeClip:""};scanRig(name,root);chooseClip(slots[name],"ready");
    root.rotation.y=(name==="ali" ? .12 : -.12);
-   const diag=document.getElementById("modelDiagnostics");if(diag){const lines=["Goca Ali","Küçük Veli"].map((label,i)=>{const key=i===0?"ali":"veli",v=slots[key];return label+": "+(v?(v.clips.length+" animasyon, "+morphs[key].filter(m=>m.kind==="mouth").length+" ağız, "+morphs[key].filter(m=>m.kind==="blink").length+" göz hedefi, "+heads[key].length+" baş kemiği"):"henüz yüklenmedi")});diag.textContent=lines.join(" · ")}
+   const diag=document.getElementById("modelDiagnostics");if(diag){const lines=["Goca Ali","Küçük Veli"].map((label,i)=>{const key=i===0?"ali":"veli",v=slots[key];return label+": "+(v?(v.clips.length+" animasyon, "+morphs[key].filter(m=>m.kind==="mouth").length+" ağız, "+morphs[key].filter(m=>m.kind==="blink").length+" göz hedefi, "+heads[key].length+" baş kemiği, "+arms[key].length+" kol kemiği"):"henüz yüklenmedi")});diag.textContent=lines.join(" · ")}
    const names=Object.entries(slots).filter(([,v])=>v).map(([k])=>k==="ali"?"Goca Ali":"Küçük Veli");
-   const diag2=document.getElementById("modelDiagnostics");if(diag2){const lines=["ali","veli"].map(key=>{const v=slots[key];return (key==="ali"?"Goca Ali":"Küçük Veli")+": "+(v?(v.clips.length+" animasyon, "+(v.activeClip||"klip yok")+" aktif, "+morphs[key].filter(m=>m.kind==="mouth").length+" ağız, "+morphs[key].filter(m=>m.kind==="blink").length+" göz, "+heads[key].length+" baş kemiği"):"henüz yüklenmedi")});diag2.textContent=lines.join(" · ")}
+   const diag2=document.getElementById("modelDiagnostics");if(diag2){const lines=["ali","veli"].map(key=>{const v=slots[key];return (key==="ali"?"Goca Ali":"Küçük Veli")+": "+(v?(v.clips.length+" animasyon, "+(v.activeClip||"klip yok")+" aktif, "+morphs[key].filter(m=>m.kind==="mouth").length+" ağız, "+morphs[key].filter(m=>m.kind==="blink").length+" göz, "+heads[key].length+" baş kemiği, "+arms[key].length+" kol kemiği"):"henüz yüklenmedi")});diag2.textContent=lines.join(" · ")}
    status.textContent=names.join(" ve ")+" 3D modeli yüklendi. "+(gltf.animations?.length?gltf.animations.length+" animasyon klibi bulundu.":"Animasyon klibi bulunamadı; model sabit durabilir.");
    const empty=stage.querySelector(".empty-model");if(empty)empty.remove();
   }catch(err){URL.revokeObjectURL(url);status.textContent="Model açılamadı: "+(err?.message||"Dosya biçimini kontrol et.") }
@@ -102,6 +103,6 @@ if(canvas&&status){
  const clock=new THREE.Clock();
  function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;mixers.forEach(m=>m.update(dt));animateFace("ali",t,dt);animateFace("veli",t,dt);camera.position.lerp(cameraTarget,1-Math.exp(-dt*3.5));cameraLook.lerp(lookTargets[cameraMode3d],1-Math.exp(-dt*3.5));camera.lookAt(cameraLook);renderer.render(scene,camera)}
  animate();
- window.Omega3D={renderer,scene,slots,getCanvas:()=>canvas,hasModel:name=>!!slots[name],setHostPose,poseState,morphs,setCamera};
+ window.Omega3D={renderer,scene,slots,getCanvas:()=>canvas,hasModel:name=>!!slots[name],setHostPose,poseState,morphs,arms,setCamera};
  window.addEventListener("resize",()=>{renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.render(scene,camera)});
 }
