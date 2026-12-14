@@ -20,7 +20,7 @@ const load = () => {
   catch { return { lines: [], events: [], gifts: {}, dailyGifts: {}, sessionStartedAt: null }; }
 };
 let db = load();
-db.lines ||= []; db.events ||= []; db.gifts ||= {}; db.dailyGifts ||= {};
+db.lines ||= []; db.events ||= []; db.gifts ||= {}; db.dailyGifts ||= {}; db.viewers ||= {};
 const save = () => fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2));
 let live = null;
 let liveStatus = { connected: false, connecting: false, username: "", roomId: "", error: "", lastEventAt: null, likesReceived: 0, viewers: null, followsReceived: 0, sharesReceived: 0 };
@@ -49,6 +49,12 @@ app.use(express.static(path.join(__dirname, "public")));
 app.get("/api/status", (_, res) => res.json({ ...liveStatus, eventCount: db.events.length, commentCount: db.events.filter(x=>x.type==="comment").length, giftCount: db.events.filter(x=>x.type==="gift").length, rememberedLines: db.lines.length, topSupporters: topList() }));
 app.get("/api/events", (_, res) => res.json(db.events.slice(-100).reverse()));
 app.get("/api/history", (_, res) => res.json({ lines: db.lines.slice(-100), sessionStartedAt: db.sessionStartedAt }));
+app.get("/api/viewers", (req, res) => {
+  const ip = req.ip || req.socket.remoteAddress || "unknown";
+  if (!rateAllowed("viewers:" + ip, 30, 60_000)) return res.status(429).json({ error: "İzleyici geçmişi istek sınırına ulaşıldı." });
+  const viewers = Object.values(db.viewers).sort((a,b) => String(b.lastSeen).localeCompare(String(a.lastSeen))).slice(0,50);
+  res.json({ viewers });
+});
 
 function emit(type, payload) {
   const packet = JSON.stringify({ type, payload, at: new Date().toISOString() });
@@ -80,6 +86,22 @@ function topList() {
 function cleanName(value) {
   return String(value || "izleyici").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0,40) || "izleyici";
 }
+function rememberViewer(user, nickname, eventType, details = {}) {
+  const rawId = String(user?.displayId || user?.uniqueId || "").trim().toLocaleLowerCase("tr");
+  const key = rawId ? "@" + rawId : "name:" + String(nickname || "izleyici").trim().toLocaleLowerCase("tr");
+  const now = new Date().toISOString();
+  const previous = db.viewers[key];
+  const profile = previous || { key, username: rawId ? cleanName(rawId) : "", nickname: cleanName(nickname), firstSeen: now, comments: 0, gifts: 0, diamonds: 0, follows: 0, shares: 0 };
+  profile.nickname = cleanName(nickname); profile.lastSeen = now;
+  if (eventType === "comment") { profile.comments++; profile.lastComment = String(details.comment || "").slice(0,160); }
+  if (eventType === "gift") { profile.gifts += Number(details.count || 1); profile.diamonds += Number(details.diamonds || 0); profile.lastGift = cleanName(details.giftName || "hediye"); }
+  if (eventType === "follow") profile.follows++;
+  if (eventType === "share") profile.shares++;
+  const returning = !!previous; db.viewers[key] = profile;
+  const entries = Object.entries(db.viewers);
+  if (entries.length > 500) { entries.sort((a,b) => String(a[1].lastSeen).localeCompare(String(b[1].lastSeen))); for (const [oldKey] of entries.slice(0, entries.length - 500)) delete db.viewers[oldKey]; }
+  return { returning, comments: profile.comments, gifts: profile.gifts, diamonds: profile.diamonds, follows: profile.follows, shares: profile.shares, lastComment: profile.lastComment || "", lastGift: profile.lastGift || "" };
+}
 function onChat(data) {
   const user = data.user || {};
   const nickname = cleanName(user.nickname || user.displayId || user.uniqueId || data.nickname);
@@ -91,7 +113,8 @@ function onChat(data) {
   const previousAt = recentComments.get(commentKey) || 0;
   if (Date.now()-previousAt < 12_000) return;
   recentComments.set(commentKey, Date.now());
-  recordEvent("comment", { nickname, username, comment });
+  const viewerMemory = rememberViewer(user, nickname, "comment", { comment });
+  recordEvent("comment", { nickname, username, comment, viewerMemory });
 }
 function onLike(data) {
   const count = Math.max(1, Number(data.count || data.likeCount || data.like_count || 1));
@@ -105,12 +128,14 @@ function onAudience(data) {
 function onFollow(data) {
   liveStatus.followsReceived = Number(liveStatus.followsReceived || 0) + 1;
   const nickname = cleanName(data.user?.nickname || data.user?.displayId || "izleyici");
-  recordEvent("follow", { nickname, username: cleanName(data.user?.displayId || ""), followsReceived: liveStatus.followsReceived });
+  const viewerMemory = rememberViewer(data.user || {}, nickname, "follow");
+  recordEvent("follow", { nickname, username: cleanName(data.user?.displayId || ""), followsReceived: liveStatus.followsReceived, viewerMemory });
 }
 function onShare(data) {
   liveStatus.sharesReceived = Number(liveStatus.sharesReceived || 0) + 1;
   const nickname = cleanName(data.user?.nickname || data.user?.displayId || "izleyici");
-  recordEvent("share", { nickname, username: cleanName(data.user?.displayId || ""), sharesReceived: liveStatus.sharesReceived });
+  const viewerMemory = rememberViewer(data.user || {}, nickname, "share");
+  recordEvent("share", { nickname, username: cleanName(data.user?.displayId || ""), sharesReceived: liveStatus.sharesReceived, viewerMemory });
 }
 function onGift(data) {
   const user = data.user || {};
@@ -132,7 +157,8 @@ function onGift(data) {
   db.dailyGifts[day][nickname].diamonds += diamonds;
   db.dailyGifts[day][nickname].gifts += count;
   for (const key of Object.keys(db.dailyGifts)) if (key !== day) delete db.dailyGifts[key];
-  recordEvent("gift", { nickname, username: cleanName(user.displayId || user.uniqueId || ""), giftName, diamonds, repeatCount: count, topSupporters: topList() });
+  const viewerMemory = rememberViewer(user, nickname, "gift", { giftName, diamonds, count });
+  recordEvent("gift", { nickname, username: cleanName(user.displayId || user.uniqueId || ""), giftName, diamonds, repeatCount: count, topSupporters: topList(), viewerMemory });
 }
 app.post("/api/tiktok/connect", async (req, res) => {
   const ip = req.ip || req.socket.remoteAddress || "unknown";
