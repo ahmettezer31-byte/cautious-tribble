@@ -92,7 +92,7 @@ if(canvas&&status){
    if(o.isMesh&&o.morphTargetDictionary&&o.morphTargetInfluences){
     for(const [key,index] of Object.entries(o.morphTargetDictionary)){
      const k=key.toLowerCase().replace(/[^a-z0-9]/g,"");let kind=null;
-     const araVisemes={visemepp:"visemeM",visemeff:"visemeF",visemeth:"visemeTH",visemedd:"visemeDD",visemekk:"visemeKK",visemech:"visemeCH",visemess:"visemeSS",visemenn:"visemeNN",visemerr:"visemeRR",visemeaa:"visemeA",visemee:"visemeI",visemei:"visemeI",visemeo:"visemeO",visemeu:"visemeO"};
+     const araVisemes={visemepp:"visemeM",visemeff:"visemeF",visemeth:"visemeTH",visemedd:"visemeDD",visemekk:"visemeKK",visemech:"visemeCH",visemess:"visemeSS",visemenn:"visemeNN",visemerr:"visemeRR",visemeaa:"visemeA",visemee:"visemeI",visemei:"visemeI",visemeo:"visemeO",visemeu:"visemeU"};
      if(araVisemes[k])kind=araVisemes[k];
      else if(/blink|eyedown|eyelidclose|göz/.test(k))kind="blink";
      else if(/jawopen|mouthopen|moutha|aah/.test(k))kind="visemeA";
