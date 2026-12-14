@@ -22,6 +22,18 @@ const load = () => {
 let db = load();
 db.lines ||= []; db.events ||= []; db.gifts ||= {}; db.dailyGifts ||= {}; db.viewers ||= {};
 const save = () => fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2));
+const VIEWER_HISTORY_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+function pruneViewerHistory(now = Date.now()) {
+  let changed = false;
+  for (const [key, profile] of Object.entries(db.viewers)) {
+    const lastSeen = Date.parse(profile?.lastSeen || profile?.firstSeen || "");
+    if (!Number.isFinite(lastSeen) || now - lastSeen > VIEWER_HISTORY_TTL_MS) {
+      delete db.viewers[key]; changed = true;
+    }
+  }
+  return changed;
+}
+if (pruneViewerHistory()) save();
 let live = null;
 let liveGeneration = 0;
 let liveStatus = { connected: false, connecting: false, username: "", roomId: "", error: "", lastEventAt: null, likesReceived: 0, viewers: null, followsReceived: 0, sharesReceived: 0 };
@@ -146,19 +158,31 @@ function cleanName(value) {
   return String(value || "izleyici").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0,40) || "izleyici";
 }
 function rememberViewer(user, nickname, eventType, details = {}) {
-  const rawId = String(user?.displayId || user?.uniqueId || "").trim().toLocaleLowerCase("tr");
-  const key = rawId ? "@" + rawId : "name:" + String(nickname || "izleyici").trim().toLocaleLowerCase("tr");
+  pruneViewerHistory();
+  const rawId = String(user?.displayId || user?.uniqueId || "").trim().replace(/^@/, "").slice(0,40).toLocaleLowerCase("tr");
+  // Without a stable TikTok account ID, do not merge people by display name or retain a profile.
+  if (!rawId) {
+    return { returning: false, comments: eventType === "comment" ? 1 : 0, gifts: eventType === "gift" ? Number(details.count || 1) : 0, diamonds: eventType === "gift" ? Number(details.diamonds || 0) : 0, follows: eventType === "follow" ? 1 : 0, shares: eventType === "share" ? 1 : 0, lastComment: "", lastGift: "" };
+  }
+  const key = "@" + rawId;
   const now = new Date().toISOString();
   const previous = db.viewers[key];
-  const profile = previous || { key, username: rawId ? cleanName(rawId) : "", nickname: cleanName(nickname), firstSeen: now, comments: 0, gifts: 0, diamonds: 0, follows: 0, shares: 0 };
+  const profile = previous || { key, username: cleanName(rawId), nickname: cleanName(nickname), firstSeen: now, comments: 0, gifts: 0, diamonds: 0, follows: 0, shares: 0 };
   profile.nickname = cleanName(nickname); profile.lastSeen = now;
-  if (eventType === "comment") { profile.comments++; profile.lastComment = String(details.comment || "").slice(0,160); }
+  if (eventType === "comment") {
+    profile.comments++;
+    profile.lastComment = String(details.comment || "").replace(/[\\u0000-\\u001f\\u007f]/g, " ").slice(0,160);
+  }
   if (eventType === "gift") { profile.gifts += Number(details.count || 1); profile.diamonds += Number(details.diamonds || 0); profile.lastGift = cleanName(details.giftName || "hediye"); }
   if (eventType === "follow") profile.follows++;
   if (eventType === "share") profile.shares++;
-  const returning = !!previous; db.viewers[key] = profile;
+  const returning = !!previous;
+  db.viewers[key] = profile;
   const entries = Object.entries(db.viewers);
-  if (entries.length > 500) { entries.sort((a,b) => String(a[1].lastSeen).localeCompare(String(b[1].lastSeen))); for (const [oldKey] of entries.slice(0, entries.length - 500)) delete db.viewers[oldKey]; }
+  if (entries.length > 500) {
+    entries.sort((a,b) => String(a[1].lastSeen).localeCompare(String(b[1].lastSeen)));
+    for (const [oldKey] of entries.slice(0, entries.length - 500)) delete db.viewers[oldKey];
+  }
   return { returning, comments: profile.comments, gifts: profile.gifts, diamonds: profile.diamonds, follows: profile.follows, shares: profile.shares, lastComment: profile.lastComment || "", lastGift: profile.lastGift || "" };
 }
 function onChat(data) {
