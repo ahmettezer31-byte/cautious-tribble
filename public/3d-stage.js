@@ -92,13 +92,15 @@ if(canvas&&status){
    if(o.isMesh&&o.morphTargetDictionary&&o.morphTargetInfluences){
     for(const [key,index] of Object.entries(o.morphTargetDictionary)){
      const k=key.toLowerCase().replace(/[^a-z0-9]/g,"");let kind=null;
-     if(/blink|eyedown|eyelidclose|göz/.test(k))kind="blink";
-     else if(/viseme.*(aa|ah|a)|jawopen|mouthopen|moutha|aah/.test(k))kind="visemeA";
-     else if(/viseme.*(ee|ih|i)|mouthi/.test(k))kind="visemeI";
-     else if(/viseme.*(oh|ou|o|u)|moutho|mouthu/.test(k))kind="visemeO";
-     else if(/viseme.*(fv|ff)|mouthf|teeth/.test(k))kind="visemeF";
-     else if(/viseme.*(pp|mb|bmp)|mouthclose|lipclose/.test(k))kind="visemeM";
-     else if(/jawopen|mouthopen|mouth/.test(k))kind="mouth";
+     const araVisemes={visemepp:"visemeM",visemeff:"visemeF",visemeth:"visemeTH",visemedd:"visemeDD",visemekk:"visemeKK",visemech:"visemeCH",visemess:"visemeSS",visemenn:"visemeNN",visemerr:"visemeRR",visemeaa:"visemeA",visemee:"visemeI",visemei:"visemeI",visemeo:"visemeO",visemeu:"visemeO"};
+     if(araVisemes[k])kind=araVisemes[k];
+     else if(/blink|eyedown|eyelidclose|göz/.test(k))kind="blink";
+     else if(/jawopen|mouthopen|moutha|aah/.test(k))kind="visemeA";
+     else if(/mouthi/.test(k))kind="visemeI";
+     else if(/moutho|mouthu/.test(k))kind="visemeO";
+     else if(/mouthf|teeth/.test(k))kind="visemeF";
+     else if(/mouthclose|lipclose/.test(k))kind="visemeM";
+     else if(/mouth/.test(k))kind="mouth";
      else if(/smile|happy|mouthsmile/.test(k))kind="smile";
      else if(/frown|sad|browdown/.test(k))kind="sad";
      else if(/angry|anger|browlower/.test(k))kind="angry";
@@ -120,11 +122,18 @@ if(canvas&&status){
   const idx=Math.min(chars.length-1,Math.floor(Math.max(0,Math.min(.999,progress))*chars.length));
   const ch=chars[idx];
   let shape="mouth";
-  if("ae".includes(ch))shape="visemeA";
-  else if("ıi".includes(ch))shape="visemeI";
-  else if("oöuü".includes(ch))shape="visemeO";
+  if("pbm".includes(ch))shape="visemeM";
   else if("fv".includes(ch))shape="visemeF";
-  else if("pbm".includes(ch))shape="visemeM";
+  else if("dt".includes(ch))shape="visemeDD";
+  else if("kgğ".includes(ch))shape="visemeKK";
+  else if("çcşj".includes(ch))shape="visemeCH";
+  else if("sz".includes(ch))shape="visemeSS";
+  else if("nl".includes(ch))shape="visemeNN";
+  else if(ch==="r")shape="visemeRR";
+  else if("ae".includes(ch))shape="visemeA";
+  else if("ıi".includes(ch))shape="visemeI";
+  else if("oö".includes(ch))shape="visemeO";
+  else if("uü".includes(ch))shape="visemeU";
   window.__omegaViseme={name,shape,until:performance.now()+115};
   const t=(text||"").toLocaleLowerCase("tr-TR");
   emotionState[name]=/harika|müthiş|sevindim|teşekkür|maşallah|güzel haber|başardık|yaşasın/.test(t)?"happy":/kızdım|sinir|olmaz böyle|ayıp|haksız|kandır|yalan/.test(t)?"angry":/şaşır|vay canına|inanamıyorum|gerçekten mi|yok artık/.test(t)?"surprised":/üzgün|maalesef|kötü haber|geçmiş olsun|üzüldüm/.test(t)?"sad":"neutral";
@@ -135,7 +144,7 @@ if(canvas&&status){
   for(const m of morphs[name]){
    const current=m.mesh.morphTargetInfluences[m.index]||0;let target=0;
    if(m.kind==="mouth"&&talking)target=vis?0:(pose==="laughing"?.22:.12+Math.max(0,Math.sin(t*13+(name==="ali"?0:1.4)))*.58);
-   if(m.kind===vis)target=vis==="visemeM"?.08:vis==="visemeF"?.16:vis==="visemeI"?.24:vis==="visemeO"?.38:.72;
+   if(m.kind===vis)target=vis==="visemeM"?.08:vis==="visemeF"?.16:vis==="visemeI"?.24:vis==="visemeO"||vis==="visemeU"?.38:vis==="visemeTH"||vis==="visemeDD"||vis==="visemeKK"||vis==="visemeCH"||vis==="visemeSS"||vis==="visemeNN"||vis==="visemeRR"?.28:.72;
    if(m.kind==="smile")target=emotionState[name]==="happy"?.68:(pose==="laughing"?.8:pose==="explaining"?.22:0);
    if(m.kind==="sad")target=emotionState[name]==="sad"?.55:0;
    if(m.kind==="angry")target=emotionState[name]==="angry"?.7:0;
@@ -144,7 +153,7 @@ if(canvas&&status){
    m.mesh.morphTargetInfluences[m.index]=THREE.MathUtils.damp(current,target,18,dt);
   }
   // Jaw-bone fallback for rigs that do not contain viseme blend shapes.
-  const jawOpen=vis==="visemeM"?.012:vis==="visemeF"?.035:vis==="visemeI"?.075:vis==="visemeO"?.16:vis==="visemeA"?.24:(talking?.045+.045*Math.abs(Math.sin(t*11)):0);
+  const jawOpen=vis==="visemeM"?.012:vis==="visemeF"?.035:vis==="visemeI"?.075:vis==="visemeO"||vis==="visemeU"?.16:vis==="visemeA"?.24:vis==="visemeTH"||vis==="visemeDD"||vis==="visemeKK"||vis==="visemeCH"||vis==="visemeSS"||vis==="visemeNN"||vis==="visemeRR"?.055:(talking?.045+.045*Math.abs(Math.sin(t*11)):0);
   for(const j of jaws[name]){
    j.bone.rotation.x-=j.last;
    const target=jawOpen;
