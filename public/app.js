@@ -3,6 +3,15 @@ const comments=$("comments"),gifts=$("gifts");
 let cameraMode="wide", studioLightsOn=true, gestureCycle=0, source=null, connected=false, hostTurn="ali", voiceList=[], mediaAudioContext=null, mediaMixDestination=null, mediaMicSource=null, activeMouthAnalyser=null, currentSpeakingHost="", currentSpeechAudio=null, currentSpeechUrl="", audioSpeaking=false, lastContext="Yayın yeni başladı. İzleyicilere hoş geldiniz deyin.", replyQueue=[], aiBusy=false, autoTimer=null, reconnectTimer=null, autoPaused=false, bargeTimer=null, currentSpeechStartedAt=0, interruptionAttempted=false, lastAutoDialogueAt=0, nextAutoAttemptAt=0;
 const savedUsername=()=>{try{return localStorage.getItem("omega_tiktok_autoconnect_disabled")==="1"?"":(localStorage.getItem("omega_tiktok_username")||"2kafadaralsat")}catch{return "2kafadaralsat"}};
 const queuedReplyKeys=new Map();
+const processedLiveEventIds=new Set();
+function rememberLiveEvent(id){
+  if(!id)return true;
+  const key=String(id).slice(0,80);
+  if(processedLiveEventIds.has(key))return false;
+  processedLiveEventIds.add(key);
+  while(processedLiveEventIds.size>2000)processedLiveEventIds.delete(processedLiveEventIds.values().next().value);
+  return true;
+}
 function enqueueReply(item,priority=false){
   const nickname=String(item.nickname||"izleyici").slice(0,40);
   const comment=String(item.comment||"").slice(0,500);
@@ -180,6 +189,7 @@ async function askAI(host,context,interrupt=false){
   }finally{aiBusy=false}
 }
 function renderEvent(e){
+  if(e?.id&&!rememberLiveEvent(e.id))return;
   if(e.type==="like"){$("likeCount").textContent=String(e.likesReceived||0);return}
   if(e.type==="follow"){
     addFeed(comments,"➕ <b>"+esc(e.nickname)+"</b> takip etti.<small>Gerçek TikTok takip olayı</small>");
