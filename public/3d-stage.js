@@ -158,9 +158,26 @@ if(canvas&&status){
  document.getElementById("veliModelFile")?.addEventListener("change",e=>loadModel("veli",e.target.files?.[0]));
  const empty=document.createElement("div");empty.className="empty-model";empty.textContent="İki karakterin .GLB / .GLTF modellerini seçerek 3D sahneye yükle.";stage.append(empty);
  const clock=new THREE.Clock();
- function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;mixers.forEach(m=>m.update(dt));animateFace("ali",t,dt);animateFace("veli",t,dt);camera.position.lerp(cameraTarget,1-Math.exp(-dt*3.5));cameraLook.lerp(lookTargets[cameraMode3d],1-Math.exp(-dt*3.5));camera.lookAt(cameraLook);renderer.render(scene,camera)}
+ function resizeStage(){
+  const width=Math.max(1,Math.floor(stage.clientWidth||canvas.clientWidth||960));
+  const height=Math.max(1,Math.round(width*9/16));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+  renderer.setSize(width,height,false);
+  camera.aspect=width/height;
+  camera.updateProjectionMatrix();
+  renderer.render(scene,camera);
+ }
+ const resizeObserver=typeof ResizeObserver!=="undefined"?new ResizeObserver(resizeStage):null;
+ if(resizeObserver)resizeObserver.observe(stage);
+ else window.addEventListener("resize",resizeStage,{passive:true});
+ canvas.addEventListener("webglcontextlost",event=>{
+  event.preventDefault();
+  status.textContent="Telefonun 3D grafik belleği sıfırlandı. Sayfayı yenileyerek 3D sahneyi yeniden aç.";
+ });
+ canvas.addEventListener("webglcontextrestored",()=>{status.textContent="3D grafik bağlantısı geri geldi. Sahne yeniden çiziliyor.";resizeStage()});
+ resizeStage();
+ function animate(){requestAnimationFrame(animate);if(document.hidden)return;const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;mixers.forEach(m=>m.update(dt));animateFace("ali",t,dt);animateFace("veli",t,dt);camera.position.lerp(cameraTarget,1-Math.exp(-dt*3.5));cameraLook.lerp(lookTargets[cameraMode3d],1-Math.exp(-dt*3.5));camera.lookAt(cameraLook);renderer.render(scene,camera)}
  animate();
- window.Omega3D={renderer,scene,slots,getCanvas:()=>canvas,hasModel:name=>!!slots[name],setHostPose,setSpeechProgress,poseState,morphs,jaws,arms,setCamera};
- window.addEventListener("resize",()=>{renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.render(scene,camera)});
+ window.Omega3D={renderer,scene,slots,getCanvas:()=>canvas,hasModel:name=>!!slots[name],setHostPose,setSpeechProgress,poseState,morphs,jaws,arms,setCamera,resize:resizeStage};
  }
 }
