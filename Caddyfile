@@ -16,8 +16,8 @@
   }
   handle @whip_preflight {
     header Access-Control-Allow-Origin "https://{$OMEGA_HOST}"
-    header Access-Control-Allow-Methods "POST, DELETE, OPTIONS"
-    header Access-Control-Allow-Headers "Authorization, Content-Type"
+    header Access-Control-Allow-Methods "POST, PATCH, DELETE, OPTIONS"
+    header Access-Control-Allow-Headers "Authorization, Content-Type, If-Match, Link"
     header Access-Control-Max-Age "86400"
     respond "" 204
   }
@@ -25,7 +25,7 @@
   @whip path /omega/whip*
   handle @whip {
     header Access-Control-Allow-Origin "https://{$OMEGA_HOST}"
-    header Access-Control-Expose-Headers "Location"
+    header Access-Control-Expose-Headers "Location, ETag, Link"
     header Vary "Origin"
     basic_auth {
       {$MEDIAMTX_PUBLISH_USER} {$MEDIAMTX_PUBLISH_PASSWORD_HASH}
