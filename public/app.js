@@ -107,25 +107,40 @@ refreshBroadcastStatus();setInterval(refreshBroadcastStatus,10000);
 let mediaPc=null, mediaStream=null, mediaCanvasStream=null, mediaResourceUrl="", drawFrame=0;
 function drawBroadcastScene(){
   const canvas=$("broadcastCanvas");if(!canvas)return;
-  const ctx=canvas.getContext("2d");const w=canvas.width,h=canvas.height;
-  const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,"#526b4b");sky.addColorStop(.58,"#9b875e");sky.addColorStop(1,"#342b22");
+  const ctx=canvas.getContext("2d"),w=canvas.width,h=canvas.height;
+  const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,"#526b4b");sky.addColorStop(.55,"#8e8059");sky.addColorStop(1,"#34271d");
   ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
-  ctx.fillStyle="#263b2d";ctx.fillRect(0,0,w,110);
+  // Depth layers: studio wall, timber floor and perspective stage.
+  ctx.fillStyle="#263b2d";ctx.fillRect(0,0,w,112);
+  ctx.strokeStyle="#6b815d";ctx.lineWidth=8;
+  for(let x=80;x<w;x+=220){ctx.beginPath();ctx.moveTo(x,112);ctx.lineTo(x-35,440);ctx.stroke()}
+  ctx.fillStyle="#705033";ctx.beginPath();ctx.moveTo(0,470);ctx.lineTo(w,470);ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fill();
+  ctx.strokeStyle="#9a7046";ctx.lineWidth=3;
+  for(let x=-100;x<w+100;x+=150){ctx.beginPath();ctx.moveTo(w/2,470);ctx.lineTo(x,h);ctx.stroke()}
   ctx.fillStyle="#f3d18c";ctx.font="bold 38px system-ui";ctx.textAlign="center";ctx.fillText("İKİ KAFADAR AI TV OMEGA",w/2,68);
-  ctx.fillStyle="#6e5638";ctx.fillRect(0,535,w,185);
-  ctx.fillStyle="#d3b17a";ctx.fillRect(120,510,w-240,28);
-  const hosts=[{id:"aliAvatar",x:210,label:"GOCA ALİ",line:$("aliLine")?.textContent||""},{id:"veliAvatar",x:710,label:"KÜÇÜK VELİ",line:$("veliLine")?.textContent||""}];
+  const hosts=[{id:"aliAvatar",x:115,label:"GOCA ALİ",line:$("aliLine")?.textContent||""},{id:"veliAvatar",x:495,label:"KÜÇÜK VELİ",line:$("veliLine")?.textContent||""}];
   for(const host of hosts){
-    const img=$(host.id);const x=host.x,y=165,iw=300,ih=300;
-    ctx.fillStyle="#e9bd69";ctx.fillRect(x-8,y-8,iw+16,ih+16);
+    const x=host.x,y=155,iw=280,ih=280,img=$(host.id);
+    ctx.fillStyle="#171f18";ctx.fillRect(x-15,y-15,iw+30,ih+30);
+    ctx.fillStyle="#d6ae6d";ctx.fillRect(x-9,y-9,iw+18,ih+18);
     ctx.fillStyle="#24352a";ctx.fillRect(x,y,iw,ih);
     if(img&&img.complete&&img.naturalWidth){const scale=Math.max(iw/img.naturalWidth,ih/img.naturalHeight),sw=iw/scale,sh=ih/scale,sx=(img.naturalWidth-sw)/2,sy=(img.naturalHeight-sh)/2;ctx.drawImage(img,sx,sy,sw,sh,x,y,iw,ih)}
-    else{ctx.fillStyle="#fff";ctx.font="bold 32px system-ui";ctx.fillText(host.label,x+iw/2,y+160)}
-    ctx.fillStyle="#fff";ctx.font="bold 28px system-ui";ctx.fillText(host.label,x+iw/2,500);
-    const line=String(host.line).slice(0,72);ctx.fillStyle="#fff";ctx.fillRect(x-25,112,iw+50,42);ctx.fillStyle="#233329";ctx.font="20px system-ui";ctx.fillText(line,x+iw/2,140);
+    else{ctx.fillStyle="#fff";ctx.font="bold 30px system-ui";ctx.fillText(host.label,x+iw/2,y+145)}
+    ctx.fillStyle="#fff";ctx.font="bold 26px system-ui";ctx.fillText(host.label,x+iw/2,470);
+    ctx.fillStyle="#fff";ctx.fillRect(x-18,105,iw+36,38);ctx.fillStyle="#233329";ctx.font="18px system-ui";ctx.fillText(String(host.line).slice(0,54),x+iw/2,131);
   }
-  if(currentSpeakingHost){const hostX=currentSpeakingHost==="ali"?210:710;let level=0;if(activeMouthAnalyser){const samples=new Uint8Array(activeMouthAnalyser.frequencyBinCount);activeMouthAnalyser.getByteFrequencyData(samples);level=samples.reduce((a,b)=>a+b,0)/samples.length/255}const mx=hostX+150,my=410;ctx.fillStyle="#241512";ctx.beginPath();ctx.ellipse(mx,my,16,5+level*13,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#f0b0a2";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(mx-10,my);ctx.quadraticCurveTo(mx,my+4+level*12,mx+10,my);ctx.stroke()}
-  ctx.textAlign="left";ctx.fillStyle="#ff5555";ctx.beginPath();ctx.arc(82,62,12,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.font="bold 22px system-ui";ctx.fillText("CANLI YAYIN KAYNAĞI",105,70);
+  // Empty guest chair: never fabricate a guest video feed.
+  const gx=885,gy=245;
+  ctx.fillStyle="#18251d";ctx.fillRect(gx,gy+65,185,150);
+  ctx.fillStyle="#b88952";ctx.fillRect(gx+18,gy+20,149,105);
+  ctx.fillStyle="#26372c";ctx.beginPath();ctx.arc(gx+92,gy-3,48,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="#e9bd69";ctx.lineWidth=5;ctx.stroke();
+  ctx.fillStyle="#f4dfb3";ctx.font="bold 22px system-ui";ctx.fillText("KONUK",gx+92,gy+255);
+  ctx.font="16px system-ui";ctx.fillStyle="#d7d8c8";ctx.fillText("KOLTUK BOŞ",gx+92,gy+282);
+  ctx.fillStyle="#6e5638";ctx.fillRect(70,520,w-140,110);
+  ctx.fillStyle="#d3b17a";ctx.fillRect(70,510,w-140,16);
+  if(currentSpeakingHost){const hostX=currentSpeakingHost==="ali"?255:635;let level=0;if(activeMouthAnalyser){const samples=new Uint8Array(activeMouthAnalyser.frequencyBinCount);activeMouthAnalyser.getByteFrequencyData(samples);level=samples.reduce((a,b)=>a+b,0)/samples.length/255}const mx=hostX,my=390;ctx.fillStyle="#241512";ctx.beginPath();ctx.ellipse(mx,my,15,4+level*12,0,0,Math.PI*2);ctx.fill()}
+  ctx.textAlign="left";ctx.fillStyle="#ff5555";ctx.beginPath();ctx.arc(82,62,12,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.font="bold 20px system-ui";ctx.fillText("YAYIN KAYNAĞI",105,70);
 }
 function waitIce(pc){
   if(pc.iceGatheringState==="complete")return Promise.resolve();
