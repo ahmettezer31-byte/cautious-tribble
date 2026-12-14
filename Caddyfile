@@ -24,12 +24,13 @@
 
   @whip path /omega/whip*
   handle @whip {
+    header Access-Control-Allow-Origin "https://{$OMEGA_HOST}"
+    header Access-Control-Expose-Headers "Location"
+    header Vary "Origin"
     basic_auth {
       {$MEDIAMTX_PUBLISH_USER} {$MEDIAMTX_PUBLISH_PASSWORD_HASH}
     }
-    reverse_proxy mediamtx:8889 {
-      header_down +Access-Control-Expose-Headers Location
-    }
+    reverse_proxy mediamtx:8889
   }
 
   handle {
