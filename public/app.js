@@ -204,15 +204,14 @@ async function refreshBroadcastStatus(){
   }catch{$("broadcastStatus").textContent="Yayın sunucusu durumu alınamadı."}
 }
 $("startBroadcast").onclick=async()=>{
-  const token=$("adminToken").value,serverUrl=$("rtmpServer").value.trim(),streamKey=$("rtmpKey").value.trim();
+  const serverUrl=$("rtmpServer").value.trim(),streamKey=$("rtmpKey").value.trim();
   if(!mediaPc||mediaPc.connectionState!=="connected")return alert("Önce GÖRÜNTÜ + MİKROFONU BAĞLA düğmesiyle gerçek medya kaynağını bağla.");
-  if(!token||!serverUrl||!streamKey)return alert("Yönetici anahtarı, TikTok RTMP adresi ve yayın anahtarını gir.");
+  if(!serverUrl||!streamKey)return alert("TikTok RTMP sunucu adresi ve yayın anahtarını gir.");
   $("startBroadcast").disabled=true;$("broadcastStatus").textContent="RTMP aktarımı başlatılıyor...";
-  try{const r=await fetch("/api/broadcast/start",{method:"POST",headers:{"Content-Type":"application/json","x-omega-admin-token":token},body:JSON.stringify({serverUrl,streamKey})});const j=await r.json();if(!r.ok)throw new Error(j.error||"Aktarım başlatılamadı.");$("broadcastStatus").textContent=j.message;$("rtmpKey").value="";await refreshBroadcastStatus()}catch(e){$("broadcastStatus").textContent=e.message}finally{$("startBroadcast").disabled=false}
+  try{const r=await fetch("/api/broadcast/start",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({serverUrl,streamKey})});const j=await r.json();if(!r.ok)throw new Error(j.error||"Aktarım başlatılamadı.");$("broadcastStatus").textContent=j.message;$("rtmpKey").value="";await refreshBroadcastStatus()}catch(e){$("broadcastStatus").textContent=e.message}finally{$("startBroadcast").disabled=false}
 };
 $("stopBroadcast").onclick=async()=>{
-  const token=$("adminToken").value;if(!token)return alert("Yönetici anahtarını gir.");
-  try{const r=await fetch("/api/broadcast/stop",{method:"POST",headers:{"x-omega-admin-token":token}});const j=await r.json();if(!r.ok)throw new Error(j.error);$("broadcastStatus").textContent="RTMP aktarımı durduruldu."}catch(e){$("broadcastStatus").textContent=e.message}
+  try{const r=await fetch("/api/broadcast/stop",{method:"POST",credentials:"same-origin"});const j=await r.json();if(!r.ok)throw new Error(j.error);$("broadcastStatus").textContent="RTMP aktarımı durduruldu."}catch(e){$("broadcastStatus").textContent=e.message}
 };
 
 let mediaPc=null, mediaStream=null, mediaCanvasStream=null, mediaResourceUrl="", drawFrame=0;
