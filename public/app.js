@@ -50,3 +50,79 @@ $("stopBroadcast").onclick=async()=>{
   try{const r=await fetch("/api/broadcast/stop",{method:"POST",headers:{"x-omega-admin-token":token}});const j=await r.json();if(!r.ok)throw new Error(j.error);$("broadcastStatus").textContent="RTMP aktarımı durduruldu."}catch(e){$("broadcastStatus").textContent=e.message}
 };
 refreshBroadcastStatus();setInterval(refreshBroadcastStatus,10000);
+
+let mediaPc=null, mediaStream=null, mediaCanvasStream=null, mediaResourceUrl="", drawFrame=0;
+function drawBroadcastScene(){
+  const canvas=$("broadcastCanvas");if(!canvas)return;
+  const ctx=canvas.getContext("2d");const w=canvas.width,h=canvas.height;
+  const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,"#526b4b");sky.addColorStop(.58,"#9b875e");sky.addColorStop(1,"#342b22");
+  ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+  ctx.fillStyle="#263b2d";ctx.fillRect(0,0,w,110);
+  ctx.fillStyle="#f3d18c";ctx.font="bold 38px system-ui";ctx.textAlign="center";ctx.fillText("İKİ KAFADAR AI TV OMEGA",w/2,68);
+  ctx.fillStyle="#6e5638";ctx.fillRect(0,535,w,185);
+  ctx.fillStyle="#d3b17a";ctx.fillRect(120,510,w-240,28);
+  const hosts=[{id:"aliAvatar",x:210,label:"GOCA ALİ",line:$("aliLine")?.textContent||""},{id:"veliAvatar",x:710,label:"KÜÇÜK VELİ",line:$("veliLine")?.textContent||""}];
+  for(const host of hosts){
+    const img=$(host.id);const x=host.x,y=165,iw=300,ih=300;
+    ctx.fillStyle="#e9bd69";ctx.fillRect(x-8,y-8,iw+16,ih+16);
+    ctx.fillStyle="#24352a";ctx.fillRect(x,y,iw,ih);
+    if(img&&img.complete&&img.naturalWidth){const scale=Math.max(iw/img.naturalWidth,ih/img.naturalHeight),sw=iw/scale,sh=ih/scale,sx=(img.naturalWidth-sw)/2,sy=(img.naturalHeight-sh)/2;ctx.drawImage(img,sx,sy,sw,sh,x,y,iw,ih)}
+    else{ctx.fillStyle="#fff";ctx.font="bold 32px system-ui";ctx.fillText(host.label,x+iw/2,y+160)}
+    ctx.fillStyle="#fff";ctx.font="bold 28px system-ui";ctx.fillText(host.label,x+iw/2,500);
+    const line=String(host.line).slice(0,72);ctx.fillStyle="#fff";ctx.fillRect(x-25,112,iw+50,42);ctx.fillStyle="#233329";ctx.font="20px system-ui";ctx.fillText(line,x+iw/2,140);
+  }
+  ctx.textAlign="left";ctx.fillStyle="#ff5555";ctx.beginPath();ctx.arc(82,62,12,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.font="bold 22px system-ui";ctx.fillText("CANLI YAYIN KAYNAĞI",105,70);
+}
+function waitIce(pc){
+  if(pc.iceGatheringState==="complete")return Promise.resolve();
+  return new Promise(resolve=>{
+    const timer=setTimeout(done,8000);
+    function done(){clearTimeout(timer);pc.removeEventListener("icegatheringstatechange",check);resolve()}
+    function check(){if(pc.iceGatheringState==="complete")done()}
+    pc.addEventListener("icegatheringstatechange",check);
+  });
+}
+async function startMediaPublisher(){
+  if(mediaPc)return;
+  const status=await (await fetch("/api/broadcast/status")).json();
+  if(!status.ingestUrl)throw new Error("Sunucuda MEDIAMTX_PUBLIC_URL tanımlı değil.");
+  if(!navigator.mediaDevices?.getUserMedia)throw new Error("Bu tarayıcıda mikrofon erişimi yok. HTTPS bağlantısıyla aç.");
+  $("mediaStart").disabled=true;$("mediaStatus").textContent="Mikrofon izni bekleniyor...";
+  try{
+    mediaStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+    drawBroadcastScene();
+    const canvas=$("broadcastCanvas");
+    mediaCanvasStream=canvas.captureStream(30);
+    const combined=new MediaStream([...mediaCanvasStream.getVideoTracks(),...mediaStream.getAudioTracks()]);
+    mediaPc=new RTCPeerConnection({iceServers:[]});
+    combined.getTracks().forEach(track=>mediaPc.addTrack(track,combined));
+    mediaPc.onconnectionstatechange=()=>{$("mediaStatus").textContent="WebRTC medya bağlantısı: "+mediaPc.connectionState};
+    const offer=await mediaPc.createOffer();
+    await mediaPc.setLocalDescription(offer);
+    await waitIce(mediaPc);
+    const whip=status.ingestUrl.replace(/\/omega\/publish\/?$/,"/omega/whip");
+    const response=await fetch(whip,{method:"POST",headers:{"Content-Type":"application/sdp","Accept":"application/sdp"},body:mediaPc.localDescription.sdp});
+    if(!response.ok)throw new Error("MediaMTX WebRTC bağlantısı reddedildi (HTTP "+response.status+"). HTTPS/CORS ve 8889/8189 portlarını kontrol et.");
+    const answer=await response.text();
+    mediaResourceUrl=response.headers.get("Location")?new URL(response.headers.get("Location"),whip).toString():"";
+    await mediaPc.setRemoteDescription({type:"answer",sdp:answer});
+    $("mediaStatus").textContent="Görüntü ve mikrofon MediaMTX'e bağlandı. TikTok'a aktarmak için RTMP aktarımını başlat.";
+    drawFrame=requestAnimationFrame(function loop(){drawBroadcastScene();drawFrame=requestAnimationFrame(loop)});
+  }catch(error){
+    await stopMediaPublisher();
+    $("mediaStatus").textContent=error.message||"Medya kaynağı başlatılamadı.";
+  }finally{$("mediaStart").disabled=false}
+}
+async function stopMediaPublisher(){
+  if(drawFrame)cancelAnimationFrame(drawFrame);drawFrame=0;
+  if(mediaResourceUrl){try{await fetch(mediaResourceUrl,{method:"DELETE"})}catch{}}
+  mediaResourceUrl="";
+  if(mediaPc){mediaPc.close();mediaPc=null}
+  for(const stream of [mediaStream,mediaCanvasStream])if(stream)stream.getTracks().forEach(t=>t.stop());
+  mediaStream=null;mediaCanvasStream=null;
+  if($("mediaStatus"))$("mediaStatus").textContent="Medya kaynağı kapatıldı.";
+  drawBroadcastScene();
+}
+$("mediaStart").onclick=startMediaPublisher;
+$("mediaStop").onclick=stopMediaPublisher;
+drawBroadcastScene();
