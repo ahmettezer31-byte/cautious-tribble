@@ -1,51 +1,94 @@
 # İKİ KAFADAR AI TV OMEGA
 
-Goca Ali ve Küçük Veli için TikTok LIVE olaylarını izleyen mobil uyumlu stüdyo paneli.
+Goca Ali ve Küçük Veli için Android ve masaüstü tarayıcılarla kullanılabilen özel yayın stüdyosu.
+
+## Mevcut özellikler
+
+- İki sunuculu Three.js 3D stüdyo sahnesi ve kamera seçenekleri.
+- Telefonda saklanan karakter görselleri ve isteğe bağlı rigli GLB/GLTF model yükleme.
+- Modelde uygun yüz rig'i varsa temel ağız, göz, baş ve kol animasyonu.
+- Gerçek TikTok LIVE Webcast olaylarını izleme. Gerçek olay yoksa sahte yorum veya hediye üretilmez.
+- Sunucu tarafı AI diyalog ve TTS bağlantı noktaları.
+- WebRTC ile MediaMTX'e görüntü/ses gönderme ve sunucu tarafında FFmpeg ile RTMP aktarım altyapısı.
+- Özel stüdyo oturumu, sağlık ve hazırlık kontrolleri.
+
+Bu maddeler yazılımda bulunan bileşenleri açıklar; harici sunucuya dağıtım, TikTok kabulü veya kesintisiz yayın testi yapıldığı anlamına gelmez.
+
+## Android telefondan kurulum
+
+Bilgisayar kullanmadan VPS kurulumu için [Türkçe Android kurulum rehberini](docs/ANDROID_TELEFONDAN_KURULUM.md) izle. Tam yayın zinciri için Docker destekli, sürekli çalışan bir Ubuntu/Debian VPS ve iki DNS alt alan adı gerekir.
 
 ## Yerel çalıştırma
+
 - Node.js 22 veya üstü gerekir.
 - `npm install`
 - `npm start`
 - Tarayıcıdan `http://localhost:3000`
 
-## TikTok
-Varsayılan hesap `@2kafadaralsat`. Bağlantı yalnızca hesabın o anda herkese açık LIVE yayınına bağlanmayı dener. TikTok uygulamasından yayını kullanıcının başlatması gerekir. Kullanıcı adı dışında parola, OTP veya oturum çerezi istenmez.
+## Özel stüdyo güvenliği
 
-Bu proje resmî TikTok LIVE API'sini kullanmaz. `tiktok-live-connector` resmî olmayan bir Webcast istemcisidir; TikTok protokol değişikliklerinde bozulabilir. Gerçek olay yoksa panel sahte yorum veya hediye üretmez. İzleyici sayısı yalnızca bağlantıdan gelen ROOM_USER verisi varsa gösterilir.
+- `OMEGA_ADMIN_TOKEN` en az 32 karakterlik rastgele gizli anahtar olmalıdır.
+- Gerçek anahtarları GitHub'a, HTML'e veya tarayıcı koduna yazma.
+- Stüdyo anahtarı sunucuda saklanır ve kısa ömürlü HttpOnly oturum çerezine dönüştürülür.
+- TikTok parolası, OTP veya oturum çerezi istenmez.
+- RTMP yayın anahtarı yalnızca yetkili sunucu uç noktasına gönderilmelidir.
 
-## Karakter görselleri
-Stüdyo ekranındaki Goca Ali ve Küçük Veli görsel seçicilerini kullanarak telefondan iki ayrı fotoğraf yükleyebilirsin. Görseller yalnızca o tarayıcının yerel depolamasında saklanır; sunucuya yüklenmez.
+## TikTok bağlantısı
 
-## AI sohbeti
-Sunucu ortam değişkenleri:
-- `AI_API_URL`: OpenAI uyumlu sohbet tamamlama endpoint'i
-- `AI_API_KEY`: sunucu tarafında gizli API anahtarı
-- `AI_MODEL`: sağlayıcı model adı
+Varsayılan izlenecek hesap `@2kafadaralsat`. Önce TikTok uygulamasından herkese açık LIVE yayını kendin başlatmalısın. Bu proje TikTok LIVE başlatma yetkisi veren resmî bir API kullanmaz.
 
-Anahtarı GitHub'a, HTML'e veya tarayıcı koduna yazma. Bu alanlar olmadan otomatik AI replikleri çalışmaz.
+Yorum, hediye, takip ve paylaşım olayları resmî olmayan `tiktok-live-connector` Webcast istemcisinden gelir. TikTok protokol değişiklikleri bağlantıyı bozabilir. Gerçek olay gelmezse panelde olay gösterilmez. İzleyici sayısı yalnızca sağlayıcıdan gerçek veri geldiğinde gösterilir.
 
-## Yayın sesi ve görüntüsü
-Tarayıcı TTS sesi yalnızca stüdyo cihazında duyulur. Yayın sahnesi WebRTC ile MediaMTX'e ses/görüntü gönderebilir; sunucu FFmpeg ile TikTok RTMP adresine aktarım yapabilir. 3D modellerde viseme morph target'ları veya uygun çene kemiği varsa temel konuşma animasyonu desteklenir. Kaliteli yüz sonucu model rig'ine bağlıdır. TikTok'un genel erişime açık API'si bu uygulamaya LIVE başlatma yetkisi sağlamaz.
+## AI diyalog ve ses
+
+Otomatik AI replikleri için sunucuda şu ortam değişkenlerinin üçü de tanımlanmalıdır:
+
+- `AI_API_URL`: OpenAI uyumlu Chat Completions adresi.
+- `AI_API_KEY`: Sağlayıcı anahtarı.
+- `AI_MODEL`: Sağlayıcının hesabında etkin model adı.
+
+Sunucu TTS için `TTS_API_URL`, `TTS_API_KEY` ve `TTS_MODEL` ayarlanabilir. Bunlar yoksa Docker imajındaki yerel eSpeak NG sesi denenir. Tarayıcı konuşma sentezi yalnızca cihazda duyulur; yayın sesine aktarılmaz.
+
+## 3D karakterler
+
+Sahnede GLB modeller yüklenmediğinde prosedürel 3D yedek karakterler kullanılır. Bunlar fotogerçekçi insan modelleri değildir. Gerçekçi yüz, doğal dudak senkronizasyonu ve beden hareketi için Goca Ali ve Küçük Veli'ye ait uygun iskelet, animasyon klipleri ve yüz morph target'ları içeren rigli GLB/GLTF dosyaları gerekir. Kullanıcı görselleri tek başına otomatik olarak rigli 3D modele dönüşmez.
+
+## RTMP aktarımı ve yayın sınırları
+
+- TikTok'un hesabına RTMP sunucu adresi ve yayın anahtarı sağlaması gerekir. Her hesapta bu erişim bulunmayabilir.
+- TikTok LIVE'ı TikTok uygulamasından kullanıcı başlatır.
+- `docker-compose.yml` ile MediaMTX, Caddy ve uygulama servisleri kurulur; yayın görüntüsü/sesi WebRTC ile MediaMTX'e ulaşır ve FFmpeg aktarımı için gerekli sunucu altyapısı kullanılır.
+- Android tarayıcısındaki medya oturumu telefon kapanır, sekme askıya alınır veya tarayıcı kapanırsa kesilebilir.
+- Beş saatlik sayaç yayın garantisi değildir. 7/24 çalışma için bulutta sürekli çalışan bir render/medya işçisi, kalıcı depolama, izleme ve yeniden başlatma mekanizması gerekir. Bu sürüm tek başına bulut render işçisi sağlamaz.
 
 ## Dağıtım
-`render.yaml` yalnızca Node panelini ve kalıcı diski tanımlar; MediaMTX/FFmpeg yayın zincirini kurmaz. Tam RTMP yayını için `docker-compose.yml` ile Docker destekli, sürekli çalışan VPS gerekir. Render Blueprint kullanılırsa medya sunucusu ayrıca kurulmalıdır. Ücretsiz servisler uykuya geçebilir ve 7/24 yayın için uygun değildir.
 
-## Tek komutla VPS kurulumu\nUbuntu/Debian VPS üzerinde aşağıdaki komut Docker, HTTPS, kalıcı veri, gizli anahtar ve uygulama ayarlarını adım adım kurar. Android telefondan SSH uygulamasıyla VPS'ye bağlanıp çalıştırabilirsin: `curl -fsSL https://raw.githubusercontent.com/ahmettezer31-byte/cautious-tribble/main/scripts/install-vps.sh | sudo bash`. Önce iki DNS A kaydını sunucunun IPv4 adresine yönlendir.\n\n## 7/24 yayın sınırı\nTikTok Webcast olay bağlantısı sunucuda çalışır ve tarayıcı kapalıyken yeniden bağlanmayı sürdürebilir. Ancak mevcut görüntü/ses yayıncısı Android tarayıcısındaki WebRTC oturumudur. Bu nedenle telefon tarayıcısı kapatılır veya işletim sistemi askıya alırsa medya kaynağı kesilir. Kesintisiz 7/24 yayın için sonraki aşamada karakter sahnesinin ve ses üretiminin tamamen VPS üzerinde çalışan bir bulut render sürecine taşınması gerekir; bu sürüm henüz bunu yapmaz.\n\n## TikTok bağlantı sürekliliği
-- Sunucu, `TIKTOK_USERNAME` için başlangıçta bağlantı kurmayı dener ve bağlantı kesilirse artan bekleme aralıklarıyla yeniden bağlanır. Bu işlem telefon tarayıcısı kapalıyken de sunucuda sürer. `TIKTOK_AUTOCONNECT=false` ile kapatılabilir. TikTok LIVE yayınının kullanıcı tarafından başlatılması gerekir.
+`render.yaml` yalnızca Node paneli için tanımdır; MediaMTX/FFmpeg yayın zincirini tek başına kurmaz. Tam yayın kurulumu için Docker destekli VPS üzerinde:
 
-## Yedekleme\nSunucu verisini ve gizli yapılandırmayı güvenli biçimde yedeklemek için `sudo bash scripts/backup-vps.sh` çalıştır. Yedekler `/root/omega-backups` altında yalnızca root erişimiyle saklanır.\n\n## Medya yayın güvenliği\n- MediaMTX WHIP yayın uç noktası Caddy Basic Auth ile korunur. Yayıncı kimliği yalnızca özel oturum açmış sahibine `/api/media/credentials` üzerinden, `no-store` yanıtıyla verilir.\n- VPS kurulum betiği ayrı bir MediaMTX yayıncı parolası ve Caddy bcrypt özeti üretir. Bu bilgiler `.env` dosyasında kalır; GitHub'a yüklenmez.\n\n## Güvenlik ve hazırlık\n- `OMEGA_ADMIN_TOKEN` en az 32 karakter olmalıdır.\n- Veri dosyası geçici dosyaya yazılıp atomik olarak taşınır; `OMEGA_DATA_DIR` ile kalıcı disk yolu seçilebilir.\n- `/api/ready` güvenlik, depolama, TikTok, AI, TTS, MediaMTX ve RTMP durumlarını ayrı ayrı gösterir. Yeşil uygulama sağlığı TikTok yayın kabulü anlamına gelmez.\n\n## Kontroller
+```bash
+curl -fsSL https://raw.githubusercontent.com/ahmettezer31-byte/cautious-tribble/main/scripts/install-vps.sh | sudo bash
+```
+
+Kurulumdan önce iki DNS A kaydını VPS IPv4 adresine yönlendir. Kurulum betiği alan adı, e-posta ve TikTok kullanıcı adını sorar. AI anahtarı isteğe bağlıdır; anahtarı yalnızca kendi sunucunun gizli yapılandırmasına gir.
+
+Kurulumdan sonra:
+
+- Durum: `cd /opt/iki-kafadar-ai-tv-omega && docker compose ps`
+- Günlükler: `cd /opt/iki-kafadar-ai-tv-omega && docker compose logs -f --tail=100`
+- Tanılama: `sudo bash scripts/diagnose-vps.sh`
+- Yedekleme: `sudo bash scripts/backup-vps.sh`
+
+Kurulum betiği yönetici anahtarını yalnızca kurulum sonunda gösterir. Güvenli bir yere kaydet; sohbet veya GitHub üzerinden paylaşma.
+
+## Kontroller
+
 - `npm run check`: JavaScript sözdizimi kontrolü.
-- `npm test`: gerçek HTTP smoke testleri (sağlık, özel oturum, erişim engeli ve hazırlık durumu).
+- `npm test`: otomatik testler.
 - `/api/health`: servis sağlık kontrolü.
+- `/api/ready`: güvenlik, depolama, TikTok, AI, TTS, MediaMTX ve RTMP hazırlık durumlarını ayrı ayrı gösterir.
 
-Bu proje tek başına 7/24 yayın garantisi vermez. Sürekli çalışan VPS, MediaMTX/FFmpeg, geçerli TikTok RTMP erişimi, AI sağlayıcı ayarları ve telefonun tarayıcı oturumunun/medya kaynağının çalışır durumda olması gerekir.
-
-## VPS tanılama\nKurulumdan sonra sunucu servislerini, Docker yapılandırmasını, DNS/HTTPS erişimini ve gerçek `/api/ready` kontrollerini tek komutla incele: `sudo bash scripts/diagnose-vps.sh`. Komut gizli RTMP veya yönetici anahtarlarını yazdırmaz. Eksik yapılandırmaları Türkçe olarak listeler.\n\n## TikTok RTMP aktarım altyapısı
-Docker/MediaMTX/FFmpeg aktarım tasarımı ve sunucu kurulum şartları için [DEPLOY_STREAMING.md](DEPLOY_STREAMING.md) dosyasına bak. Bu yapı henüz bu depodan canlı bir sunucuya dağıtılmadı. RTMP aktarımı için Docker destekli harici sunucu, MediaMTX ses/görüntü kaynağı ve TikTok'un verdiği RTMP bilgileri gerekir.
+Yeşil uygulama sağlık kontrolü, TikTok'un yayını kabul ettiği veya gerçek yorum akışının çalıştığı anlamına gelmez. Gerçek yayın, yorum ve ses/video kabulü TikTok üzerinde ayrıca doğrulanmalıdır.
 
 ## Operatör kılavuzu
-Gerçek yayın başlatma sırası, sunucu ortam değişkenleri, güvenlik ve 7/24 çalışma sınırları için [OMEGA operatör kılavuzunu](docs/OMEGA_OPERATOR_RUNBOOK.md) oku.
 
-
-## Android telefondan kurulum
-Bilgisayar kullanmadan VPS kurulumunu Android telefondan yapmak için [Türkçe telefon kurulum rehberini](docs/ANDROID_TELEFONDAN_KURULUM.md) izle. Bu rehber ücretsiz statik hostingin neden yeterli olmadığını, VPS/DNS/SSH adımlarını, gerçek TikTok RTMP sınırlarını ve 3D/AI eksiklerini açıklar.
+Yayın başlatma sırası, ortam değişkenleri, güvenlik ve beş saatlik kullanım sınırları için [OMEGA operatör kılavuzunu](docs/OMEGA_OPERATOR_RUNBOOK.md) oku.
