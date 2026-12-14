@@ -11,9 +11,19 @@ function enqueueReply(item,priority=false){
   for(const [k,at] of queuedReplyKeys)if(now-at>120000)queuedReplyKeys.delete(k);
   if(queuedReplyKeys.has(key))return;
   queuedReplyKeys.set(key,now);
-  const entry={nickname,comment,viewerMemory:item.viewerMemory||null};
+  const entry={nickname,comment,viewerMemory:item.viewerMemory||null,priority:!!priority,queuedAt:now};
   if(priority)replyQueue.unshift(entry);else replyQueue.push(entry);
   while(replyQueue.length>30){const dropped=replyQueue.pop();queuedReplyKeys.delete((dropped.nickname+"|"+dropped.comment).toLocaleLowerCase("tr"));}
+}
+let priorityReplyStreak=0;
+function takeNextReply(){
+  if(!replyQueue.length)return null;
+  const normalIndex=replyQueue.findIndex(item=>!item.priority);
+  const useNormal=normalIndex>=0&&(priorityReplyStreak>=3||!replyQueue[0].priority);
+  const item=replyQueue.splice(useNormal?normalIndex:0,1)[0];
+  priorityReplyStreak=item.priority?priorityReplyStreak+1:0;
+  queuedReplyKeys.delete((item.nickname+"|"+item.comment).toLocaleLowerCase("tr"));
+  return item;
 }
 function addFeed(el,html){const empty=el.querySelector(".empty");if(empty)empty.remove();const d=document.createElement("div");d.className="event";d.innerHTML=html;el.prepend(d);while(el.children.length>60)el.lastChild.remove()}
 let latestLiveStatus={connected:false,lastEventAt:null};
@@ -137,14 +147,14 @@ function renderEvent(e){
 }
 function renderTop(items){const el=$("leaderboard");if(!items.length)return;el.innerHTML=items.map((x,i)=>'<div class="event">🏆 '+(i+1)+'. <b>'+esc(x.name)+'</b><small>'+x.diamonds+' elmas · '+x.gifts+' hediye</small></div>').join("")}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-async function autopilotTick(){if(!connected||autoPaused||aiBusy||isSpeaking())return;if(replyQueue.length){const item=replyQueue.shift();const m=item.viewerMemory;const memory=m?.returning?" Bu izleyici daha önce de geldi: "+m.comments+" yorum, "+m.gifts+" hediye, "+m.diamonds+" elmas.":"";const last=m?.lastComment?" Önceki yorumu: "+m.lastComment+".":"";await askAI(hostTurn,"İzleyici adı: "+item.nickname+". Gerçek yorum/olay: "+item.comment+". İsmiyle hitap et, kısa ve doğal cevap ver."+memory+last+" Önceki konuşma: "+lastContext);return}await askAI(hostTurn,"Canlı yayında diğer sunucuyla doğal sohbeti sürdür. Önceki konuşma: "+lastContext+" Yeni bir konu veya espri aç, aynı şeyi tekrarlama.")}
+async function autopilotTick(){if(!connected||autoPaused||aiBusy||isSpeaking())return;if(replyQueue.length){const item=takeNextReply();const m=item.viewerMemory;const memory=m?.returning?" Bu izleyici daha önce de geldi: "+m.comments+" yorum, "+m.gifts+" hediye, "+m.diamonds+" elmas.":"";const last=m?.lastComment?" Önceki yorumu: "+m.lastComment+".":"";await askAI(hostTurn,"İzleyici adı: "+item.nickname+". Gerçek yorum/olay: "+item.comment+". İsmiyle hitap et, kısa ve doğal cevap ver."+memory+last+" Önceki konuşma: "+lastContext);return}await askAI(hostTurn,"Canlı yayında diğer sunucuyla doğal sohbeti sürdür. Önceki konuşma: "+lastContext+" Yeni bir konu veya espri aç, aynı şeyi tekrarlama.")}
 function monitorBargeIn(){
   if(!connected||autoPaused||aiBusy||!isSpeaking()||!currentSpeechStartedAt||interruptionAttempted)return;
   if(Date.now()-currentSpeechStartedAt<8500)return;
   interruptionAttempted=true;
   const interruptedHost=currentSpeakingHost;
   const nextHost=interruptedHost==="ali"?"veli":"ali";
-  const queued=replyQueue.shift();
+  const queued=takeNextReply();
   const context=queued
     ? "Seyircinin konuşma sırasında araya giren gerçek yorumu. Kullanıcı adı: "+queued.nickname+". Yorum/olay: "+queued.comment+". Önceki konuşma: "+lastContext
     : "Diğer sunucu "+(interruptedHost==="ali"?"Goca Ali":"Küçük Veli")+" konuşurken kısa ve doğal biçimde araya gir. Son söylediği: "+lastContext+". Bir cümleyle tepki ver, sonra sohbeti sürdür.";
