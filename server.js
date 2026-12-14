@@ -277,21 +277,34 @@ function onGift(data) {
   const viewerMemory = rememberViewer(user, nickname, "gift", { giftName, diamonds, count });
   recordEvent("gift", { nickname, username: cleanName(user.displayId || user.uniqueId || ""), giftName, diamonds, repeatCount: count, topSupporters: topList(), viewerMemory });
 }
-app.post("/api/tiktok/connect", async (req, res) => {
-  const ip = req.ip || req.socket.remoteAddress || "unknown";
-  if (!rateAllowed("tiktok-connect:" + ip, 3, 60_000)) return res.status(429).json({ error: "TikTok bağlantı denemesi sınırına ulaşıldı. Bir dakika sonra yeniden dene." });
-  const username = String(req.body.username || process.env.TIKTOK_USERNAME || "2kafadaralsat").trim().replace(/^@/, "");
-  if (!/^[a-zA-Z0-9._]{2,24}$/.test(username)) return res.status(400).json({ error: "Geçerli bir TikTok kullanıcı adı girin." });
+let serverReconnectTimer = null;
+let serverReconnectAttempts = 0;
+let serverReconnectEnabled = true;
+let serverReconnectUsername = process.env.TIKTOK_USERNAME || "2kafadaralsat";
+function scheduleServerReconnect() {
+  if (!serverReconnectEnabled || !serverReconnectUsername || serverReconnectTimer) return;
+  const delay = Math.min(120_000, 10_000 * Math.pow(2, Math.min(serverReconnectAttempts, 4)));
+  serverReconnectAttempts++;
+  liveStatus.error = liveStatus.error || "TikTok LIVE bağlantısı koptu; sunucu otomatik yeniden deneyecek.";
+  emit("status", liveStatus);
+  serverReconnectTimer = setTimeout(async () => {
+    serverReconnectTimer = null;
+    if (!serverReconnectEnabled || liveStatus.connected || liveStatus.connecting) return;
+    try { await connectTikTok(serverReconnectUsername); }
+    catch { scheduleServerReconnect(); }
+  }, delay);
+}
+async function connectTikTok(username) {
   const generation = ++liveGeneration;
   let connection = null;
+  const previous = live;
+  live = null;
+  if (previous) { try { await previous.disconnect(); } catch {} }
+  if (generation !== liveGeneration) throw new Error("Daha yeni bir TikTok bağlantı isteği başlatıldı.");
+  liveStatus = { connected:false, connecting:true, username, roomId:"", error:"", lastEventAt:null, likesReceived:0, viewers:null, followsReceived:0, sharesReceived:0 };
+  emit("status", liveStatus);
   try {
-    const previous = live;
-    live = null;
-    if (previous) { try { await previous.disconnect(); } catch {} }
-    if (generation !== liveGeneration) return res.status(409).json({ error:"Daha yeni bir TikTok bağlantı isteği başlatıldı." });
-    liveStatus = { connected:false, connecting:true, username, roomId:"", error:"", lastEventAt:null, likesReceived:0, viewers:null, followsReceived:0, sharesReceived:0 };
-    emit("status", liveStatus);
-    connection = new TikTokLiveConnection(username, { enableExtendedGiftInfo: true });
+    connection = new TikTokLiveConnection(username, { enableExtendedGiftInfo:true });
     live = connection;
     connection.on(WebcastEvent.CHAT, onChat);
     connection.on(WebcastEvent.GIFT, onGift);
@@ -304,35 +317,62 @@ app.post("/api/tiktok/connect", async (req, res) => {
       liveStatus.connected = false;
       liveStatus.connecting = false;
       liveStatus.roomId = "";
-      liveStatus.error = "TikTok LIVE bağlantısı kesildi. Yeniden bağlanma denenebilir.";
+      liveStatus.error = "TikTok LIVE bağlantısı kesildi. Sunucu yeniden bağlanmayı deneyecek.";
       emit("status", liveStatus);
+      scheduleServerReconnect();
+    });
+    connection.on("error", error => {
+      if (generation !== liveGeneration || live !== connection) return;
+      liveStatus.error = String(error?.message || error || "TikTok bağlantı hatası").slice(0,300);
+      emit("status", liveStatus);
+      scheduleServerReconnect();
     });
     await connection.connect();
     if (generation !== liveGeneration || live !== connection) {
       try { await connection.disconnect(); } catch {}
-      return res.status(409).json({ error:"TikTok bağlantı isteği yenilendi; eski bağlantı kapatıldı." });
+      throw new Error("TikTok bağlantı isteği yenilendi; eski bağlantı kapatıldı.");
     }
     liveStatus.connected = true;
     liveStatus.connecting = false;
     liveStatus.error = "";
     liveStatus.roomId = String(connection.roomId || "");
+    serverReconnectAttempts = 0;
+    if (serverReconnectTimer) { clearTimeout(serverReconnectTimer); serverReconnectTimer = null; }
     if (!db.sessionStartedAt) db.sessionStartedAt = new Date().toISOString();
     save();
     emit("status", liveStatus);
-    res.json({ ok:true, status:liveStatus });
+    return liveStatus;
   } catch (error) {
-    if (generation !== liveGeneration) return res.status(409).json({ error:"TikTok bağlantı isteği yenilendi." });
+    if (generation !== liveGeneration) throw error;
     if (live === connection) live = null;
-    liveStatus.connected = false; liveStatus.connecting = false;
+    liveStatus.connected = false;
+    liveStatus.connecting = false;
     liveStatus.roomId = "";
     liveStatus.error = String(error?.message || error).slice(0,300);
     emit("status", liveStatus);
-    res.status(502).json({ error:"TikTok LIVE bağlantısı kurulamadı. Hesabın herkese açık canlı yayında olduğundan emin ol ve kullanıcı adını kontrol et.", detail:liveStatus.error });
+    scheduleServerReconnect();
+    throw error;
   }
+}
+app.post("/api/tiktok/connect", async (req, res) => {
+  const ip = req.ip || req.socket.remoteAddress || "unknown";
+  if (!rateAllowed("tiktok-connect:" + ip, 3, 60_000)) return res.status(429).json({ error:"TikTok bağlantı denemesi sınırına ulaşıldı. Bir dakika sonra yeniden dene." });
+  const username = String(req.body.username || process.env.TIKTOK_USERNAME || "2kafadaralsat").trim().replace(/^@/,"");
+  if (!/^[a-zA-Z0-9._]{2,24}$/.test(username)) return res.status(400).json({ error:"Geçerli bir TikTok kullanıcı adı girin." });
+  serverReconnectEnabled = true;
+  serverReconnectUsername = username;
+  serverReconnectAttempts = 0;
+  if (serverReconnectTimer) { clearTimeout(serverReconnectTimer); serverReconnectTimer = null; }
+  try { res.json({ ok:true, status:await connectTikTok(username) }); }
+  catch (error) { res.status(502).json({ error:"TikTok LIVE bağlantısı kurulamadı. TikTok'ta herkese açık canlı yayın başlatılmış olmalı; sunucu otomatik yeniden denemeyi sürdürecek.", detail:String(error?.message || error).slice(0,300) }); }
 });
 app.post("/api/tiktok/disconnect", async (req, res) => {
   const ip = req.ip || req.socket.remoteAddress || "unknown";
   if (!rateAllowed("tiktok-disconnect:" + ip, 10, 60_000)) return res.status(429).json({ error: "Bağlantı kesme isteği sınırına ulaşıldı. Bir dakika sonra yeniden dene." });
+  serverReconnectEnabled = false;
+  serverReconnectUsername = "";
+  serverReconnectAttempts = 0;
+  if (serverReconnectTimer) { clearTimeout(serverReconnectTimer); serverReconnectTimer = null; }
   ++liveGeneration;
   const previous = live;
   live = null;
@@ -547,6 +587,9 @@ app.get("/api/ready", (_, res) => {
 app.get("/api/health", (_,res)=>res.json({ok:true,service:"iki-kafadar-ai-tv-omega"}));
 const httpServer = app.listen(PORT, () => {
   console.log(`İKİ KAFADAR AI TV OMEGA hazır: http://localhost:${PORT}`);
+  if (serverReconnectEnabled && serverReconnectUsername && process.env.TIKTOK_AUTOCONNECT !== "false") {
+    serverReconnectTimer = setTimeout(() => { serverReconnectTimer = null; if (!liveStatus.connected && !liveStatus.connecting) connectTikTok(serverReconnectUsername).catch(() => scheduleServerReconnect()); }, 5000);
+  }
   if (!process.env.OMEGA_ADMIN_TOKEN || process.env.OMEGA_ADMIN_TOKEN.length < 32) {
     console.warn("GÜVENLİK UYARISI: OMEGA_ADMIN_TOKEN en az 32 karakter olarak ayarlanmalı.");
   }
