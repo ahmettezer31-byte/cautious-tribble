@@ -344,7 +344,7 @@ $("stopBroadcast").onclick=async()=>{
   try{const r=await fetch("/api/broadcast/stop",{method:"POST",credentials:"same-origin"});const j=await r.json();if(!r.ok)throw new Error(j.error);$("broadcastStatus").textContent="RTMP aktarımı durduruldu."}catch(e){$("broadcastStatus").textContent=e.message}
 };
 
-let mediaPc=null, mediaStream=null, mediaCanvasStream=null, mediaResourceUrl="", mediaAuthorization="", drawFrame=0;
+let mediaPc=null, mediaStream=null, mediaCanvasStream=null, mediaResourceUrl="", mediaAuthorization="", drawFrame=0, mediaDisconnectTimer=0;
 function drawBroadcastScene(){
   const canvas=$("broadcastCanvas");if(!canvas)return;
   const ctx=canvas.getContext("2d"),w=canvas.width,h=canvas.height;
@@ -437,7 +437,21 @@ async function startMediaPublisher(){
     const combined=new MediaStream([...mediaCanvasStream.getVideoTracks(),...mediaMixDestination.stream.getAudioTracks()]);
     mediaPc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});
     combined.getTracks().forEach(track=>mediaPc.addTrack(track,combined));
-    mediaPc.onconnectionstatechange=()=>{$("mediaStatus").textContent="WebRTC medya bağlantısı: "+mediaPc.connectionState};
+    mediaPc.onconnectionstatechange=()=>{
+      const pc=mediaPc;
+      if(!pc)return;
+      const state=pc.connectionState;
+      $("mediaStatus").textContent="WebRTC medya bağlantısı: "+state;
+      if(mediaDisconnectTimer){clearTimeout(mediaDisconnectTimer);mediaDisconnectTimer=0}
+      if(state==="failed"){
+        void recoverMediaPublisher(pc,"WebRTC bağlantısı başarısız oldu.");
+      }else if(state==="disconnected"){
+        mediaDisconnectTimer=setTimeout(()=>{
+          mediaDisconnectTimer=0;
+          if(mediaPc===pc&&pc.connectionState==="disconnected")void recoverMediaPublisher(pc,"WebRTC bağlantısı koptu.");
+        },6000);
+      }
+    };
     const offer=await mediaPc.createOffer();
     await mediaPc.setLocalDescription(offer);
     await waitIce(mediaPc);
@@ -454,7 +468,13 @@ async function startMediaPublisher(){
     $("mediaStatus").textContent=error.message||"Medya kaynağı başlatılamadı.";
   }finally{$("mediaStart").disabled=false}
 }
+async function recoverMediaPublisher(pc,message){
+  if(mediaPc!==pc)return;
+  await stopMediaPublisher();
+  $("mediaStatus").textContent=message+" Medya kaynağı temizlendi. Yeniden bağlanmak için “GÖRÜNTÜ + MİKROFONU BAĞLA” düğmesine dokun.";
+}
 async function stopMediaPublisher(){
+  if(mediaDisconnectTimer){clearTimeout(mediaDisconnectTimer);mediaDisconnectTimer=0}
   stopCurrentSpeech();
   if(drawFrame)cancelAnimationFrame(drawFrame);drawFrame=0;
   if(mediaResourceUrl){try{await fetch(mediaResourceUrl,{method:"DELETE",headers:{"Authorization":mediaAuthorization}})}catch{}}
