@@ -1,0 +1,15 @@
+{
+  "$schema": "https://ara3dgen.com/schemas/character.v1.json",
+  "kind": "ara-character",
+  "version": 1,
+  "preset": "Heavy brute",
+  "params": {
+    "name": "Goca Ali",
+    "seed": 314159,
+    "gender": 1,
+    "ageYears": 48,
+    "weight": 0.88,
+    "muscle": 0.42,
+    "height": 0.48
+  }
+}
