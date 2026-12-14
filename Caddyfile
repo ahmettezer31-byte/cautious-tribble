@@ -9,5 +9,28 @@
 
 {$MEDIAMTX_HOST} {
   encode zstd gzip
-  reverse_proxy mediamtx:8889
+
+  @whip_preflight {
+    path /omega/whip*
+    method OPTIONS
+  }
+  handle @whip_preflight {
+    header Access-Control-Allow-Origin "https://{$OMEGA_HOST}"
+    header Access-Control-Allow-Methods "POST, DELETE, OPTIONS"
+    header Access-Control-Allow-Headers "Authorization, Content-Type"
+    header Access-Control-Max-Age "86400"
+    respond "" 204
+  }
+
+  @whip path /omega/whip*
+  handle @whip {
+    basic_auth {
+      {$MEDIAMTX_PUBLISH_USER} {$MEDIAMTX_PUBLISH_PASSWORD_HASH}
+    }
+    reverse_proxy mediamtx:8889
+  }
+
+  handle {
+    reverse_proxy mediamtx:8889
+  }
 }
