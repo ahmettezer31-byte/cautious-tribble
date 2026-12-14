@@ -10,7 +10,7 @@ Bu dağıtım MediaMTX WebRTC girişini ve FFmpeg RTMP çıkışını birlikte �
 
 MediaMTX tarayıcı yayın sayfası: `https://MEDIAMTX_HOST/omega/publish`. Üretimde HTTPS ters proxy kullan. WebRTC için TCP 8889 ve UDP 8189 erişilebilir olmalıdır.
 
-## Sunucu kurulumu
+## Otomatik Ubuntu/Debian kurulumu\nDepoyu sunucuya klonladıktan sonra `sudo bash scripts/install-vps.sh` komutunu çalıştır. Betik Docker/Compose, alan adları, HTTPS, yönetici anahtarı, AI/TTS ayarları ve servisleri sırayla kurar. Betik yeniden çalıştırılırsa mevcut yönetici anahtarını korur. Android telefondan bir SSH istemcisiyle bu adımları yapabilirsin. Önce `studio` ve `media` alt alan adlarının A kayıtlarını VPS IPv4 adresine yönlendir.\n\n## Sunucu kurulumu
 1. Docker ve Docker Compose destekleyen, sürekli çalışan bir VPS/sunucu kullan. Sunucu `TIKTOK_USERNAME` hesabını otomatik olarak bağlamayı dener; LIVE kapalıysa artan aralıklarla tekrar dener. Elle bağlantıyı kes düğmesi otomatik denemeyi kapatır. `TIKTOK_AUTOCONNECT=false` ile sunucu açılışındaki otomatik bağlantıyı kapatabilirsin.
 2. `.env.production.example` dosyasını `.env` olarak kopyala.
 3. `OMEGA_ADMIN_TOKEN` için en az 32 karakterlik, tahmin edilemez bir gizli değer belirle. Örneğin VPS üzerinde `openssl rand -hex 32` komutunu çalıştır.
