@@ -291,16 +291,22 @@ if(canvas&&status){
   group.position.set(ali?-1.65:1.65,-.15,0);
   group.rotation.y=ali?.1:-.1;
   scene.add(group);
-  return {group,torso,head,mouth,arms,phase:ali?0:1.8,ali};
+  return {group,torso,head,mouth,arms,eyeLids:parts.eyeLids,brows:parts.brows,phase:ali?0:1.8,ali};
  }
  function animateFallback(name,t,dt){
   const slot=slots[name],p=slot?.procedural;if(!p)return;
   const talking=["talking","explaining","laughing"].includes(poseState[name]);
   p.torso.position.y=.05+Math.sin(t*1.7+p.phase)*.025;
   p.torso.rotation.z=Math.sin(t*1.1+p.phase)*.018+(poseState[name]==="listening"?(p.ali?-.025:.025):0);
-  const targetYaw=poseState[name]==="listening"?(p.ali?.2:-.2):(p.ali?.08:-.08);
-  p.head.rotation.y=THREE.MathUtils.damp(p.head.rotation.y,targetYaw+.025*Math.sin(t*1.3+p.phase),5,dt);
-  p.head.rotation.x=THREE.MathUtils.damp(p.head.rotation.x,.025*Math.sin(t*2+p.phase),5,dt);
+  // Eye contact: the listener turns toward the active speaker; the speaker
+  // glances back between phrases instead of staring straight ahead.
+  const targetYaw=poseState[name]==="listening"?(p.ali?.24:-.24):(p.ali?.09:-.09);
+  const headTurn=targetYaw+.035*Math.sin(t*1.3+p.phase);
+  p.head.rotation.y=THREE.MathUtils.damp(p.head.rotation.y,headTurn,5,dt);
+  const nod=poseState[name]==="listening"?.018*Math.sin(t*1.8+p.phase):talking?.035*Math.sin(t*4.1+p.phase):.012*Math.sin(t*.9+p.phase);
+  p.head.rotation.x=THREE.MathUtils.damp(p.head.rotation.x,nod,6,dt);
+  // Subtle shoulder and torso response makes the dialogue feel less mechanical.
+  p.torso.rotation.x=THREE.MathUtils.damp(p.torso.rotation.x,talking?-.018*Math.sin(t*2.2+p.phase):.008*Math.sin(t*.8+p.phase),4,dt);
   const vis=window.__omegaViseme?.name===name&&window.__omegaViseme.until>performance.now()?window.__omegaViseme.shape:null;
   const open=vis==="visemeA"?.24:vis==="visemeO"?.17:vis==="visemeI"?.09:vis==="visemeM"?.015:talking?.07+Math.abs(Math.sin(t*12+p.phase))*.1:0;
   p.mouth.scale.y=THREE.MathUtils.damp(p.mouth.scale.y,.018+open,.32,dt);
@@ -311,10 +317,17 @@ if(canvas&&status){
   const emotion=window.__omegaEmotion?.name===name?window.__omegaEmotion.value:"neutral";
   const browLift=emotion==="surprised"?.055:emotion==="angry"?-.035:talking?.012:0;
   p.brows.forEach((brow,index)=>{brow.position.y=THREE.MathUtils.damp(brow.position.y,.205+browLift,8,dt);brow.rotation.z=THREE.MathUtils.damp(brow.rotation.z,(emotion==="angry"?(index===0?-.13:.13):0),8,dt)});
-  p.arms.forEach(({pivot,side})=>{
-   const amount=poseState[name]==="explaining"?.42:poseState[name]==="laughing"?.3:talking?.18:poseState[name]==="listening"?.035:0;
-   pivot.rotation.z=THREE.MathUtils.damp(pivot.rotation.z,side*(amount*(.7+.3*Math.sin(t*3+p.phase))),7,dt);
-   pivot.rotation.x=THREE.MathUtils.damp(pivot.rotation.x,talking?-.08:0,5,dt);
+  p.arms.forEach(({pivot,side},index)=>{
+   const explaining=poseState[name]==="explaining",laughing=poseState[name]==="laughing",listening=poseState[name]==="listening";
+   // Alternate open-hand emphasis between left and right arms, with a small
+   // beat on key words. Listening hosts keep their hands relaxed.
+   const emphasis=explaining?(index===0?.48:.19):laughing?.31:talking?(index===0?.23:.11):listening?.025:0;
+   const beat=.72+.28*Math.sin(t*(explaining?4.2:2.8)+p.phase+index*1.9);
+   const targetZ=side*emphasis*beat;
+   const targetX=talking?-.07-.025*Math.sin(t*3+p.phase+index):listening?.015:0;
+   pivot.rotation.z=THREE.MathUtils.damp(pivot.rotation.z,targetZ,6,dt);
+   pivot.rotation.x=THREE.MathUtils.damp(pivot.rotation.x,targetX,5,dt);
+   pivot.rotation.y=THREE.MathUtils.damp(pivot.rotation.y,talking?side*.035*Math.sin(t*2+p.phase+index):0,5,dt);
   });
  }
  // Always render two 3D hosts immediately; uploaded rigged GLB files replace these stand-ins.
