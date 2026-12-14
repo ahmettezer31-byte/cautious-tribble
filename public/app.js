@@ -357,10 +357,32 @@ $("unlockStudio").onclick=async()=>{
 };
 fetch("/api/status",{credentials:"same-origin"}).then(r=>{if(r.ok)return bootStudio();$("studioLockStatus").textContent="Stüdyo kilitli. Sunucuda tanımlı OMEGA_ADMIN_TOKEN anahtarını gir."}).catch(()=>{$("studioLockStatus").textContent="Sunucuya ulaşılamadı. Dağıtımın çalıştığını kontrol et."});
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
+const FIVE_HOUR_MS=5*60*60*1000;
+const FIVE_HOUR_STORAGE_KEY="omega_five_hour_broadcast_started_at";
+let fiveHourTimer=null;
+function renderFiveHourStatus(){
+ const el=$("fiveHourStatus");if(!el)return;
+ let started=0;try{started=Number(localStorage.getItem(FIVE_HOUR_STORAGE_KEY)||0)}catch{}
+ if(!started){el.textContent="5 saatlik yayın hedefi: Henüz başlamadı.";return}
+ const elapsed=Math.max(0,Date.now()-started),remaining=Math.max(0,FIVE_HOUR_MS-elapsed);
+ const fmt=ms=>{const total=Math.floor(ms/1000);return [Math.floor(total/3600),Math.floor(total%3600/60),total%60].map(n=>String(n).padStart(2,"0")).join(":")};
+ el.textContent=remaining>0?"5 saatlik yayın hedefi: "+fmt(elapsed)+" geçti · "+fmt(remaining)+" kaldı.": "5 saatlik yayın hedefi tamamlandı. Yayın otomatik durdurulmadı; istersen devam edebilir.";
+}
+function startFiveHourClock(){
+ try{if(!localStorage.getItem(FIVE_HOUR_STORAGE_KEY))localStorage.setItem(FIVE_HOUR_STORAGE_KEY,String(Date.now()))}catch{}
+ renderFiveHourStatus();
+ if(!fiveHourTimer)fiveHourTimer=setInterval(renderFiveHourStatus,1000);
+}
+function stopFiveHourClock(){
+ if(fiveHourTimer){clearInterval(fiveHourTimer);fiveHourTimer=null}
+ try{localStorage.removeItem(FIVE_HOUR_STORAGE_KEY)}catch{}
+ renderFiveHourStatus();
+}
 async function refreshBroadcastStatus(){
   try{
     const r=await fetch("/api/broadcast/status");const s=await r.json();
     $("broadcastStatus").textContent=s.running?"FFmpeg RTMP aktarımı çalışıyor.":(s.error||"RTMP aktarımı kapalı.");
+    if(s.running)startFiveHourClock();else if(localStorage.getItem(FIVE_HOUR_STORAGE_KEY))stopFiveHourClock();
     $("ingestLink").textContent=s.ingestUrl?"Medya kaynağı yayın sayfası: "+s.ingestUrl:"MediaMTX adresi sunucuya MEDIAMTX_PUBLIC_URL olarak tanımlanmalı.";
     if(s.ingestUrl){$("ingestLink").innerHTML='Medya kaynağı yayın sayfası: <a target="_blank" rel="noopener" href="'+esc(s.ingestUrl)+'">'+esc(s.ingestUrl)+'</a>'}
   }catch{$("broadcastStatus").textContent="Yayın sunucusu durumu alınamadı."}
@@ -370,10 +392,10 @@ $("startBroadcast").onclick=async()=>{
   if(!mediaPc||mediaPc.connectionState!=="connected")return alert("Önce GÖRÜNTÜ + MİKROFONU BAĞLA düğmesiyle gerçek medya kaynağını bağla.");
   if(!serverUrl||!streamKey)return alert("TikTok RTMP sunucu adresi ve yayın anahtarını gir.");
   $("startBroadcast").disabled=true;$("broadcastStatus").textContent="RTMP aktarımı başlatılıyor...";
-  try{const r=await fetch("/api/broadcast/start",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({serverUrl,streamKey})});const j=await r.json();if(!r.ok)throw new Error(j.error||"Aktarım başlatılamadı.");$("broadcastStatus").textContent=j.message;$("rtmpKey").value="";await refreshBroadcastStatus()}catch(e){$("broadcastStatus").textContent=e.message}finally{$("startBroadcast").disabled=false}
+  try{const r=await fetch("/api/broadcast/start",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({serverUrl,streamKey})});const j=await r.json();if(!r.ok)throw new Error(j.error||"Aktarım başlatılamadı.");$("broadcastStatus").textContent=j.message;$("rtmpKey").value="";startFiveHourClock();await refreshBroadcastStatus()}catch(e){$("broadcastStatus").textContent=e.message}finally{$("startBroadcast").disabled=false}
 };
 $("stopBroadcast").onclick=async()=>{
-  try{const r=await fetch("/api/broadcast/stop",{method:"POST",credentials:"same-origin"});const j=await r.json();if(!r.ok)throw new Error(j.error);$("broadcastStatus").textContent="RTMP aktarımı durduruldu."}catch(e){$("broadcastStatus").textContent=e.message}
+  try{const r=await fetch("/api/broadcast/stop",{method:"POST",credentials:"same-origin"});const j=await r.json();if(!r.ok)throw new Error(j.error);$("broadcastStatus").textContent="RTMP aktarımı durduruldu.";stopFiveHourClock()}catch(e){$("broadcastStatus").textContent=e.message}
 };
 
 let mediaPc=null, mediaStream=null, mediaCanvasStream=null, mediaResourceUrl="", mediaAuthorization="", drawFrame=0, mediaDisconnectTimer=0;
