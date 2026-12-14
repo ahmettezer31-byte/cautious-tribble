@@ -29,9 +29,9 @@ This project needs a continuously running Docker VPS. GitHub alone cannot host t
 - TikTok comment/gift ingestion currently uses an unofficial LIVE Webcast connector and can stop working if TikTok changes its service.
 - RTMP credentials are account/region/eligibility dependent and are not guaranteed.
 - AI dialogue requires a compatible AI API endpoint and secret configured privately on the VPS.
-- The app currently uses selected image assets and a 2D/visual mouth indicator. It does not ship ready-to-use cinematic 3D character models or full facial viseme lip-sync.
-- The phone browser must stay active and connected for its WebRTC camera/microphone source. This is not yet a device-free, unattended 24/7 broadcast.
-- Validate WebRTC source, server audio and TikTok RTMP forwarding separately before relying on a public broadcast.
+- The stage has procedural animated stand-in characters, not finished cinematic human models. Rigged GLB character assets with complete facial expressions, eye motion, body animation and full viseme lip-sync still need to be supplied and tested.
+- The phone browser must stay active and connected for its WebRTC camera/microphone source. This is not a device-free, unattended broadcast. The current target is a five-hour session, not 24/7 operation; the phone, browser tab and WebRTC media source must remain active throughout.
+- The five-hour display now uses the server's FFmpeg start timestamp, so refreshing the browser does not reset elapsed time. It is a duration monitor, not a guarantee or auto-recovery mechanism. Validate WebRTC source, server audio and TikTok RTMP forwarding separately before relying on a public broadcast.
 
 ## Security
 - Never commit `.env`; keep it only on the VPS.
