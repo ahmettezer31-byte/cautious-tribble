@@ -603,6 +603,8 @@ const httpServer = app.listen(PORT, () => {
 });
 async function shutdown(signal) {
   console.log(signal + " alındı; OMEGA servisleri güvenli biçimde kapatılıyor.");
+  serverReconnectEnabled = false;
+  if (serverReconnectTimer) { clearTimeout(serverReconnectTimer); serverReconnectTimer = null; }
   ++liveGeneration;
   if (live) { try { await live.disconnect(); } catch {} live = null; }
   if (broadcastProcess && broadcastProcess.exitCode === null) {
