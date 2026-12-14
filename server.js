@@ -467,7 +467,7 @@ function authorized(req) {
   const expected = process.env.OMEGA_ADMIN_TOKEN;
   // RTMP controls are browser-panel actions and must use the private,
   // HttpOnly studio session. Never accept a reusable secret header here.
-  return !!expected && safeSecretEqual(sessionSecret(req), expected);
+  return !!expected && validAdminSession(req);
 }
 app.get("/api/broadcast/status", (_, res) => res.json({
   ...broadcastState,
