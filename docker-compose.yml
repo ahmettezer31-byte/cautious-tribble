@@ -5,6 +5,11 @@ services:
       dockerfile: Dockerfile
     container_name: omega-app
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     env_file:
       - .env
     environment:
@@ -30,6 +35,11 @@ services:
     image: bluenviron/mediamtx:1
     container_name: omega-mediamtx
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     environment:
       MTX_WEBRTCADDITIONALHOSTS: "${MEDIAMTX_HOST}"
       MTX_WEBRTCALLOWORIGINS: "https://${OMEGA_HOST},https://${MEDIAMTX_HOST}"
@@ -48,6 +58,11 @@ services:
     image: caddy:2
     container_name: omega-caddy
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     environment:
       OMEGA_HOST: "${OMEGA_HOST}"
       MEDIAMTX_HOST: "${MEDIAMTX_HOST}"
