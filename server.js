@@ -95,7 +95,14 @@ app.get("/api/viewers", (req, res) => {
 
 function emit(type, payload) {
   const packet = JSON.stringify({ type, payload, at: new Date().toISOString() });
-  for (const response of clients) response.write(`data: ${packet}\n\n`);
+  for (const response of clients) {
+    if (response.destroyed || response.writableEnded) {
+      clients.delete(response);
+      continue;
+    }
+    try { response.write(`data: ${packet}\\n\\n`); }
+    catch { clients.delete(response); }
+  }
 }
 app.get("/api/stream", (req, res) => {
   res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
