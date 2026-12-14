@@ -68,8 +68,29 @@ test("server health and protected RTMP controls", async t => {
   const eventText = new TextDecoder().decode(eventChunk.value);
   assert.match(eventText, /data: \{/);
   assert.match(eventText, /\n\n$/, "SSE events must end with a real blank-line frame delimiter");
+  const lastEventId = eventText.match(/^id: ([^\n]+)/m)?.[1];
+  assert.ok(lastEventId, "each persisted live event must carry an SSE replay ID");
   eventStreamController.abort();
   await eventStreamReader.cancel().catch(() => {});
+
+  const missedLine = await fetch(base + "/api/line", {
+    method: "POST", headers: { ...privateHeaders, "Content-Type": "application/json" },
+    body: JSON.stringify({ host: "veli", text: "Bağlantı kesintisinde kaçırılan test repliği." })
+  });
+  assert.equal(missedLine.status, 200);
+  const replayController = new AbortController();
+  const replayResponse = await fetch(base + "/api/stream", {
+    headers: { ...privateHeaders, "Last-Event-ID": lastEventId },
+    signal: replayController.signal
+  });
+  const replayReader = replayResponse.body.getReader();
+  await replayReader.read(); // retry guidance
+  const replayChunk = await replayReader.read();
+  const replayText = new TextDecoder().decode(replayChunk.value);
+  assert.match(replayText, /id: [^\\n]+\\ndata: \\{/);
+  assert.match(replayText, /Bağlantı kesintisinde kaçırılan test repliği/, "events recorded while the browser was disconnected must replay");
+  replayController.abort();
+  await replayReader.cancel().catch(() => {});
 
   const status = await (await fetch(base + "/api/broadcast/status", { headers: privateHeaders })).json();
   assert.equal(status.running, false);
