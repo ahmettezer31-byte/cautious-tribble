@@ -172,6 +172,7 @@ async function startMediaPublisher(){
   }finally{$("mediaStart").disabled=false}
 }
 async function stopMediaPublisher(){
+  stopCurrentSpeech();
   if(drawFrame)cancelAnimationFrame(drawFrame);drawFrame=0;
   if(mediaResourceUrl){try{await fetch(mediaResourceUrl,{method:"DELETE"})}catch{}}
   mediaResourceUrl="";
