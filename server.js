@@ -179,6 +179,8 @@ app.post("/api/tiktok/disconnect", async (req, res) => {
   res.json({ ok:true });
 });
 app.post("/api/line", (req,res) => {
+  const ip = req.ip || req.socket.remoteAddress || "unknown";
+  if (!rateAllowed("line:" + ip, 30, 60_000)) return res.status(429).json({ error: "Konuşma kaydetme sınırına ulaşıldı. Bir dakika sonra yeniden dene." });
   const text = String(req.body.text || "").trim().slice(0,500);
   const host = req.body.host === "veli" ? "Küçük Veli" : "Goca Ali";
   if (!text) return res.status(400).json({error:"Konuşma boş olamaz."});
