@@ -353,11 +353,9 @@ let broadcastProcess = null;
 let broadcastState = { running: false, startedAt: null, error: "", destinationConfigured: false };
 function authorized(req) {
   const expected = process.env.OMEGA_ADMIN_TOKEN;
-  if (!expected) return false;
-  // Prefer the authenticated HttpOnly studio session. Keep the header path
-  // only for trusted server-side automation clients that explicitly need it.
-  return safeSecretEqual(sessionSecret(req), expected) ||
-    safeSecretEqual(String(req.get("x-omega-admin-token") || ""), expected);
+  // RTMP controls are browser-panel actions and must use the private,
+  // HttpOnly studio session. Never accept a reusable secret header here.
+  return !!expected && safeSecretEqual(sessionSecret(req), expected);
 }
 app.get("/api/broadcast/status", (_, res) => res.json({
   ...broadcastState,
