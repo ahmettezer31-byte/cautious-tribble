@@ -3,7 +3,7 @@
 Goca Ali ve Küçük Veli için TikTok LIVE olaylarını izleyen mobil uyumlu stüdyo paneli.
 
 ## Yerel çalıştırma
-- Node.js 20 veya üstü gerekir.
+- Node.js 22 veya üstü gerekir.
 - `npm install`
 - `npm start`
 - Tarayıcıdan `http://localhost:3000`
@@ -32,9 +32,13 @@ Tarayıcı TTS sesi yalnızca stüdyo cihazında duyulur. Yayın sahnesi WebRTC 
 
 ## Kontroller
 - `npm run check`: JavaScript sözdizimi kontrolü.
+- `npm test`: smoke testleri.
 - `/api/health`: servis sağlık kontrolü.
 
 Bu proje tek başına 7/24 yayın garantisi vermez. Sürekli çalışan VPS, MediaMTX/FFmpeg, geçerli TikTok RTMP erişimi, AI sağlayıcı ayarları ve telefonun tarayıcı oturumunun/medya kaynağının çalışır durumda olması gerekir.
 
 ## TikTok RTMP aktarım altyapısı
 Docker/MediaMTX/FFmpeg aktarım tasarımı ve sunucu kurulum şartları için [DEPLOY_STREAMING.md](DEPLOY_STREAMING.md) dosyasına bak. Bu yapı henüz bu depodan canlı bir sunucuya dağıtılmadı. RTMP aktarımı için Docker destekli harici sunucu, MediaMTX ses/görüntü kaynağı ve TikTok'un verdiği RTMP bilgileri gerekir.
+
+## Operatör kılavuzu
+Gerçek yayın başlatma sırası, sunucu ortam değişkenleri, güvenlik ve 7/24 çalışma sınırları için [OMEGA operatör kılavuzunu](docs/OMEGA_OPERATOR_RUNBOOK.md) oku.
