@@ -1,6 +1,7 @@
 import express from "express";
 import { TikTokLiveConnection, WebcastEvent } from "tiktok-live-connector";
 import fs from "node:fs";
+import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -23,6 +24,9 @@ let clients = new Set();
 let speaking = false;
 let queue = [];
 let dailyTop = {};
+const recentComments = new Map();
+const seenGiftIds = new Map();
+function pruneSeen(map, ttlMs) { const now=Date.now(); for (const [key,at] of map) if (now-at>ttlMs) map.delete(key); }
 
 app.use(express.json({ limit: "1mb" }));
 app.use(express.static(path.join(__dirname, "public")));
@@ -51,7 +55,7 @@ function recordEvent(type, data) {
   liveStatus.lastEventAt = item.at;
   emit("event", item);
 }
-function cryptoRandom() { return Math.random().toString(36).slice(2) + Date.now().toString(36); }
+function cryptoRandom() { return randomUUID(); }
 function topList() {
   return Object.entries(db.gifts).sort((a,b) => b[1].diamonds-a[1].diamonds).slice(0,5).map(([name,v])=>({name,...v}));
 }
@@ -69,6 +73,11 @@ function onChat(data) {
   const username = cleanName(user.uniqueId || "");
   const comment = String(data.comment || "").slice(0,500);
   if (!comment) return;
+  pruneSeen(recentComments, 60_000);
+  const commentKey = `${username.toLocaleLowerCase("tr")}|${normalize(comment).join(" ")}`;
+  const previousAt = recentComments.get(commentKey) || 0;
+  if (Date.now()-previousAt < 12_000) return;
+  recentComments.set(commentKey, Date.now());
   recordEvent("comment", { nickname, username, comment });
   queue.push({ nickname, username, comment });
   if (queue.length > 30) queue.shift();
@@ -78,6 +87,8 @@ function onGift(data) {
   const nickname = cleanName(user.nickname || user.uniqueId || "izleyici");
   const giftName = cleanName(data.giftName || data.giftDetails?.giftName || "hediye");
   const diamonds = giftDiamonds(data);
+  const giftEventId = String(data.msgId || data.msg_id || data.common?.msgId || "");
+  if (giftEventId) { pruneSeen(seenGiftIds, 10*60_000); if (seenGiftIds.has(giftEventId)) return; seenGiftIds.set(giftEventId, Date.now()); }
   const streakEnd = data.giftType !== 1 || data.repeatEnd === 1;
   if (!streakEnd) return;
   db.gifts[nickname] ||= { diamonds: 0, gifts: 0 };
@@ -126,7 +137,7 @@ app.post("/api/line", (req,res) => {
   const host = req.body.host === "veli" ? "Küçük Veli" : "Goca Ali";
   if (!text) return res.status(400).json({error:"Konuşma boş olamaz."});
   const normalized = normalize(text);
-  const duplicate = db.lines.slice(-250).some(x => similarity(normalized, normalize(x.text)) > 0.72);
+  const duplicate = db.lines.slice(-500).some(x => similarity(normalized, normalize(x.text)) > (normalized.length < 5 ? 0.66 : 0.58));
   if (duplicate) return res.status(409).json({error:"Bu cümle geçmiş konuşmalara çok benziyor. Yeni bir cümle üret."});
   db.lines.push({host,text,at:new Date().toISOString()});
   if (db.lines.length > 5000) db.lines = db.lines.slice(-5000);
@@ -136,7 +147,13 @@ function normalize(s) { return s.toLocaleLowerCase("tr").replace(/[^\p{L}\p{N} ]
 function similarity(a,b) {
   const A = new Set(a), B = new Set(b); if (!A.size || !B.size) return 0;
   let n=0; for (const w of A) if (B.has(w)) n++;
-  return n/(A.size+B.size-n);
+  const wordScore=n/(A.size+B.size-n);
+  const phraseA=a.join(" "), phraseB=b.join(" ");
+  const containment=phraseA.length>12 && phraseB.length>12 && (phraseA.includes(phraseB) || phraseB.includes(phraseA)) ? 1 : 0;
+  const bigrams = xs => new Set(xs.slice(0,-1).map((w,i)=>w+" "+xs[i+1]));
+  const BA=bigrams(a), BB=bigrams(b); let bn=0; for(const x of BA) if(BB.has(x)) bn++;
+  const bigramScore=BA.size+BB.size-bn ? bn/(BA.size+BB.size-bn) : 0;
+  return Math.max(containment, wordScore*0.55+bigramScore*0.45);
 }
 app.post("/api/ai/line", async (req,res) => {
   const host = req.body.host === "veli" ? "Küçük Veli" : "Goca Ali";
@@ -150,7 +167,7 @@ app.post("/api/ai/line", async (req,res) => {
     const j = await r.json(); const line = j.choices?.[0]?.message?.content?.trim();
     if (!line) throw new Error("AI yanıtı boş döndü.");
     const norm=normalize(line);
-    if (db.lines.slice(-250).some(x=>similarity(norm,normalize(x.text))>0.72)) return res.status(409).json({error:"Tekrar riski algılandı. Yeni cümle iste."});
+    if (db.lines.slice(-500).some(x=>similarity(norm,normalize(x.text))>(norm.length<5?0.66:0.58))) return res.status(409).json({error:"Tekrar riski algılandı. Yeni cümle iste."});
     res.json({host,text:line});
   } catch(e) { res.status(502).json({error:String(e.message||e)}); }
 });
