@@ -56,9 +56,9 @@ function safeSecretEqual(a, b) {
 }
 function sessionSecret(req) {
   const raw = String(req.headers.cookie || "");
-  const match = raw.match(/(?:^|;\\s*)omega_session=([^;]+)/);
-  if (!match) return "";
-  try { return decodeURIComponent(match[1]); } catch { return ""; }
+  const pair = raw.split(";").map(part => part.trim()).find(part => part.startsWith("omega_session="));
+  if (!pair) return "";
+  try { return decodeURIComponent(pair.slice("omega_session=".length)); } catch { return ""; }
 }
 app.post("/api/session", (req, res) => {
   const ip = req.ip || req.socket.remoteAddress || "unknown";
