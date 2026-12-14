@@ -14,7 +14,7 @@ MediaMTX tarayıcı yayın sayfası: `https://MEDIAMTX_HOST/omega/publish`. Üre
 1. Docker ve Docker Compose destekleyen, sürekli çalışan bir VPS/sunucu kullan. Sunucu `TIKTOK_USERNAME` hesabını otomatik olarak bağlamayı dener; LIVE kapalıysa artan aralıklarla tekrar dener. Elle bağlantıyı kes düğmesi otomatik denemeyi kapatır. `TIKTOK_AUTOCONNECT=false` ile sunucu açılışındaki otomatik bağlantıyı kapatabilirsin.
 2. `.env.production.example` dosyasını `.env` olarak kopyala.
 3. `OMEGA_ADMIN_TOKEN` için en az 32 karakterlik, tahmin edilemez bir gizli değer belirle. Örneğin VPS üzerinde `openssl rand -hex 32` komutunu çalıştır.
-4. `MEDIAMTX_PUBLIC_URL` değerine MediaMTX'in HTTPS adresini yaz.
+4. `MEDIAMTX_PUBLIC_URL` değerine MediaMTX'in HTTPS adresini yaz. Ayrıca `MEDIAMTX_PUBLISH_USER`, `MEDIAMTX_PUBLISH_PASSWORD` ve Caddy bcrypt biçimindeki `MEDIAMTX_PUBLISH_PASSWORD_HASH` değerlerini tanımla. Otomatik kurulum betiği bu üç değeri üretir.
 5. `docker compose config --quiet` ile ayarları doğrula; ardından `docker compose up -d --build` komutuyla servisleri başlat.
 6. OMEGA panelini HTTPS üzerinden aç. `Görüntü + Mikrofonu Bağla` düğmesine bas ve Android mikrofon iznini ver. Uygulama seçili Ali/Veli görsellerini 720p sahneye çizerek MediaMTX WHIP (`/omega/whip`) uç noktasına WebRTC ile gönderir.
 7. OMEGA panelindeki TikTok RTMP bölümüne TikTok'un verdiği sunucu adresini ve yayın anahtarını gir. Özel stüdyo oturumun açıkken TikTok RTMP bilgilerini girip aktarımı başlat. RTMP başlat/durdur istekleri HttpOnly oturum çereziyle korunur; anahtarı tekrar forma yazman gerekmez.
@@ -28,7 +28,7 @@ MediaMTX tarayıcı yayın sayfası: `https://MEDIAMTX_HOST/omega/publish`. Üre
 
 ## Güvenlik
 - `.env`, TikTok yayın anahtarı ve yönetici anahtarını GitHub'a yükleme.
-- RTMP anahtarı sadece yetkili API isteğinde sunucuya gönderilir, diske yazılmaz ve tarayıcıya geri gönderilmez.
+- RTMP anahtarı sadece yetkili API isteğinde sunucuya gönderilir, diske yazılmaz ve tarayıcıya geri gönderilmez.\n- MediaMTX WHIP yayın ve kaynak silme uçları Caddy Basic Auth arkasındadır. Yayıncı parolası yalnızca giriş yapmış sahibin özel API oturumuna verilir; tarayıcı belleğinde kullanılır ve kalıcı tarayıcı depolamasına yazılmaz.
 - Üretimde OMEGA ve MediaMTX için HTTPS kullan, yayın girişini güvenlik duvarıyla sınırla.
 - Anahtarın açığa çıktığından şüphelenirsen TikTok'tan yenile.
 
