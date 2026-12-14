@@ -351,6 +351,11 @@ async function connectTikTok(username) {
     });
     connection.on("error", error => {
       if (generation !== liveGeneration || live !== connection) return;
+      // Treat a transport/protocol error as a lost connection. Leaving
+      // connected=true here caused the reconnect timer to cancel itself.
+      liveStatus.connected = false;
+      liveStatus.connecting = false;
+      liveStatus.roomId = "";
       liveStatus.error = String(error?.message || error || "TikTok bağlantı hatası").slice(0,300);
       emit("status", liveStatus);
       scheduleServerReconnect();
