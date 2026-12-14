@@ -86,8 +86,8 @@ if(canvas&&status){
   disposeSlot(name);const url=URL.createObjectURL(file);status.textContent=(name==="ali"?"Goca Ali":"Küçük Veli")+" modeli yükleniyor...";
   try{
    const gltf=await loader.loadAsync(url);const root=gltf.scene;const group=new THREE.Group();group.add(root);fitModel(root,name==="ali"?-1.65:1.65);scene.add(group);
-   let mixer=null;if(gltf.animations?.length){mixer=new THREE.AnimationMixer(root);gltf.animations.forEach(clip=>mixer.clipAction(clip).play());mixers.push(mixer)}
-   slots[name]={group,mixer,url,clips:gltf.animations||[]};scanRig(name,root);
+   let mixer=null;if(gltf.animations?.length){mixer=new THREE.AnimationMixer(root);mixers.push(mixer)}
+   slots[name]={group,mixer,url,clips:gltf.animations||[],activeAction:null,activeClip:""};scanRig(name,root);chooseClip(slots[name],"ready");
    root.rotation.y=(name==="ali" ? .12 : -.12);
    const diag=document.getElementById("modelDiagnostics");if(diag){const lines=["Goca Ali","Küçük Veli"].map((label,i)=>{const key=i===0?"ali":"veli",v=slots[key];return label+": "+(v?(v.clips.length+" animasyon, "+morphs[key].filter(m=>m.kind==="mouth").length+" ağız, "+morphs[key].filter(m=>m.kind==="blink").length+" göz hedefi, "+heads[key].length+" baş kemiği"):"henüz yüklenmedi")});diag.textContent=lines.join(" · ")}
    const names=Object.entries(slots).filter(([,v])=>v).map(([k])=>k==="ali"?"Goca Ali":"Küçük Veli");
