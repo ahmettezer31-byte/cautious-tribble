@@ -56,6 +56,8 @@ test("private studio health, readiness, login, and logout", { timeout: 20000 }, 
   assert.ok(ready.checks.some(item => item.id === "storage" && item.state === "ready"));
   assert.ok(ready.checks.some(item => item.id === "security" && item.state === "ready"));
   assert.equal(ready.readyForLive, false, "LIVE is not ready without real platform/media connections");
+  assert.equal(ready.readyForUnattended, false, "unattended mode must remain unavailable until cloud rendering exists");
+  assert.equal(ready.checks.find(item => item.id === "cloud-render")?.state, "not-implemented");
 
   const locked = await fetch(base + "/api/status");
   assert.equal(locked.status, 401, "private APIs must reject anonymous requests");
