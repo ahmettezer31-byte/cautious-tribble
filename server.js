@@ -202,8 +202,8 @@ app.post("/api/ai/line", async (req,res) => {
 
 
 app.get("/api/tts/status", (_, res) => res.json({
-  ready: !!(process.env.TTS_API_KEY || process.env.OPENAI_API_KEY),
-  provider: process.env.TTS_API_URL ? "custom-openai-compatible" : "openai-compatible",
+  ready: true,
+  provider: (process.env.TTS_API_KEY || process.env.OPENAI_API_KEY) ? "cloud-tts" : "local-espeak-ng",
   model: process.env.TTS_MODEL || "gpt-4o-mini-tts"
 }));
 app.post("/api/tts", async (req, res) => {
@@ -211,7 +211,25 @@ app.post("/api/tts", async (req, res) => {
   const input = String(req.body.text || "").trim().slice(0, 900);
   if (!input) return res.status(400).json({ error: "Seslendirilecek metin boş." });
   const apiKey = process.env.TTS_API_KEY || process.env.OPENAI_API_KEY;
-  if (!apiKey) return res.status(503).json({ error: "Sunucu taraflı TTS yapılandırılmadı. TTS_API_KEY veya OPENAI_API_KEY sunucu gizlisi eklenmeli." });
+  if (!apiKey) {
+    const speed = host === "ali" ? "142" : "165";
+    const pitch = host === "ali" ? "34" : "58";
+    const child = spawn(process.env.ESPEAK_PATH || "espeak-ng", ["--stdout", "-v", "tr", "-s", speed, "-p", pitch, "-a", "160", input], { stdio: ["ignore", "pipe", "pipe"] });
+    const chunks = []; let stderr = ""; let size = 0;
+    child.stdout.on("data", chunk => { size += chunk.length; if (size <= 12 * 1024 * 1024) chunks.push(chunk); });
+    child.stderr.on("data", chunk => { stderr += String(chunk).slice(-300); });
+    child.on("error", error => { if (!res.headersSent) res.status(503).json({ error: "Yerel Türkçe ses motoru bulunamadı. Docker sürümünü yeniden oluştur veya TTS_API_KEY ekle. " + error.message }); });
+    child.on("close", code => {
+      if (res.headersSent) return;
+      if (code !== 0 || !size || size > 12 * 1024 * 1024) return res.status(502).json({ error: "Yerel TTS ses üretemedi. " + stderr.slice(-200) });
+      const audio = Buffer.concat(chunks);
+      res.setHeader("Content-Type", "audio/wav");
+      res.setHeader("Content-Length", String(audio.length));
+      res.setHeader("Cache-Control", "no-store");
+      res.send(audio);
+    });
+    return;
+  }
   const endpoint = process.env.TTS_API_URL || "https://api.openai.com/v1/audio/speech";
   const model = process.env.TTS_MODEL || "gpt-4o-mini-tts";
   const voice = host === "ali" ? (process.env.TTS_VOICE_ALI || "onyx") : (process.env.TTS_VOICE_VELI || "nova");
