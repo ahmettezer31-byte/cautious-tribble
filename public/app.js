@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id);
 const comments=$("comments"),gifts=$("gifts");
-let cameraMode="wide", studioLightsOn=true, gestureCycle=0, source=null, connected=false, hostTurn="ali", voiceList=[], mediaAudioContext=null, mediaMixDestination=null, mediaMicSource=null, activeMouthAnalyser=null, currentSpeakingHost="", currentSpeechAudio=null, currentSpeechUrl="", audioSpeaking=false, lastContext="Yayın yeni başladı. İzleyicilere hoş geldiniz deyin.", replyQueue=[], aiBusy=false, autoTimer=null, reconnectTimer=null, autoPaused=false, bargeTimer=null, currentSpeechStartedAt=0, interruptionAttempted=false;
+let cameraMode="wide", studioLightsOn=true, gestureCycle=0, source=null, connected=false, hostTurn="ali", voiceList=[], mediaAudioContext=null, mediaMixDestination=null, mediaMicSource=null, activeMouthAnalyser=null, currentSpeakingHost="", currentSpeechAudio=null, currentSpeechUrl="", audioSpeaking=false, lastContext="Yayın yeni başladı. İzleyicilere hoş geldiniz deyin.", replyQueue=[], aiBusy=false, autoTimer=null, reconnectTimer=null, autoPaused=false, bargeTimer=null, currentSpeechStartedAt=0, interruptionAttempted=false, lastAutoDialogueAt=0, nextAutoAttemptAt=0;
 const savedUsername=()=>{try{return localStorage.getItem("omega_tiktok_autoconnect_disabled")==="1"?"":(localStorage.getItem("omega_tiktok_username")||"2kafadaralsat")}catch{return "2kafadaralsat"}};
 const queuedReplyKeys=new Map();
 function enqueueReply(item,priority=false){
@@ -166,7 +166,7 @@ async function askAI(host,context,interrupt=false){
     const line=String(result.text||"").trim().replace(/^["“”'\s]+|["“”'\s]+$/g,"").slice(0,500);
     if(!line)throw new Error("AI boş bir konuşma satırı döndürdü.");
     const spoke=await say(host,line,interrupt);
-    if(spoke)hostTurn=host==="ali"?"veli":"ali";
+    if(spoke){hostTurn=host==="ali"?"veli":"ali";lastAutoDialogueAt=Date.now();nextAutoAttemptAt=0;}else{nextAutoAttemptAt=Date.now()+15000;}
     return spoke;
   }catch(e){
     $("connectionText").textContent="Otomatik AI sohbeti beklemede: "+e.message;
@@ -196,7 +196,7 @@ function renderEvent(e){
 function renderTop(items){const el=$("leaderboard");if(!items.length)return;el.innerHTML=items.map((x,i)=>'<div class="event">🏆 '+(i+1)+'. <b>'+esc(x.name)+'</b><small>'+x.diamonds+' elmas · '+x.gifts+' hediye</small></div>').join("")}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 async function autopilotTick(){
- if(!connected||autoPaused||aiBusy||isSpeaking())return;
+ if(!connected||autoPaused||aiBusy||isSpeaking()||Date.now()<nextAutoAttemptAt)return;
  if(replyQueue.length){
   const item=takeNextReply();if(!item)return;
   const m=item.viewerMemory||{};
@@ -207,6 +207,7 @@ async function autopilotTick(){
   const context="Şu anda konuşan sunucu "+host+". Olay türü: "+item.eventType+". İzleyici adı: "+item.nickname+". Gerçek yorum/olay: "+item.comment+". İsmiyle hitap et. Olayın içeriğine doğrudan cevap ver; teşekkür gerekiyorsa kısa ve samimi teşekkür et. Tekrarlanan selamlama ve kalıp cümlelerden kaçın."+returning+last+gift+" Önceki konuşma: "+lastContext;
   await askAI(hostTurn,context);return;
  }
+ if(Date.now()-lastAutoDialogueAt<22000)return;
  await askAI(hostTurn,"Canlı yayında diğer sunucuyla doğal sohbeti sürdür. Önceki konuşma: "+lastContext+" Yeni bir konu veya espri aç; son konuşmadaki fikri, açılışı veya şakayı tekrarlama.");
 }
 function monitorBargeIn(){
@@ -225,7 +226,7 @@ function monitorBargeIn(){
   const context="Seyircinin konuşma sırasında araya giren gerçek yorumu. Kullanıcı adı: "+queued.nickname+". Yorum/olay: "+queued.comment+". Önceki konuşma: "+lastContext+". Konuşmayı nazikçe böl, önce izleyiciye cevap ver ve sonra sohbete dön.";
   askAI(nextHost,context,true);
 }
-function startAutopilot(){if(autoTimer||autoPaused)return;autoTimer=setInterval(autopilotTick,5000);if(!bargeTimer)bargeTimer=setInterval(monitorBargeIn,2500)}
+function startAutopilot(){if(autoTimer||autoPaused)return;autoTimer=setInterval(autopilotTick,2000);if(!bargeTimer)bargeTimer=setInterval(monitorBargeIn,2500)}
 let viewerRefreshTimer=null;
 async function refreshViewerMemory(){
   const target=$("viewerMemory");if(!target)return;
