@@ -1,12 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-import { access } from "node:fs/promises";
+import { readFile, access } from "node:fs/promises";
 
 const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
 
 test("studio page has clean section boundaries", () => {
-  assert.doesNotMatch(html, /\\\\n<section/, "literal \\n text must not leak into the page");
+  assert.equal(html.includes("\\n<section"), false, "literal backslash-n text must not leak into the page");
   assert.match(html, /<section class="panel"><h3>3\. Görüntü ve ses kaynağı<\/h3>/);
 });
 
