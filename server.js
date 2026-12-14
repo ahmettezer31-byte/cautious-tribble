@@ -22,9 +22,6 @@ const save = () => fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2));
 let live = null;
 let liveStatus = { connected: false, connecting: false, username: "", roomId: "", error: "", lastEventAt: null, likesReceived: 0, viewers: null, followsReceived: 0, sharesReceived: 0 };
 let clients = new Set();
-let speaking = false;
-let queue = [];
-let dailyTop = {};
 const recentComments = new Map();
 const seenGiftIds = new Map();
 function pruneSeen(map, ttlMs) { const now=Date.now(); for (const [key,at] of map) if (now-at>ttlMs) map.delete(key); }
@@ -65,11 +62,6 @@ function topList() {
 function cleanName(value) {
   return String(value || "izleyici").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0,40) || "izleyici";
 }
-function giftDiamonds(gift) {
-  const count = Number(gift.repeatCount || 1);
-  const diamond = Number(gift.diamondCount || gift.diamond_count || 0);
-  return Math.max(0, diamond * count);
-}
 function onChat(data) {
   const user = data.user || {};
   const nickname = cleanName(user.nickname || user.displayId || user.uniqueId || data.nickname);
@@ -106,7 +98,7 @@ function onShare(data) {
 }
 function onGift(data) {
   const user = data.user || {};
-  const nickname = cleanName(user.nickname || user.uniqueId || "izleyici");
+  const nickname = cleanName(user.nickname || user.displayId || user.uniqueId || "izleyici");
   const giftName = cleanName(data.gift?.name || data.extendedGiftInfo?.name || data.giftName || data.giftDetails?.giftName || "hediye");
   const count = Math.max(1, Number(data.repeatCount || data.comboCount || 1));
   const unitDiamonds = Number(data.gift?.diamondCount || data.extendedGiftInfo?.diamond_count || data.diamondCount || data.diamond_count || 0);
@@ -138,7 +130,6 @@ app.post("/api/tiktok/connect", async (req, res) => {
     live.on(WebcastEvent.GIFT, onGift);
     live.on(WebcastEvent.LIKE, onLike);
     live.on(WebcastEvent.ROOM_USER, onAudience);
-    live.on(WebcastEvent.MEMBER, onAudience);
     live.on(WebcastEvent.FOLLOW, onFollow);
     live.on(WebcastEvent.SHARE, onShare);
     live.on("disconnected", () => {
@@ -163,7 +154,7 @@ app.post("/api/tiktok/connect", async (req, res) => {
 app.post("/api/tiktok/disconnect", async (_, res) => {
   try { if (live) await live.disconnect(); } catch {}
   live = null;
-  liveStatus = { connected:false, connecting:false, username:"", roomId:"", error:"", lastEventAt:null, likesReceived:0 };
+  liveStatus = { connected:false, connecting:false, username:"", roomId:"", error:"", lastEventAt:null, likesReceived:0, viewers:null, followsReceived:0, sharesReceived:0 };
   emit("status", liveStatus);
   res.json({ ok:true });
 });
