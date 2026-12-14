@@ -87,7 +87,7 @@ test("server health and protected RTMP controls", async t => {
   await replayReader.read(); // retry guidance
   const replayChunk = await replayReader.read();
   const replayText = new TextDecoder().decode(replayChunk.value);
-  assert.match(replayText, /id: [^\\n]+\\ndata: \\{/);
+  assert.match(replayText, /id: [^\n]+\ndata: \{/);
   assert.match(replayText, /Bağlantı kesintisinde kaçırılan test repliği/, "events recorded while the browser was disconnected must replay");
   replayController.abort();
   await replayReader.cancel().catch(() => {});
