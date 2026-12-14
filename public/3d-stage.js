@@ -25,7 +25,7 @@ if(canvas&&status){
  const grid=new THREE.GridHelper(10,20,0x8b774d,0x53664a);grid.position.y=-1.63;scene.add(grid);
  const loader=new GLTFLoader(),slots={ali:null,veli:null},mixers=[];
  const poseState={ali:"ready",veli:"ready"},blinkState={ali:{next:2.4,phase:0},veli:{next:3.1,phase:0}};
- const morphs={ali:[],veli:[]},heads={ali:[],veli:[]},arms={ali:[],veli:[]};
+ const morphs={ali:[],veli:[]},heads={ali:[],veli:[]},arms={ali:[],veli:[]},eyes={ali:[],veli:[]},emotionState={ali:'neutral',veli:'neutral'};
  const clipPatterns={ready:/idle|stand|breath|wait|rest|neutral|bekle|dur/i,talking:/talk|speak|conversation|chat|talking|konus/i,listening:/listen|hear|attention|dinle/i,laughing:/laugh|smile|joy|happy|kahkaha|gül/i,explaining:/explain|gesture|point|present|wave|anlat|el/i};
  function chooseClip(slot,pose){
   if(!slot?.mixer||!slot.clips?.length)return;
@@ -40,9 +40,10 @@ if(canvas&&status){
   slot.activeAction=next;slot.activeClip=clip.name;
  }
  function scanRig(name,root){
-  morphs[name]=[];heads[name]=[];arms[name]=[];
+  morphs[name]=[];heads[name]=[];arms[name]=[];eyes[name]=[];
   root.traverse(o=>{
    if(o.isBone&&/(head|neck|kafa|boyun)/i.test(o.name))heads[name].push({bone:o,baseY:o.rotation.y,baseX:o.rotation.x,lastY:0,lastX:0});
+   if(o.isBone&&/(eye|eyeball|goz)/i.test(o.name))eyes[name].push({bone:o,lastY:0,lastX:0,side:/(left|\.l|_l|sol)/i.test(o.name)?-1:1});
    if(o.isBone&&/(shoulder|upperarm|lowerarm|forearm|elbow|hand|kol|dirsek|bilek)/i.test(o.name)&&!/(thumb|finger|index|middle|ring|pinky)/i.test(o.name))arms[name].push({bone:o,side:/(left|\.l|_l|\.L|_L|sol)/i.test(o.name)?-1:1,last:0});
    if(o.isMesh&&o.morphTargetDictionary&&o.morphTargetInfluences){
     for(const [key,index] of Object.entries(o.morphTargetDictionary)){
@@ -55,7 +56,9 @@ if(canvas&&status){
      else if(/viseme.*(pp|mb|bmp)|mouthclose|lipclose/.test(k))kind="visemeM";
      else if(/jawopen|mouthopen|mouth/.test(k))kind="mouth";
      else if(/smile|happy|mouthsmile/.test(k))kind="smile";
-     else if(/frown|sad/.test(k))kind="sad";
+     else if(/frown|sad|browdown/.test(k))kind="sad";
+     else if(/angry|anger|browlower/.test(k))kind="angry";
+     else if(/surprise|mouthopenwide|browraise/.test(k))kind="surprised";
      if(kind)morphs[name].push({mesh:o,index,kind});
     }
    }
@@ -79,14 +82,18 @@ if(canvas&&status){
   else if("fv".includes(ch))shape="visemeF";
   else if("pbm".includes(ch))shape="visemeM";
   window.__omegaViseme={name,shape,until:performance.now()+115};
+  const t=(text||"").toLocaleLowerCase("tr-TR");
+  emotionState[name]=/harika|müthiş|sevindim|teşekkür|maşallah|güzel haber|başardık|yaşasın/.test(t)?"happy":/kızdım|sinir|olmaz böyle|ayıp|haksız|kandır|yalan/.test(t)?"angry":/şaşır|vay canına|inanamıyorum|gerçekten mi|yok artık/.test(t)?"surprised":/üzgün|maalesef|kötü haber|geçmiş olsun|üzüldüm/.test(t)?"sad":"neutral";
  }
  function animateFace(name,t,dt){
   const pose=poseState[name],talking=["talking","explaining","laughing"].includes(pose),vis=window.__omegaViseme?.name===name&&window.__omegaViseme.until>performance.now()?window.__omegaViseme.shape:null;
   for(const m of morphs[name]){
    const current=m.mesh.morphTargetInfluences[m.index]||0;let target=0;
    if(m.kind==="mouth"&&talking)target=vis?0:(pose==="laughing"?.22:.12+Math.max(0,Math.sin(t*13+(name==="ali"?0:1.4)))*.58);\n   if(m.kind===vis)target=vis==="visemeM"?.08:vis==="visemeF"?.16:vis==="visemeI"?.24:vis==="visemeO"?.38:.72;
-   if(m.kind==="smile"&&(pose==="laughing"||pose==="explaining"))target=pose==="laughing"?.8:.22;
-   if(m.kind==="sad"&&pose==="listening")target=.12;
+   if(m.kind==="smile")target=emotionState[name]==="happy"?.68:(pose==="laughing"?.8:pose==="explaining"?.22:0);
+   if(m.kind==="sad")target=emotionState[name]==="sad"?.55:0;
+   if(m.kind==="angry")target=emotionState[name]==="angry"?.7:0;
+   if(m.kind==="surprised")target=emotionState[name]==="surprised"?.75:0;
    if(m.kind==="blink"){const b=blinkState[name];target=b.phase>0?Math.min(1,b.phase/.075,1):0}
    m.mesh.morphTargetInfluences[m.index]=THREE.MathUtils.damp(current,target,18,dt);
   }
@@ -99,6 +106,14 @@ if(canvas&&status){
    h.lastY=THREE.MathUtils.damp(h.lastY,yaw,5,dt);h.lastX=THREE.MathUtils.damp(h.lastX,pitch,5,dt);
    h.bone.rotation.y+=h.lastY;h.bone.rotation.x+=h.lastX;
   }
+  for(const e of eyes[name]){
+   e.bone.rotation.y-=e.lastY;e.bone.rotation.x-=e.lastX;
+   const partner=name==="ali"?0.16:-0.16;
+   const glance=pose==="listening"?partner:pose==="talking"||pose==="explaining"?partner*0.55:partner*0.25;
+   e.lastY=THREE.MathUtils.damp(e.lastY,glance*e.side,8,dt);
+   e.lastX=THREE.MathUtils.damp(e.lastX,emotionState[name]==="surprised"?-0.08:0,8,dt);
+   e.bone.rotation.y+=e.lastY;e.bone.rotation.x+=e.lastX;
+  }
   for(const a of arms[name]){
    a.bone.rotation.z-=a.last;
    const active=pose==="explaining"?.24:pose==="laughing"?.12:pose==="talking"?.075:pose==="listening"?.025:0;
@@ -108,7 +123,7 @@ if(canvas&&status){
   }
  }
 
- function disposeSlot(name){const old=slots[name];if(!old)return;scene.remove(old.group);old.mixer?.stopAllAction();const mi=mixers.indexOf(old.mixer);if(mi>=0)mixers.splice(mi,1);old.group.traverse(o=>{if(o.isMesh){o.geometry?.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose()}});if(old.url)URL.revokeObjectURL(old.url);slots[name]=null;morphs[name]=[];heads[name]=[];arms[name]=[]}
+ function disposeSlot(name){const old=slots[name];if(!old)return;scene.remove(old.group);old.mixer?.stopAllAction();const mi=mixers.indexOf(old.mixer);if(mi>=0)mixers.splice(mi,1);old.group.traverse(o=>{if(o.isMesh){o.geometry?.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose()}});if(old.url)URL.revokeObjectURL(old.url);slots[name]=null;morphs[name]=[];heads[name]=[];arms[name]=[];eyes[name]=[];emotionState[name]='neutral'}
  function fitModel(root,x){const box=new THREE.Box3().setFromObject(root);const size=box.getSize(new THREE.Vector3());const center=box.getCenter(new THREE.Vector3());const max=Math.max(size.x,size.y,size.z)||1;root.scale.setScalar(2.65/max);root.position.set(x-center.x*root.scale.x,-1.62-box.min.y*root.scale.y,0);root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.FrontSide}}})}
  async function loadModel(name,file){
   if(!file)return;
@@ -119,7 +134,7 @@ if(canvas&&status){
    let mixer=null;if(gltf.animations?.length){mixer=new THREE.AnimationMixer(root);mixers.push(mixer)}
    slots[name]={group,mixer,url,clips:gltf.animations||[],activeAction:null,activeClip:""};scanRig(name,root);chooseClip(slots[name],"ready");
    root.rotation.y=(name==="ali" ? .12 : -.12);
-   const diag=document.getElementById("modelDiagnostics");if(diag){const lines=["Goca Ali","Küçük Veli"].map((label,i)=>{const key=i===0?"ali":"veli",v=slots[key];return label+": "+(v?(v.clips.length+" animasyon, "+morphs[key].filter(m=>m.kind==="mouth").length+" ağız, "+morphs[key].filter(m=>m.kind==="blink").length+" göz hedefi, "+heads[key].length+" baş kemiği, "+arms[key].length+" kol kemiği"):"henüz yüklenmedi")});diag.textContent=lines.join(" · ")}
+   const diag=document.getElementById("modelDiagnostics");if(diag){const lines=["Goca Ali","Küçük Veli"].map((label,i)=>{const key=i===0?"ali":"veli",v=slots[key];return label+": "+(v?(v.clips.length+" animasyon, "+morphs[key].filter(m=>m.kind==="mouth").length+" ağız, "+morphs[key].filter(m=>m.kind==="blink").length+" göz hedefi, "+heads[key].length+" baş kemiği, "+arms[key].length+" kol kemiği, "+eyes[key].length+" göz kemiği"):"henüz yüklenmedi")});diag.textContent=lines.join(" · ")}
    const names=Object.entries(slots).filter(([,v])=>v).map(([k])=>k==="ali"?"Goca Ali":"Küçük Veli");
    const diag2=document.getElementById("modelDiagnostics");if(diag2){const lines=["ali","veli"].map(key=>{const v=slots[key];return (key==="ali"?"Goca Ali":"Küçük Veli")+": "+(v?(v.clips.length+" animasyon, "+(v.activeClip||"klip yok")+" aktif, "+morphs[key].filter(m=>m.kind==="mouth").length+" ağız, "+morphs[key].filter(m=>m.kind==="blink").length+" göz, "+heads[key].length+" baş kemiği, "+arms[key].length+" kol kemiği"):"henüz yüklenmedi")});diag2.textContent=lines.join(" · ")}
    status.textContent=names.join(" ve ")+" 3D modeli yüklendi. "+(gltf.animations?.length?gltf.animations.length+" animasyon klibi bulundu.":"Animasyon klibi bulunamadı; model sabit durabilir.");
