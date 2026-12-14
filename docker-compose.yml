@@ -29,6 +29,7 @@ services:
       MTX_WEBRTCALLOWORIGINS: "https://${OMEGA_HOST},https://${MEDIAMTX_HOST}"
     ports:
       - "8189:8189/udp"
+      - "8189:8189/tcp"
     expose:
       - "8554"
       - "8889"
