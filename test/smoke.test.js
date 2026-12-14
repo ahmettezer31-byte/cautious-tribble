@@ -90,9 +90,13 @@ test("server health and protected RTMP controls", async t => {
     signal: replayController.signal
   });
   const replayReader = replayResponse.body.getReader();
-  await replayReader.read(); // retry guidance
-  const replayChunk = await replayReader.read();
-  const replayText = new TextDecoder().decode(replayChunk.value);
+  const decoder = new TextDecoder();
+  let replayText = "";
+  for (let i = 0; i < 3 && !replayText.includes("missed-event"); i++) {
+    const chunk = await replayReader.read();
+    if (chunk.done) break;
+    replayText += decoder.decode(chunk.value);
+  }
   assert.ok(replayText.includes("id: missed-event\ndata: {"), "replayed event must include its ID and SSE data frame");
   assert.match(replayText, /test hediyesi/, "persisted live events after the last seen ID must replay");
   replayController.abort();
