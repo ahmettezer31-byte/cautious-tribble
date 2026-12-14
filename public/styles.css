@@ -20,3 +20,5 @@
 .host3d.talking .avatar-frame{animation:hostFloat .38s ease-in-out infinite alternate}
 @keyframes hostFloat{to{transform:translateY(-5px) rotate(-1deg)}}
 @media(max-width:520px){.scene3d{min-height:430px}.hosts3d{gap:5px;padding-left:4px;padding-right:4px}.host3d{padding:7px 4px}.host3d .avatar{height:112px}.guest-seat{min-width:76px;padding:8px 3px}.guest-seat b{font-size:9px}.guest-seat small{font-size:8px}.stage-note{font-size:9px}}
+
+.stage-controls{padding:12px 14px;margin-top:-5px}.stage-controls>b{display:block;color:var(--gold);font-size:12px;letter-spacing:1px;margin-bottom:9px}.camera-choice.active{background:var(--gold);color:#241d10;outline:2px solid #ffe4a5}.stage-controls .hint{margin:9px 0 0;font-size:11px}
