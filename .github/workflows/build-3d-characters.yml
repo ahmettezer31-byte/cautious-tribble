@@ -1,0 +1,63 @@
+name: Ücretsiz 3D Karakterleri Oluştur
+
+on:
+  workflow_dispatch:
+    inputs:
+      detail:
+        description: "Model ayrıntı seviyesi"
+        required: true
+        type: choice
+        options:
+          - high
+          - medium
+          - low
+        default: high
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: Node.js kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Karakter verilerini önbellekten yükle
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ara3d
+          key: ara3d-data-0.9.0
+
+      - name: Goca Ali ve Küçük Veli GLB modellerini üret
+        run: |
+          npx -y ara3d@0.9.0 export --params characters/goca-ali.json --formats glb --detail "${{ inputs.detail }}" --animations idle,walk,run --out build/3d
+          npx -y ara3d@0.9.0 export --params characters/kucuk-veli.json --formats glb --detail "${{ inputs.detail }}" --animations idle,walk,run --out build/3d
+
+      - name: GLB modellerini indirilebilir paket olarak hazırla
+        run: |
+          mkdir -p build/package
+          cp build/3d/*.glb build/package/
+          cp characters/*.json build/package/
+          cat > build/package/README.txt <<'EOF'
+          AL-SAT PEŞİNDE AI TV - 3D karakter paketi
+          Goca Ali ve Küçük Veli modelleri rigli GLB formatındadır.
+          İçerik: karakter GLB dosyaları, kaynak parametre JSON dosyaları.
+          Lisans ve üretici bilgileri: https://ara3dgen.com/docs/cli/
+          EOF
+          cd build/package && zip -r ../../goca-ali-kucuk-veli-glb.zip .
+
+      - name: GLB dosyalarını ve paketi çıktı olarak sun
+        uses: actions/upload-artifact@v4
+        with:
+          name: goca-ali-kucuk-veli-rigli-glb
+          path: |
+            build/3d/*.glb
+            goca-ali-kucuk-veli-glb.zip
+          if-no-files-found: error
+          retention-days: 30
