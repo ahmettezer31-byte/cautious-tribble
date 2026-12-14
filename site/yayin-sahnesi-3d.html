@@ -4,20 +4,28 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>İki Kafadar AI TV | 3D Stüdyo</title>
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#101712;color:#f5f1e8;font:15px system-ui,Arial;overflow:hidden}
-#stage{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
-.panel{position:fixed;z-index:2;left:12px;right:12px;top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;pointer-events:none}
-.panel>*{pointer-events:auto}.brand{font-weight:800;letter-spacing:.4px;background:#17251cdd;border:1px solid #49614d;padding:10px 13px;border-radius:12px}
-button{border:1px solid #607a62;background:#263d2b;color:#fff;padding:10px 12px;border-radius:10px;font-weight:650}
-button:active{transform:scale(.98)}button.primary{background:#b7833e;border-color:#d8a55d;color:#17120b}
-.note{position:fixed;bottom:12px;left:12px;right:12px;background:#101712d9;border:1px solid #405345;border-radius:12px;padding:10px 12px;font-size:12px;color:#d5dfd3;max-width:780px}
-#status{color:#f0c77c;margin-left:auto;font-size:12px}
-@media(max-width:600px){.panel{gap:6px}.brand{width:100%}button{font-size:12px;padding:9px}.note{font-size:11px}}
+:root{color-scheme:dark;--gold:#d8ad70;--line:rgba(226,196,145,.24)}
+*{box-sizing:border-box}
+body{margin:0;background:#0a100d;color:#f7f1e6;font:14px/1.45 Inter,system-ui,Arial,sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 12%,#536c55 0%,#1d3025 45%,#080d0a 100%)}
+canvas{display:block;width:100%;height:100%}
+.panel{position:fixed;z-index:2;left:clamp(12px,2vw,28px);right:clamp(12px,2vw,28px);top:clamp(12px,2vw,26px);display:flex;gap:9px;align-items:center;flex-wrap:wrap;padding:11px 13px;border:1px solid var(--line);border-radius:19px;background:linear-gradient(135deg,rgba(10,18,14,.88),rgba(24,35,27,.72));backdrop-filter:blur(18px);box-shadow:0 16px 48px #0007;pointer-events:none}
+.panel>*{pointer-events:auto}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto;font-size:12px;font-weight:850;letter-spacing:1.5px;color:#f5e5c9;padding:7px 12px 7px 8px}
+.brand:before{content:"";width:9px;height:9px;border-radius:50%;background:#d5a45f;box-shadow:0 0 14px #d5a45f}
+button{border:1px solid rgba(223,195,151,.28);background:rgba(255,255,255,.055);color:#f5f0e7;padding:10px 13px;border-radius:11px;font-weight:650;font-size:12px;letter-spacing:.15px;transition:background .2s,border-color .2s,transform .2s;cursor:pointer}
+button:hover{background:rgba(213,164,95,.16);border-color:var(--gold);transform:translateY(-1px)}
+button:active{transform:scale(.98)}
+button.primary{background:linear-gradient(135deg,#d9b477,#a8793f);border-color:#e8c991;color:#1b160e;box-shadow:0 5px 18px #b7864538}
+#status{color:#e5c38d;margin-left:4px;font-size:11px;font-weight:700;letter-spacing:.3px;padding:8px 10px;border-left:1px solid var(--line)}
+.note{position:fixed;bottom:clamp(12px,2vw,26px);left:clamp(12px,2vw,28px);right:clamp(12px,2vw,28px);max-width:760px;padding:12px 15px;border:1px solid var(--line);border-radius:14px;background:rgba(8,14,10,.72);backdrop-filter:blur(14px);color:#d9dfd5;font-size:11px;box-shadow:0 10px 35px #0005}
+@media(max-width:760px){.panel{gap:6px;padding:10px;border-radius:15px}.brand{width:100%;font-size:11px;padding:3px 4px 7px}button{font-size:11px;padding:9px 10px}#status{width:100%;margin:0;padding:5px 2px;border-left:0}.note{font-size:10px;line-height:1.5}}
+@media(max-width:390px){button{flex:1 1 calc(50% - 6px)}button.primary{flex:1 1 calc(50% - 6px)}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body><div id="stage"></div>
-<div class="panel"><div class="brand">🌾 İKİ KAFADAR AI TV · 3D ÇİFTLİK STÜDYOSU</div>
+<div class="panel"><div class="brand">İKİ KAFADAR  /  AI BROADCAST STUDIO</div>
 <button id="aliTalk">Goca Ali konuşsun</button><button id="veliTalk">Küçük Veli konuşsun</button><button id="both">İkisi konuşsun</button><button id="stop">Durdur</button>
 <button class="primary" id="exportAli">Goca Ali GLB</button><button class="primary" id="exportVeli">Küçük Veli GLB</button><span id="status">3D sahne hazırlanıyor…</span></div>
 <div class="note">Bu ücretsiz prototipte karakterler 3D geometriler ve eklemli hiyerarşik rig ile oluşturulur. GLB düğmeleri karakter modellerini dışa aktarır. Bu henüz fotogerçekçi insan taraması veya profesyonel yüz rig'i değildir.</div>
@@ -26,10 +34,12 @@ import * as THREE from 'three';
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
 const host=document.getElementById('stage');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9db5a0);scene.fog=new THREE.Fog(0x9db5a0,18,42);
-const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.1,100);camera.position.set(0,4.1,12.8);camera.lookAt(0,2.1,0);
+const camera=new THREE.PerspectiveCamera(36,innerWidth/innerHeight,.1,100);camera.position.set(0,4.0,13.6);camera.lookAt(0,2.05,-.15);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xe8f3e8,0x554332,2));
-const sun=new THREE.DirectionalLight(0xffe2b5,3.1);sun.position.set(-5,9,7);sun.castShadow=true;scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xe8f3e8,0x554332,1.65));
+const warmFill=new THREE.PointLight(0xffd5a0,1.15,18);warmFill.position.set(-4,5,4);scene.add(warmFill);
+const coolRim=new THREE.PointLight(0x9bb8a5,1.35,20);coolRim.position.set(5,5,-2);scene.add(coolRim);
+const sun=new THREE.DirectionalLight(0xffe2b5,2.45);sun.position.set(-5,9,7);sun.castShadow=true;scene.add(sun);
 const mat=(c,rough=.78)=>new THREE.MeshStandardMaterial({color:c,roughness:rough});
 const wood=mat(0x765032),darkWood=mat(0x3d2a1c),cream=mat(0xe8d8b6),green=mat(0x526d45),red=mat(0x9d4938),skin=mat(0xc98c68),skin2=mat(0xd8a27c),black=mat(0x211b18),white=mat(0xf3eee4),blue=mat(0x354f69),metal=mat(0x282c2b,.35);
 function box(parent,name,x,y,z,sx,sy,sz,m){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.name=name;o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
