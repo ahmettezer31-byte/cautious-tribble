@@ -1,164 +1,71 @@
 <!doctype html>
 <html lang="tr">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101712">
-<title>İki Kafadar AI TV | Sinematik 3D Stüdyo</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080d0b">
+<title>AL-SAT PEŞİNDE AI TV | Gerçek Görüntü Stüdyosu</title>
 <style>
-:root{color-scheme:dark;font-family:system-ui,Arial,sans-serif}*{box-sizing:border-box}
-body{margin:0;background:#101712;color:#f5f1e8;overflow:hidden}
-#stage{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
-.top{position:fixed;z-index:3;left:12px;right:12px;top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;pointer-events:none}
-.top>*{pointer-events:auto}.brand,.status,.controls,.upload{background:#142019eF;border:1px solid #52664f;border-radius:12px;padding:9px 12px}
-.brand{font-weight:800;letter-spacing:.3px}.status{margin-left:auto;color:#f0c77c;font-size:12px}
-.controls{display:flex;gap:6px;flex-wrap:wrap}
-button,.filebtn{border:1px solid #657b61;background:#293e2c;color:#fff;padding:9px 11px;border-radius:9px;font-weight:650;font-size:13px;cursor:pointer}
-button.primary{background:#b7833e;border-color:#d8a55d;color:#17120b}
-.upload{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px}
-input[type=file]{display:none}.filebtn{display:inline-block}
-.help{position:fixed;z-index:2;bottom:12px;left:12px;right:12px;max-width:850px;background:#101712eF;border:1px solid #52664f;border-radius:12px;padding:10px 12px;color:#d9e1d4;font-size:12px;line-height:1.5}
-#hint{color:#f0c77c}
-@media(max-width:720px){.top{gap:6px}.brand{width:100%}.status{margin-left:0}.upload{width:100%}.controls{width:100%}button,.filebtn{font-size:12px;padding:8px}.help{font-size:11px}}
+:root{color-scheme:dark;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:#080d0b;color:#f6f2e9;min-height:100vh}
+#stage{position:fixed;inset:0;background:#101815;overflow:hidden}
+#liveVideo{width:100%;height:100%;object-fit:cover;background:#101815;display:block}
+#stage:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.58),transparent 23%,transparent 66%,rgba(0,0,0,.68))}
+.empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:28px;background:radial-gradient(ellipse at center,#29362d,#0a100d 70%)}
+.empty strong{font-size:clamp(24px,5vw,48px);letter-spacing:.04em}
+.empty span{max-width:540px;margin:12px auto 0;color:#c6c9c0;line-height:1.6}
+.top{position:fixed;z-index:3;top:env(safe-area-inset-top,12px);left:12px;right:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;pointer-events:none}
+.top>*{pointer-events:auto}
+.brand,.status,.toolbar,.lower{border:1px solid #ffffff25;background:#0b120edb;backdrop-filter:blur(16px);box-shadow:0 12px 38px #0006}
+.brand{padding:12px 15px;border-radius:13px;font-weight:850;letter-spacing:.08em;font-size:12px}
+.status{margin-left:auto;padding:11px 13px;border-radius:12px;color:#e8c98f;font-size:12px}
+.toolbar{display:flex;gap:7px;align-items:center;flex-wrap:wrap;padding:9px;border-radius:14px}
+button,.filebtn{border:1px solid #ffffff2d;background:#1a2820;color:#f7f3e9;border-radius:10px;padding:10px 13px;font-size:12px;font-weight:700;cursor:pointer}
+button.primary{background:#bd8c4c;border-color:#e3bd82;color:#16110a}
+button:disabled{opacity:.4;cursor:not-allowed}
+.lower{position:fixed;z-index:3;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:12px;right:12px;padding:12px 14px;border-radius:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.lower p{margin:0;max-width:780px;color:#d2d6ce;font-size:12px;line-height:1.55}
+.lower b{color:#f1d29d}
+input[type=file],select{display:none}
+#fileName{color:#e9c98e;font-size:11px}
+#liveBadge{position:fixed;z-index:2;left:20px;bottom:112px;border-radius:7px;background:#a92323;padding:7px 10px;font-size:11px;font-weight:900;letter-spacing:.12em;display:none}
+#liveBadge.on{display:block}
+@media(max-width:760px){.top{top:calc(env(safe-area-inset-top,0px) + 8px);left:8px;right:8px;gap:6px}.brand{width:100%;font-size:11px}.status{margin-left:0}.toolbar{width:100%;gap:6px}.toolbar button,.filebtn{flex:1;padding:10px 8px;font-size:11px}.lower{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));padding:10px}.lower p{font-size:11px}#liveBadge{bottom:145px}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
-<div id="stage"></div>
+<div id="stage">
+ <div class="empty" id="empty"><strong>GERÇEK GÖRÜNTÜ STÜDYOSU</strong><span>3D karakter yok. Kamera görüntüsü veya gerçek çekilmiş sunucu videoları kullanılır. Başlamak için kamerayı aç.</span></div>
+ <video id="liveVideo" autoplay playsinline muted></video>
+</div>
 <div class="top">
- <div class="brand">🌾 İKİ KAFADAR AI TV · SİNEMATİK STÜDYO</div>
- <div class="controls">
-  <button id="aliTalk">Goca Ali</button><button id="veliTalk">Küçük Veli</button><button id="both" class="primary">İkisi konuşsun</button><button id="stop">Durdur</button>
+ <div class="brand">AL-SAT PEŞİNDE · GERÇEK YAYIN SAHNESİ</div>
+ <div class="toolbar">
+  <button class="primary" id="cameraBtn">Kamerayı aç</button>
+  <button id="flipBtn" disabled>Ön / arka</button>
+  <label class="filebtn" for="videoFile">Gerçek video seç</label>
+  <input id="videoFile" type="file" accept="video/*">
+  <button id="stopBtn" disabled>Durdur</button>
+  <button id="fullBtn">Tam ekran</button>
  </div>
- <div class="upload">
-  <label class="filebtn" for="aliFile">Goca Ali GLB yükle</label><input id="aliFile" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json">
-  <label class="filebtn" for="veliFile">Küçük Veli GLB yükle</label><input id="veliFile" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json">
-  <button id="clearModels">Modelleri kaldır</button>
- </div>
- <div class="status" id="status">Stüdyo hazırlanıyor…</div>
+ <div class="status" id="status">GERÇEK GÖRÜNTÜ BEKLENİYOR</div>
 </div>
-<div class="help">
- <b>Gerçek karakter yükleme:</b> Goca Ali ve Küçük Veli'nin ayrı rigli GLB modelleri artık sunucudan otomatik yüklenir. İstersen yukarıdaki düğmelerle kendi GLB dosyalarını seçip değiştirebilirsin. Konuşma düğmeleri modelde bulunan ağız şekillerini ve animasyon kliplerini tetikler.
- <div id="hint">Goca Ali ve Küçük Veli modelleri sunucudan otomatik yükleniyor. Yüklenemezse telefondan GLB seçebilirsin.</div>
+<div id="liveBadge">KAMERA GÖRÜNTÜSÜ</div>
+<div class="lower">
+ <p><b>Goca Ali ve Küçük Veli:</b> Bu sürüm çizgi film/3D üretmez. Gerçek kamera görüntüsü veya ikisinin gerçek çekilmiş video kayıtları gösterilir. Yapay zekâ sunucu yüzleri ve doğal konuşma için ayrıca gerçekçi avatar/video üretim bağlantısı gerekir; henüz bağlı değil.</p>
+ <span id="fileName">Video kaynağı seçilmedi</span>
 </div>
-<script type="module">
-import * as THREE from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-const $=id=>document.getElementById(id);
-const host=$('stage');
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x111b17);
-scene.fog=new THREE.Fog(0x111b17,18,38);
-const camera=new THREE.PerspectiveCamera(36,innerWidth/innerHeight,.1,100);
-camera.position.set(0,4.3,13.8);camera.lookAt(0,2.05,0);
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
-host.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xdce9e1,0x292017,2.0));
-const key=new THREE.DirectionalLight(0xffdfb3,3.2);key.position.set(-5,9,7);key.castShadow=true;key.shadow.mapSize.set(2048,2048);scene.add(key);
-const rim=new THREE.DirectionalLight(0x9bb8d2,2.0);rim.position.set(5,5,-5);scene.add(rim);
-const fill=new THREE.PointLight(0xc68d54,30,14);fill.position.set(0,4,3);scene.add(fill);
-const mat=(color,rough=.72,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(50,50),mat(0x222b25));floor.rotation.x=-Math.PI/2;floor.position.y=-.02;floor.receiveShadow=true;scene.add(floor);
-function box(parent,name,x,y,z,sx,sy,sz,material){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.name=name;m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
-const wood=mat(0x65452c),trim=mat(0x9a7446),wall=mat(0x26362b),dark=mat(0x17221b),brass=mat(0xb68a4e,.35,.7);
-box(scene,'Studio_Back_Wall',0,3.5,-4,18,7,.35,wall);
-for(let x=-8;x<=8;x+=2)box(scene,'Wall_Beam',x,3.5,-3.78,.08,7,.12,wood);
-box(scene,'Desk_Top',0,1.05,.15,6.2,.22,1.5,wood);
-box(scene,'Desk_Front',0,.68,.75,6.05,.55,.16,dark);
-box(scene,'Desk_Trim',0,1.17,.16,6.2,.045,1.5,trim);
-for(const x of [-2.15,2.15]){
- const chair=box(scene,'Presenter_Chair',x,1.12,-.55,1.05,1.65,.35,dark);chair.position.z=-.7;
- const foot=box(scene,'Chair_Base',x,.18,-.7,.85,.12,.75,brass);
-}
-function plaque(text,x){
- const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');
- ctx.fillStyle='#17251c';ctx.fillRect(0,0,512,128);ctx.strokeStyle='#bd945a';ctx.lineWidth=7;ctx.strokeRect(5,5,502,118);
- ctx.fillStyle='#fff1d6';ctx.font='bold 48px system-ui';ctx.textAlign='center';ctx.fillText(text,256,82);
- const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;
- const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.65),new THREE.MeshBasicMaterial({map:texture}));sign.position.set(x,4.7,-3.78);scene.add(sign);
-}
-plaque('GOCA ALİ',-2.1);plaque('KÜÇÜK VELİ',2.1);
-const loader=new GLTFLoader();
-const hosts={ali:null,veli:null};let speaking='';let speechStart=0;
-const DB='ikikafadar-models-v1',STORE='models';
-function dbOpen(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB,1);req.onupgradeneeded=()=>req.result.createObjectStore(STORE);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
-async function dbPut(key,blob){const db=await dbOpen();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(blob,key);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
-async function dbGet(key){const db=await dbOpen();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readonly');const req=tx.objectStore(STORE).get(key);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error)})}
-async function dbClear(){const db=await dbOpen();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).clear();tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
-function disposeObject(obj){obj.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material){for(const v of Array.isArray(n.material)?n.material:[n.material]){if(v.map)v.map.dispose();v.dispose()}}});}
-function fitModel(root,x){
- const bounds=new THREE.Box3().setFromObject(root);const size=bounds.getSize(new THREE.Vector3());const center=bounds.getCenter(new THREE.Vector3());
- const h=size.y||1;root.scale.setScalar(3.15/h);
- root.position.set(x,0,0);
- const scaledCenter=center.multiplyScalar(root.scale.x);
- root.position.x-=scaledCenter.x;root.position.y-=scaledCenter.y;root.position.z-=scaledCenter.z;
- // Seat presenters behind the desk and face them toward the camera.
- root.rotation.y=Math.PI;
-}
-function morphTargets(root){
- const list=[];
- root.traverse(n=>{if(n.isMesh&&n.morphTargetDictionary&&n.morphTargetInfluences){for(const [name,index] of Object.entries(n.morphTargetDictionary)){if(/jawopen|mouthopen|viseme[_-]aa|viseme[_-]oh|mouth[_-]?a/i.test(name))list.push({mesh:n,index,name})}}});
- return list;
-}
-function setStatus(message){$('status').textContent=message}
-async function loadHost(which,blob,save=true){
- setStatus((which==='ali'?'Goca Ali':'Küçük Veli')+' modeli yükleniyor…');
- try{
-  const buffer=await blob.arrayBuffer();
-  const gltf=await new Promise((resolve,reject)=>loader.parse(buffer,'',resolve,reject));
-  if(hosts[which]){scene.remove(hosts[which].root);if(hosts[which].mixer)hosts[which].mixer.stopAllAction();disposeObject(hosts[which].root)}
-  const root=gltf.scene;root.name=which==='ali'?'Goca_Ali_GLTF':'Kucuk_Veli_GLTF';
-  fitModel(root,which==='ali'?-2.05:2.05);
-  root.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;if(n.material){const mats=Array.isArray(n.material)?n.material:[n.material];mats.forEach(m=>{if(m.map)m.map.colorSpace=THREE.SRGBColorSpace})}}});
-  scene.add(root);
-  const mixer=gltf.animations.length?new THREE.AnimationMixer(root):null;
-  const clips=gltf.animations.map(clip=>({clip,action:mixer.clipAction(clip)}));
-  if(clips.length){const idle=clips.find(c=>/idle|stand|breath/i.test(c.clip.name))||clips[0];idle.action.play()}
-  hosts[which]={root,mixer,clips,morphs:morphTargets(root),gltf};
-  if(save)await dbPut(which,blob);
-  setStatus((which==='ali'?'Goca Ali':'Küçük Veli')+' modeli hazır');
-  updateHint();
- }catch(error){console.error(error);setStatus('Model yüklenemedi: '+error.message);throw error}
-}
-function updateHint(){
- const a=!!hosts.ali,v=!!hosts.veli;
- $('hint').textContent=a&&v?'İki gerçek GLB modeli sahnede. Konuşma düğmelerini deneyebilirsin.':a?'Goca Ali yüklendi. Küçük Veli GLB dosyası bekleniyor.':v?'Küçük Veli yüklendi. Goca Ali GLB dosyası bekleniyor.':'Henüz gerçek karakter modeli yüklenmedi. Bu nedenle sahnede karakter görünmemesi normaldir.';
-}
-$('aliFile').addEventListener('change',async e=>{const f=e.target.files?.[0];if(f)try{await loadHost('ali',f)}catch{}e.target.value=''});
-$('veliFile').addEventListener('change',async e=>{const f=e.target.files?.[0];if(f)try{await loadHost('veli',f)}catch{}e.target.value=''});
-$('clearModels').onclick=async()=>{for(const key of ['ali','veli'])if(hosts[key]){scene.remove(hosts[key].root);disposeObject(hosts[key].root);hosts[key]=null}await dbClear();speaking='';setStatus('Modeller kaldırıldı');updateHint()};
-function talk(which){if((which==='ali'&&!hosts.ali)||(which==='veli'&&!hosts.veli)||(which==='both'&&(!hosts.ali||!hosts.veli))){setStatus('Önce ilgili GLB karakter modelini yükle');return}speaking=which;speechStart=performance.now()/1000;setStatus(which==='both'?'İki sunucu konuşuyor':(which==='ali'?'Goca Ali':'Küçük Veli')+' konuşuyor')}
-$('aliTalk').onclick=()=>talk('ali');$('veliTalk').onclick=()=>talk('veli');$('both').onclick=()=>talk('both');$('stop').onclick=()=>{speaking='';setStatus('Konuşma animasyonu durduruldu')};
-const clock=new THREE.Clock();
-function animate(){
- requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
- for(const key of ['ali','veli']){
-  const h=hosts[key];if(!h)continue;
-  if(h.mixer)h.mixer.update(dt);
-  const active=speaking==='both'||speaking===key;
-  for(const m of h.morphs){const n=m.name.toLowerCase();let value=0;if(active){value=/jawopen|mouthopen/i.test(n)?.25+Math.abs(Math.sin(t*10))*.5:.15+Math.max(0,Math.sin(t*8))*.45}m.mesh.morphTargetInfluences[m.index]=value}
- }
- renderer.render(scene,camera);
-}
-animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-(async()=>{
- const bundled=[['ali','/models/Goca_Ali.glb'],['veli','/models/K_k_Veli.glb']];
- for(const [key,url] of bundled){
-  try{
-   const response=await fetch(url,{cache:'no-cache'});
-   if(!response.ok)throw new Error('Sunucu modeli HTTP '+response.status);
-   await loadHost(key,await response.blob(),false);
-  }catch(remoteError){
-   console.warn(key+' yerleşik model yüklenemedi; telefondaki kayıt deneniyor.',remoteError);
-   try{const saved=await dbGet(key);if(saved)await loadHost(key,saved,false)}catch(localError){console.warn(key+' yerel model de yüklenemedi.',localError)}
-  }
- }
- updateHint();
- const loaded=Number(!!hosts.ali)+Number(!!hosts.veli);
- setStatus(loaded===2?'İki rigli GLB karakter buluttan yüklendi':loaded===1?'Bir karakter yüklendi · diğer model bekleniyor':'3D stüdyo hazır · karakter modeli bulunamadı');
-})();
+<script>
+const video=document.getElementById('liveVideo'),empty=document.getElementById('empty'),statusEl=document.getElementById('status'),cameraBtn=document.getElementById('cameraBtn'),flipBtn=document.getElementById('flipBtn'),stopBtn=document.getElementById('stopBtn'),fileInput=document.getElementById('videoFile'),fileName=document.getElementById('fileName'),badge=document.getElementById('liveBadge');
+let stream=null,facing='user',objectUrl=null;
+function status(t){statusEl.textContent=t}
+function stopAll(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.pause();video.srcObject=null;if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null}video.removeAttribute('src');video.load();video.style.transform='';empty.hidden=false;badge.classList.remove('on');flipBtn.disabled=true;stopBtn.disabled=true;cameraBtn.disabled=false;status('GERÇEK GÖRÜNTÜ BEKLENİYOR');fileName.textContent='Video kaynağı seçilmedi'}
+async function openCamera(){stopAll();try{stream=await navigator.mediaDevices.getUserMedia({audio:true,video:{facingMode:{ideal:facing},width:{ideal:3840},height:{ideal:2160},frameRate:{ideal:30,max:60}}});video.srcObject=stream;video.muted=true;await video.play();empty.hidden=true;badge.classList.add('on');flipBtn.disabled=false;stopBtn.disabled=false;cameraBtn.disabled=false;status('KAMERA AKTİF · CANLI ÖNİZLEME');fileName.textContent='Cihaz kamerası'}catch(e){status('KAMERA AÇILAMADI: '+(e.name==='NotAllowedError'?'Tarayıcı kamera izni vermedi':e.message));}}
+cameraBtn.addEventListener('click',openCamera);
+flipBtn.addEventListener('click',async()=>{facing=facing==='user'?'environment':'user';await openCamera()});
+stopBtn.addEventListener('click',stopAll);
+fileInput.addEventListener('change',async()=>{const f=fileInput.files&&fileInput.files[0];if(!f)return;stopAll();objectUrl=URL.createObjectURL(f);video.srcObject=null;video.src=objectUrl;video.muted=false;video.loop=true;video.controls=true;try{await video.play();empty.hidden=true;stopBtn.disabled=false;badge.classList.add('on');status('GERÇEK VİDEO OYNATILIYOR');fileName.textContent=f.name}catch(e){status('Video açılamadı: '+e.message)}});
+document.getElementById('fullBtn').addEventListener('click',()=>{const target=document.getElementById('stage');if(!document.fullscreenElement)target.requestFullscreen?.();else document.exitFullscreen?.()});
+window.addEventListener('pagehide',()=>{if(stream)stream.getTracks().forEach(t=>t.stop())});
 </script>
 </body></html>
