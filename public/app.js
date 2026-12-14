@@ -218,7 +218,31 @@ function monitorBargeIn(){
   askAI(nextHost,context,true);
 }
 function startAutopilot(){if(autoTimer||autoPaused)return;autoTimer=setInterval(autopilotTick,22000);if(!bargeTimer)bargeTimer=setInterval(monitorBargeIn,2500)}
-function listen(){source=new EventSource("/api/stream");source.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(m.type==="event"){if(m.payload?.at)latestLiveStatus.lastEventAt=m.payload.at;renderEvent(m.payload);refreshConnectionText()}if(m.type==="status"){setStatus(m.payload);if(!m.payload.connected)scheduleReconnect();else{reconnectAttempt=0;if(reconnectTimer){clearTimeout(reconnectTimer);reconnectTimer=null}}}};source.onerror=()=>{$("connectionText").textContent="Stüdyo sunucusuyla olay akışı yeniden bağlanıyor. TikTok bağlantı durumu ayrıca kontrol ediliyor."}}
+let viewerRefreshTimer=null;
+async function refreshViewerMemory(){
+  const target=$("viewerMemory");if(!target)return;
+  try{
+    const response=await fetch("/api/viewers",{credentials:"same-origin"});
+    if(!response.ok)throw new Error(response.status===401?"Özel stüdyo oturumu kapalı.":"İzleyici geçmişi alınamadı.");
+    const data=await response.json();const viewers=Array.isArray(data.viewers)?data.viewers:[];
+    $("rememberedViewerCount").textContent=String(viewers.length);
+    $("returningViewerCount").textContent=String(viewers.filter(v=>Number(v.comments||0)+Number(v.gifts||0)+Number(v.follows||0)+Number(v.shares||0)>1).length);
+    target.replaceChildren();
+    if(!viewers.length){const empty=document.createElement("p");empty.className="empty";empty.textContent="Henüz gerçek izleyici geçmişi yok.";target.append(empty)}
+    for(const viewer of viewers.slice(0,12)){
+      const item=document.createElement("div");item.className="event viewer-memory-card";
+      const title=document.createElement("strong");title.textContent=(viewer.nickname||viewer.username||"İzleyici")+(viewer.username?" · @"+viewer.username:"");
+      const stats=document.createElement("small");stats.textContent="💬 "+Number(viewer.comments||0)+" yorum · 🎁 "+Number(viewer.gifts||0)+" hediye · 💎 "+Number(viewer.diamonds||0)+" elmas · ➕ "+Number(viewer.follows||0)+" takip · ↗️ "+Number(viewer.shares||0)+" paylaşım";
+      item.append(title,stats);
+      if(viewer.lastComment){const comment=document.createElement("p");comment.className="viewer-last-comment";comment.textContent="Son yorum: "+viewer.lastComment;item.append(comment)}
+      if(viewer.lastGift){const gift=document.createElement("small");gift.textContent="Son hediye: "+viewer.lastGift;item.append(gift)}
+      target.append(item);
+    }
+    $("viewerMemoryStatus").textContent=viewers.length?"Gerçek TikTok hesap geçmişi güncel. En son görülen 12 hesap listeleniyor.":"Kayıtlı gerçek izleyici yok; sahte hesap oluşturulmadı.";
+  }catch(error){$("viewerMemoryStatus").textContent=error.message||"İzleyici geçmişi şu anda alınamıyor."}
+}
+function scheduleViewerMemoryRefresh(){if(viewerRefreshTimer)clearTimeout(viewerRefreshTimer);viewerRefreshTimer=setTimeout(refreshViewerMemory,1500)}
+function listen(){source=new EventSource("/api/stream");source.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(m.type==="event"){if(m.payload?.at)latestLiveStatus.lastEventAt=m.payload.at;renderEvent(m.payload);scheduleViewerMemoryRefresh();refreshConnectionText()}if(m.type==="status"){setStatus(m.payload);if(!m.payload.connected)scheduleReconnect();else{reconnectAttempt=0;if(reconnectTimer){clearTimeout(reconnectTimer);reconnectTimer=null}}}};source.onerror=()=>{$("connectionText").textContent="Stüdyo sunucusuyla olay akışı yeniden bağlanıyor. TikTok bağlantı durumu ayrıca kontrol ediliyor."}}
 $("connect").onclick=()=>connect();$("disconnect").onclick=disconnect;
 $("speakAli").onclick=()=>say("ali","Veli kardeşim, bugün yayınımıza katılan herkese hoş geldiniz diyorum! Bakalım bugün neler konuşacağız.");
 $("speakVeli").onclick=()=>say("veli","Ali abi, ben hazırım! Ama bu sefer sözü biraz da izleyicilerimize bırakalım.");
@@ -248,6 +272,8 @@ async function bootStudio(){
   $("studioLockStatus").textContent="Özel stüdyo oturumu açıldı. Bağlantılar yükleniyor...";
   $("studioLock").classList.add("unlocked");
   listen();
+  refreshViewerMemory();
+  setInterval(refreshViewerMemory,60000);
   fetch("/api/tts/status").then(r=>r.json()).then(s=>{$("voiceStatus").textContent=s.provider==="local-espeak-ng"?"Sunucu Türkçe ses motoru hazır. Ali ve Veli ayrı tonlarda konuşur; yayın sesi WebRTC ses kanalına eklenir.":"Bulut TTS motoru hazır: "+s.model}).catch(()=>{$("voiceStatus").textContent="Ses motoru durumu alınamadı."});
   fetch("/api/status").then(r=>r.json()).then(async s=>{setStatus(s);renderTop(s.topSupporters||[]);if(!s.connected&&savedUsername())await connect(savedUsername())}).catch(()=>{});
   fetch("/api/events").then(r=>r.json()).then(items=>items.reverse().forEach(renderEvent)).catch(()=>{});
