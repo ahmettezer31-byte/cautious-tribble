@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 test("server health and protected RTMP controls", async t => {
   const port = 43187;
   const child = spawn(process.execPath, ["server.js"], {
-    env: { ...process.env, PORT: String(port), OMEGA_ADMIN_TOKEN: "test-only-secret" },
+    env: { ...process.env, PORT: String(port), OMEGA_ADMIN_TOKEN: "test-only-secret-omega-key-32-chars-minimum" },
     stdio: ["ignore", "ignore", "pipe"]
   });
   let stderr = "";
@@ -29,10 +29,10 @@ test("server health and protected RTMP controls", async t => {
   const readiness = await readinessResponse.json();
   assert.equal(readiness.ok, true);
   assert.equal(readiness.readyForLive, false, "LIVE must not be marked ready before TikTok connects");
-  assert.deepEqual(readiness.checks.map(item => item.id), ["server", "tiktok", "ai", "tts", "media", "rtmp"]);
+  assert.deepEqual(readiness.checks.map(item => item.id), ["server", "security", "storage", "tiktok", "ai", "tts", "media", "rtmp"]);
   assert.equal(readiness.checks.find(item => item.id === "tiktok").state, "waiting");
   assert.equal(readiness.checks.find(item => item.id === "ai").state, "needs-config");
-  assert.equal(JSON.stringify(readiness).includes("test-only-secret"), false, "readiness response must never expose admin secrets");
+  assert.equal(JSON.stringify(readiness).includes("test-only-secret-omega-key-32-chars-minimum"), false, "readiness response must never expose admin secrets");
   const lockedStatus = await fetch(base + "/api/status");
   assert.equal(lockedStatus.status, 401, "private API must reject unauthenticated access");
   const badLogin = await fetch(base + "/api/session", {
@@ -42,7 +42,7 @@ test("server health and protected RTMP controls", async t => {
   assert.equal(badLogin.status, 401, "wrong studio secret must be rejected");
   const login = await fetch(base + "/api/session", {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ token: "test-only-secret" })
+    body: JSON.stringify({ token: "test-only-secret-omega-key-32-chars-minimum" })
   });
   assert.equal(login.status, 200, "correct studio secret should create a session");
   const cookie = String(login.headers.get("set-cookie") || "").split(";")[0];
@@ -106,10 +106,10 @@ test("server health and protected RTMP controls", async t => {
   assert.equal(logout.status, 200, "admin must be able to close the private session");
   const afterLogout = await fetch(base + "/api/status", { headers: privateHeaders });
   assert.equal(afterLogout.status, 401, "logged-out session must immediately lose private API access");
-  assert.equal(cookie.includes("test-only-secret"), false, "session cookie must not contain the admin password");
+  assert.equal(cookie.includes("test-only-secret-omega-key-32-chars-minimum"), false, "session cookie must not contain the admin password");
   const secondLogin = await fetch(base + "/api/session", {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ token: "test-only-secret" })
+    body: JSON.stringify({ token: "test-only-secret-omega-key-32-chars-minimum" })
   });
   assert.equal(secondLogin.status, 200);
   const oldSession = await fetch(base + "/api/status", { headers: privateHeaders });
