@@ -27,7 +27,9 @@
     basic_auth {
       {$MEDIAMTX_PUBLISH_USER} {$MEDIAMTX_PUBLISH_PASSWORD_HASH}
     }
-    reverse_proxy mediamtx:8889
+    reverse_proxy mediamtx:8889 {
+      header_down +Access-Control-Expose-Headers Location
+    }
   }
 
   handle {
