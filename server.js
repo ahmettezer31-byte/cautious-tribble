@@ -1,7 +1,7 @@
 import express from "express";
 import { TikTokLiveConnection, WebcastEvent } from "tiktok-live-connector";
 import fs from "node:fs";
-import { randomUUID } from "node:crypto";
+import { randomUUID, timingSafeEqual } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
@@ -46,6 +46,43 @@ function pruneSeen(map, ttlMs) { const now=Date.now(); for (const [key,at] of ma
 
 app.use(express.json({ limit: "1mb" }));
 app.use(express.static(path.join(__dirname, "public")));
+
+// Private studio session. The shared secret is read only from server environment;
+// the browser receives an HttpOnly cookie, never the secret in page storage.
+function safeSecretEqual(a, b) {
+  const left = Buffer.from(String(a || ""));
+  const right = Buffer.from(String(b || ""));
+  return left.length > 0 && left.length === right.length && timingSafeEqual(left, right);
+}
+function sessionSecret(req) {
+  const raw = String(req.headers.cookie || "");
+  const match = raw.match(/(?:^|;\\s*)omega_session=([^;]+)/);
+  if (!match) return "";
+  try { return decodeURIComponent(match[1]); } catch { return ""; }
+}
+app.post("/api/session", (req, res) => {
+  const ip = req.ip || req.socket.remoteAddress || "unknown";
+  if (!rateAllowed("session:" + ip, 5, 5 * 60_000)) return res.status(429).json({ error: "Çok fazla anahtar denemesi. Birkaç dakika sonra yeniden dene." });
+  const expected = process.env.OMEGA_ADMIN_TOKEN;
+  if (!expected) return res.status(503).json({ error: "Sunucuda OMEGA_ADMIN_TOKEN tanımlı değil." });
+  if (!safeSecretEqual(req.body.token, expected)) return res.status(401).json({ error: "Stüdyo anahtarı hatalı." });
+  res.cookie("omega_session", expected, {
+    httpOnly: true,
+    sameSite: "strict",
+    secure: req.secure || req.get("x-forwarded-proto") === "https",
+    path: "/api",
+    maxAge: 8 * 60 * 60 * 1000
+  });
+  res.json({ ok: true, expiresIn: 8 * 60 * 60 });
+});
+app.use("/api", (req, res, next) => {
+  if (req.path === "/health" || req.path === "/ready" || req.path === "/session") return next();
+  const expected = process.env.OMEGA_ADMIN_TOKEN;
+  if (!expected || !safeSecretEqual(sessionSecret(req), expected)) {
+    return res.status(401).json({ error: "Özel stüdyo kilitli. OMEGA_ADMIN_TOKEN ile giriş yap." });
+  }
+  next();
+});
 app.get("/api/status", (_, res) => res.json({ ...liveStatus, eventCount: db.events.length, commentCount: db.events.filter(x=>x.type==="comment").length, giftCount: db.events.filter(x=>x.type==="gift").length, rememberedLines: db.lines.length, topSupporters: topList() }));
 app.get("/api/events", (_, res) => res.json(db.events.slice(-100).reverse()));
 app.get("/api/history", (_, res) => res.json({ lines: db.lines.slice(-100), sessionStartedAt: db.sessionStartedAt }));
@@ -317,7 +354,7 @@ let broadcastState = { running: false, startedAt: null, error: "", destinationCo
 function authorized(req) {
   const expected = process.env.OMEGA_ADMIN_TOKEN;
   const supplied = String(req.get("x-omega-admin-token") || "");
-  return !!expected && supplied.length === expected.length && Buffer.from(supplied).equals(Buffer.from(expected));
+  return !!expected && safeSecretEqual(supplied, expected);
 }
 app.get("/api/broadcast/status", (_, res) => res.json({
   ...broadcastState,
