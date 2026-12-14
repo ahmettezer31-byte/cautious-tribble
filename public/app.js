@@ -124,7 +124,32 @@ async function say(host,text,interrupt=false){
     utterance.onend=utterance.onerror=()=>{currentSpeechStartedAt=0;currentSpeakingHost="";clearHostPoses()};speechSynthesis.speak(utterance);return true;
   }
 }
-async function askAI(host,context,interrupt=false){if(aiBusy||(isSpeaking()&&!interrupt))return false;aiBusy=true;try{const r=await fetch("/api/ai/line",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({host,context})});const j=await r.json();if(!r.ok)throw new Error(j.error||"AI sohbeti kullanılamıyor.");const spoke=await say(host,j.text,interrupt);if(spoke)hostTurn=host==="ali"?"veli":"ali";return spoke}catch(e){$("connectionText").textContent="Otomatik AI sohbeti beklemede: "+e.message;return false}finally{aiBusy=false}}
+async function askAI(host,context,interrupt=false){
+  if(aiBusy||(isSpeaking()&&!interrupt))return false;
+  aiBusy=true;
+  try{
+    let response=null, result=null;
+    for(let attempt=0;attempt<3;attempt++){
+      const variation=attempt===0?"":" Önceki cümle tekrar riski taşıdı. Bu kez farklı bir düşünce, kelime seçimi ve konuşma ritmi kullan; aynı fikri başka sözlerle tekrarlama.";
+      response=await fetch("/api/ai/line",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({host,context:String(context||"").slice(0,900)+variation})
+      });
+      result=await response.json().catch(()=>({error:"AI sunucusundan okunabilir yanıt alınamadı."}));
+      if(response.status!==409)break;
+    }
+    if(!response?.ok)throw new Error(result?.error||"AI sohbeti kullanılamıyor.");
+    const line=String(result.text||"").trim().replace(/^["“”'\s]+|["“”'\s]+$/g,"").slice(0,500);
+    if(!line)throw new Error("AI boş bir konuşma satırı döndürdü.");
+    const spoke=await say(host,line,interrupt);
+    if(spoke)hostTurn=host==="ali"?"veli":"ali";
+    return spoke;
+  }catch(e){
+    $("connectionText").textContent="Otomatik AI sohbeti beklemede: "+e.message;
+    return false;
+  }finally{aiBusy=false}
+}
 function renderEvent(e){
   if(e.type==="like"){$("likeCount").textContent=String(e.likesReceived||0);return}
   if(e.type==="follow"){
