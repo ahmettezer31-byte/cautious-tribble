@@ -18,7 +18,7 @@ Panel varsayılan olarak `@2kafadaralsat` hesabını arar. İstersen kullanıcı
 - TikTok hesabında canlı yayın açma işlemini bu uygulama otomatik yapamaz. Kullanıcı canlı yayını TikTok uygulamasından başlatmalıdır. Herkese açık, garantili bir otomatik yayın başlatma yetkisi yoktur.
 - Gerçek yorum, hediye, beğeni, takip, paylaşım ve izleyici sayısı olayları yalnızca bağlantı başarılıysa gösterilir. Sahte yorum/hediye eklenmez. TikTok connector 2.6 modern payload alanları kullanılır.
 - Karakterler şu an basit sahne temsilleridir. Mevcut karakter görselleri, gerçek 3D rig ve dudak senkronizasyonu henüz projeye eklenmemiştir.
-- Tarayıcı konuşması cihazın Türkçe seslerine bağlıdır. İki ayrı profesyonel ses veya yayın videosuna otomatik ses bindirme garantisi yoktur.
+- Tarayıcı konuşması cihazın Türkçe seslerine bağlıdır ve şu an yalnızca stüdyo cihazında duyulur; TikTok yayınına ses/görüntü aktarımı yapılmaz. İki ayrı profesyonel ses ve gerçek 3D dudak senkronizasyonu henüz eklenmemiştir.
 
 ## Gerçek AI sohbeti
 
