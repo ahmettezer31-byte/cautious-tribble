@@ -53,6 +53,12 @@ test("server health and protected RTMP controls", async t => {
   })));
   assert.deepEqual(connectAttempts.map(response => response.status), [400, 400, 400, 429], "TikTok connection attempts must be rate limited");
 
+  const speechAttempts = await Promise.all(Array.from({ length: 31 }, (_, index) => fetch(base + "/api/line", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ host: "ali", text: "Otomatik güvenlik kontrolü benzersiz konuşma satırı numara " + index + " zaman " + Date.now() })
+  })));
+  assert.equal(speechAttempts[30].status, 429, "speech history endpoint must be rate limited");
+
   const ttsStatus = await (await fetch(base + "/api/tts/status")).json();
   assert.equal(ttsStatus.ready, true, "server TTS endpoint should be available");
   const emptyTts = await fetch(base + "/api/tts", {
