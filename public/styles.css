@@ -29,3 +29,7 @@
 .model-panel{overflow:hidden}.model-pickers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.model-pickers label{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#111b15;font-size:12px}.model-pickers input{max-width:100%;font-size:11px}.model-stage{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:radial-gradient(ellipse at 50% 30%,#52684c,#17251d 70%);min-height:220px}.model-stage canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}.model-stage-caption{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:space-around;pointer-events:none;color:#f3d18c;font-weight:900;letter-spacing:2px;text-shadow:0 2px 5px #000}.model-stage .empty-model{position:absolute;inset:0;display:grid;place-items:center;color:#d6c59c;text-align:center;padding:20px;font-size:13px;pointer-events:none}@media(max-width:560px){.model-pickers{grid-template-columns:1fr}}
 
 .model-camera-controls{margin-top:10px}.model-camera-controls button.active{background:var(--gold);color:#241d10;outline:2px solid #ffe4a5}#modelDiagnostics{overflow-wrap:anywhere;font-size:11px}
+
+
+/* Private returning-viewer memory panel */
+.viewer-memory-card{display:flex;flex-direction:column;gap:6px}.viewer-memory-card strong{color:var(--gold)}.viewer-memory-card small{color:var(--muted);line-height:1.45}.viewer-last-comment{margin:0;color:var(--text);font-size:12px;overflow-wrap:anywhere}
