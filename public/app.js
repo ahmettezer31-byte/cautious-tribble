@@ -11,9 +11,15 @@ function enqueueReply(item,priority=false){
   for(const [k,at] of queuedReplyKeys)if(now-at>120000)queuedReplyKeys.delete(k);
   if(queuedReplyKeys.has(key))return;
   queuedReplyKeys.set(key,now);
-  const entry={nickname,comment,viewerMemory:item.viewerMemory||null,eventType:String(item.eventType||"comment"),priority:!!priority,queuedAt:now};
+  const entry={nickname,comment,viewerMemory:item.viewerMemory||null,eventType:String(item.eventType||"comment"),priority:!!priority,attempts:Number(item.attempts||0),queuedAt:now};
   if(priority)replyQueue.unshift(entry);else replyQueue.push(entry);
   while(replyQueue.length>30){const dropped=replyQueue.pop();queuedReplyKeys.delete((dropped.nickname+"|"+dropped.comment).toLocaleLowerCase("tr"));}
+}
+function retryReply(item){
+  const attempts=Number(item?.attempts||0);
+  if(attempts>=2){$("connectionText").textContent="Bir izleyici olayı AI yanıtı alınamadığı için iki denemeden sonra beklemeye alındı.";return;}
+  const retry={...item,attempts:attempts+1};
+  setTimeout(()=>{if(!connected)return;enqueueReply(retry,!!retry.priority);},5000);
 }
 let priorityReplyStreak=0;
 const lastViewerReplyAt=new Map();
@@ -205,7 +211,7 @@ async function autopilotTick(){
   const gift=m.lastGift?" Daha önce gönderdiği son hediye: "+String(m.lastGift).slice(0,40)+".":"";
   const host=hostTurn==="ali"?"Goca Ali":"Küçük Veli";
   const context="Şu anda konuşan sunucu "+host+". Olay türü: "+item.eventType+". İzleyici adı: "+item.nickname+". Gerçek yorum/olay: "+item.comment+". İsmiyle hitap et. Olayın içeriğine doğrudan cevap ver; teşekkür gerekiyorsa kısa ve samimi teşekkür et. Tekrarlanan selamlama ve kalıp cümlelerden kaçın."+returning+last+gift+" Önceki konuşma: "+lastContext;
-  await askAI(hostTurn,context);return;
+  const spoke=await askAI(hostTurn,context);if(!spoke)retryReply(item);return;
  }
  if(Date.now()-lastAutoDialogueAt<22000)return;
  await askAI(hostTurn,"Canlı yayında diğer sunucuyla doğal sohbeti sürdür. Önceki konuşma: "+lastContext+" Yeni bir konu veya espri aç; son konuşmadaki fikri, açılışı veya şakayı tekrarlama.");
@@ -224,7 +230,7 @@ function monitorBargeIn(){
   const interruptedHost=currentSpeakingHost;
   const nextHost=interruptedHost==="ali"?"veli":"ali";
   const context="Seyircinin konuşma sırasında araya giren gerçek yorumu. Kullanıcı adı: "+queued.nickname+". Yorum/olay: "+queued.comment+". Önceki konuşma: "+lastContext+". Konuşmayı nazikçe böl, önce izleyiciye cevap ver ve sonra sohbete dön.";
-  askAI(nextHost,context,true);
+  askAI(nextHost,context,true).then(spoke=>{if(!spoke)retryReply(queued)});
 }
 function startAutopilot(){if(autoTimer||autoPaused)return;autoTimer=setInterval(autopilotTick,2000);if(!bargeTimer)bargeTimer=setInterval(monitorBargeIn,2500)}
 let viewerRefreshTimer=null;
