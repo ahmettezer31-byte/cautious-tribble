@@ -51,7 +51,7 @@ echo
 echo
 echo "[4/4] Gerçek yayın hazırlık durumu"
 READY_JSON="$(curl --fail --silent --show-error --max-time 15 "https://$OMEGA_HOST/api/ready")"
-printf '%s\n' "$READY_JSON" | node --input-type=module -e '
+if printf '%s\n' "$READY_JSON" | node --input-type=module -e '
 let raw="";
 for await (const chunk of process.stdin) raw += chunk;
 const data=JSON.parse(raw);
@@ -62,8 +62,11 @@ for (const item of data.checks || []) {
   console.log("- [" + icon + "] " + item.label + ": " + item.detail);
 }
 if (!data.readyForLive) process.exitCode=2;
-'
-STATUS=$?
+'; then
+  STATUS=0
+else
+  STATUS=$?
+fi
 if [[ "$STATUS" -eq 2 ]]; then
   echo
   echo "Eksikler yukarıda listelendi. Bu çıktı TikTok'ta canlı yayının başladığını kanıtlamaz."
