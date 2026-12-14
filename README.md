@@ -40,7 +40,7 @@ Tarayıcı TTS sesi yalnızca stüdyo cihazında duyulur. Yayın sahnesi WebRTC 
 
 Bu proje tek başına 7/24 yayın garantisi vermez. Sürekli çalışan VPS, MediaMTX/FFmpeg, geçerli TikTok RTMP erişimi, AI sağlayıcı ayarları ve telefonun tarayıcı oturumunun/medya kaynağının çalışır durumda olması gerekir.
 
-## TikTok RTMP aktarım altyapısı
+## VPS tanılama\nKurulumdan sonra sunucu servislerini, Docker yapılandırmasını, DNS/HTTPS erişimini ve gerçek `/api/ready` kontrollerini tek komutla incele: `sudo bash scripts/diagnose-vps.sh`. Komut gizli RTMP veya yönetici anahtarlarını yazdırmaz. Eksik yapılandırmaları Türkçe olarak listeler.\n\n## TikTok RTMP aktarım altyapısı
 Docker/MediaMTX/FFmpeg aktarım tasarımı ve sunucu kurulum şartları için [DEPLOY_STREAMING.md](DEPLOY_STREAMING.md) dosyasına bak. Bu yapı henüz bu depodan canlı bir sunucuya dağıtılmadı. RTMP aktarımı için Docker destekli harici sunucu, MediaMTX ses/görüntü kaynağı ve TikTok'un verdiği RTMP bilgileri gerekir.
 
 ## Operatör kılavuzu
