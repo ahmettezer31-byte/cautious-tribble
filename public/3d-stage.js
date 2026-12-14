@@ -5,7 +5,9 @@ const canvas=document.getElementById("modelCanvas");
 const status=document.getElementById("modelStatus");
 const stage=document.getElementById("modelStage");
 if(canvas&&status){
- const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true});
+ let renderer;
+ try{renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true})}
+ catch(error){status.textContent="Bu telefonda WebGL 3D desteği açılamadı. 2D yayın sahnesi kullanılabilir. "+(error?.message||"");return}
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
  renderer.setSize(960,540,false);
  renderer.outputColorSpace=THREE.SRGBColorSpace;
