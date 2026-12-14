@@ -5,7 +5,7 @@ This project needs a continuously running Docker VPS. GitHub alone cannot host t
 ## Requirements
 - Linux VPS with Docker Engine and Docker Compose plugin.
 - Two DNS names (for example studio.example.com and media.example.com), both A records pointing to the VPS IPv4.
-- Firewall: TCP 80 and 443, UDP 443 and UDP 8189.
+- Firewall: TCP 80, 443 and 8189; UDP 443 and 8189.
 - TikTok account with LIVE access. TikTok RTMP server/key are available only when TikTok offers them to that account.
 
 ## Deploy
