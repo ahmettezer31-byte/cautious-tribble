@@ -51,3 +51,11 @@ test("ücretsiz prosedürel sunucular göz kırpma ve duygu ifadesi animasyonu i
   assert.match(stage, /window\.__omegaEmotion/);
   assert.match(stage, /browLift/);
 });
+
+test("iki sunucu karşılıklı bakış, baş hareketi ve konuşma jestleri yapar", async () => {
+  const stage = await readFile(new URL("../public/3d-stage.js", import.meta.url), "utf8");
+  assert.match(stage, /Eye contact/);
+  assert.match(stage, /const headTurn/);
+  assert.match(stage, /const emphasis=/);
+  assert.match(stage, /pivot\.rotation\.y/);
+});
