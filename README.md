@@ -28,11 +28,11 @@ Anahtarı GitHub'a, HTML'e veya tarayıcı koduna yazma. Bu alanlar olmadan otom
 Tarayıcı TTS sesi yalnızca stüdyo cihazında duyulur. Yayın sahnesi WebRTC ile MediaMTX'e ses/görüntü gönderebilir; sunucu FFmpeg ile TikTok RTMP adresine aktarım yapabilir. 3D modellerde viseme morph target'ları veya uygun çene kemiği varsa temel konuşma animasyonu desteklenir. Kaliteli yüz sonucu model rig'ine bağlıdır. TikTok'un genel erişime açık API'si bu uygulamaya LIVE başlatma yetkisi sağlamaz.
 
 ## Dağıtım
-`render.yaml` Render için ücretli Starter servis ve kalıcı disk tanımı içerir. Render hesabında Blueprint oluşturup AI ortam değişkenlerini kendi panelinde gizli olarak girmek gerekir. Bu işlem ChatGPT/GitHub deposundan kullanıcının hesabı adına tamamlanamaz. Ücretsiz servisler uykuya geçebilir ve 7/24 yayın için uygun değildir.
+`render.yaml` yalnızca Node panelini ve kalıcı diski tanımlar; MediaMTX/FFmpeg yayın zincirini kurmaz. Tam RTMP yayını için `docker-compose.yml` ile Docker destekli, sürekli çalışan VPS gerekir. Render Blueprint kullanılırsa medya sunucusu ayrıca kurulmalıdır. Ücretsiz servisler uykuya geçebilir ve 7/24 yayın için uygun değildir.
 
-## Kontroller
+## Güvenlik ve hazırlık\n- `OMEGA_ADMIN_TOKEN` en az 32 karakter olmalıdır.\n- Veri dosyası geçici dosyaya yazılıp atomik olarak taşınır; `OMEGA_DATA_DIR` ile kalıcı disk yolu seçilebilir.\n- `/api/ready` güvenlik, depolama, TikTok, AI, TTS, MediaMTX ve RTMP durumlarını ayrı ayrı gösterir. Yeşil uygulama sağlığı TikTok yayın kabulü anlamına gelmez.\n\n## Kontroller
 - `npm run check`: JavaScript sözdizimi kontrolü.
-- `npm test`: smoke testleri.
+- `npm test`: gerçek HTTP smoke testleri (sağlık, özel oturum, erişim engeli ve hazırlık durumu).
 - `/api/health`: servis sağlık kontrolü.
 
 Bu proje tek başına 7/24 yayın garantisi vermez. Sürekli çalışan VPS, MediaMTX/FFmpeg, geçerli TikTok RTMP erişimi, AI sağlayıcı ayarları ve telefonun tarayıcı oturumunun/medya kaynağının çalışır durumda olması gerekir.
