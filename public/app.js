@@ -12,17 +12,31 @@ function rememberLiveEvent(id){
   while(processedLiveEventIds.size>2000)processedLiveEventIds.delete(processedLiveEventIds.values().next().value);
   return true;
 }
+function commentQualityScore(text){
+  const value=String(text||"").trim();
+  const words=value.toLocaleLowerCase("tr").split(/\s+/).filter(Boolean);
+  if(value.length<12||value.length>240||/https?:\/\//i.test(value))return 0;
+  if(/(.)\1{5,}/u.test(value)||words.length>2&&new Set(words).size<=2)return 0;
+  if(/\b(şerefsiz|aptal|salak|orospu|amk|siktir|ırkçı)\b/i.test(value))return 0;
+  let score=1;
+  if(/[?？]/.test(value))score+=2;
+  if(/@\w{2,}/.test(value))score+=1;
+  if(/\b(alırken|satarken|fiyat|pazarlık|hayvan|besi|tarla|çiftlik|traktör|kazanç|zarar|ticaret|nasıl|neden|sizce)\b/i.test(value))score+=2;
+  if(words.length>=5&&words.length<=28)score+=1;
+  return score;
+}
 function enqueueReply(item,priority=false){
   const nickname=String(item.nickname||"izleyici").slice(0,40);
   const comment=String(item.comment||"").slice(0,500);
   const key=(nickname+"|"+comment).toLocaleLowerCase("tr");
   const now=Date.now();
-  for(const [k,at] of queuedReplyKeys)if(now-at>120000)queuedReplyKeys.delete(k);
+  for(const [k,at] of queuedReplyKeys)if(now-at>180000)queuedReplyKeys.delete(k);
   if(queuedReplyKeys.has(key))return;
   queuedReplyKeys.set(key,now);
-  const entry={nickname,comment,viewerMemory:item.viewerMemory||null,eventType:String(item.eventType||"comment"),priority:!!priority,attempts:Number(item.attempts||0),queuedAt:now};
-  if(priority)replyQueue.unshift(entry);else replyQueue.push(entry);
-  while(replyQueue.length>30){const dropped=replyQueue.pop();queuedReplyKeys.delete((dropped.nickname+"|"+dropped.comment).toLocaleLowerCase("tr"));}
+  const entry={nickname,comment,viewerMemory:item.viewerMemory||null,eventType:String(item.eventType||"comment"),priority:!!priority,score:Number(item.score??(priority?4:0)),attempts:Number(item.attempts||0),queuedAt:now};
+  replyQueue.push(entry);
+  replyQueue.sort((a,b)=>(b.score||0)-(a.score||0)||a.queuedAt-b.queuedAt);
+  while(replyQueue.length>18){const dropped=replyQueue.pop();queuedReplyKeys.delete((dropped.nickname+"|"+dropped.comment).toLocaleLowerCase("tr"));}
 }
 function retryReply(item){
   const attempts=Number(item?.attempts||0);
@@ -52,9 +66,10 @@ async function releaseStudioWakeLock(){
 document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState==="visible"&&mediaPc)void requestStudioWakeLock();
 });
-let priorityReplyStreak=0;
+let lastAudienceReplyAt=0;
 const lastViewerReplyAt=new Map();
-const VIEWER_REPLY_COOLDOWN_MS=30000;
+const VIEWER_REPLY_COOLDOWN_MS=5*60*1000;
+const AUDIENCE_REPLY_COOLDOWN_MS=45000;
 function takeNextReply(){
   const now=Date.now();
   for(let i=replyQueue.length-1;i>=0;i--){
@@ -64,20 +79,15 @@ function takeNextReply(){
       queuedReplyKeys.delete((queued.nickname+"|"+queued.comment).toLocaleLowerCase("tr"));
     }
   }
-  for(const [key,at] of lastViewerReplyAt)if(now-at>10*60*1000)lastViewerReplyAt.delete(key);
-  let scans=replyQueue.length;
-  while(scans-->0&&replyQueue.length){
-    const normalIndex=replyQueue.findIndex(item=>!item.priority);
-    const useNormal=normalIndex>=0&&(priorityReplyStreak>=3||!replyQueue[0].priority);
-    const item=replyQueue.splice(useNormal?normalIndex:0,1)[0];
-    const viewerKey=item.nickname.toLocaleLowerCase("tr");
-    if(!item.priority&&(now-(lastViewerReplyAt.get(viewerKey)||0)<VIEWER_REPLY_COOLDOWN_MS)){
-      replyQueue.push(item);
-      continue;
-    }
-    priorityReplyStreak=item.priority?priorityReplyStreak+1:0;
+  if(now-lastAudienceReplyAt<AUDIENCE_REPLY_COOLDOWN_MS)return null;
+  for(const [key,at] of lastViewerReplyAt)if(now-at>30*60*1000)lastViewerReplyAt.delete(key);
+  while(replyQueue.length){
+    const item=replyQueue.shift();
     queuedReplyKeys.delete((item.nickname+"|"+item.comment).toLocaleLowerCase("tr"));
-    if(!item.priority)lastViewerReplyAt.set(viewerKey,now);
+    const viewerKey=item.nickname.toLocaleLowerCase("tr");
+    if(now-(lastViewerReplyAt.get(viewerKey)||0)<VIEWER_REPLY_COOLDOWN_MS)continue;
+    lastViewerReplyAt.set(viewerKey,now);
+    lastAudienceReplyAt=now;
     return item;
   }
   return null;
@@ -222,8 +232,9 @@ function renderEvent(e){
     enqueueReply({nickname:e.nickname,comment:"Yayını paylaştı. Kısa ve samimi teşekkür et.",viewerMemory:e.viewerMemory,eventType:"share"},true);return;
   }
   if(e.type==="comment"){
-    addFeed(comments,"<b>"+esc(e.nickname)+"</b>: "+esc(e.comment)+"<small>Gerçek TikTok yorumu</small>");
-    enqueueReply({nickname:e.nickname,comment:e.comment,viewerMemory:e.viewerMemory,eventType:"comment"});
+    const score=commentQualityScore(e.comment);
+    addFeed(comments,"<b>"+esc(e.nickname)+"</b>: "+esc(e.comment)+"<small>"+(score>=3?"Seçilebilir yorum · "+score.toFixed(1)+" puan":"Yorum alındı · otomatik yanıta seçilmedi")+"</small>");
+    if(score>=3)enqueueReply({nickname:e.nickname,comment:e.comment,viewerMemory:e.viewerMemory,eventType:"comment",score});
   }
   if(e.type==="gift"){
     addFeed(gifts,"🎁 <b>"+esc(e.nickname)+"</b> · "+esc(e.giftName)+" ×"+e.repeatCount+"<small>"+e.diamonds+" elmas · Gerçek TikTok hediyesi</small>");
@@ -253,22 +264,10 @@ async function autopilotTick(){
  await askAI(hostTurn,dialoguePrompt);
 }
 function monitorBargeIn(){
-  if(!connected||autoPaused||aiBusy||!isSpeaking()||!currentSpeechStartedAt||interruptionAttempted)return;
-  if(Date.now()-currentSpeechStartedAt<14000)return;
-  // Normal comments wait for the current sentence to finish. Only priority live events may gently interrupt.
-  if(!replyQueue.some(item=>item.priority&&["gift","follow","share"].includes(item.eventType)))return;
-  const priorityIndex=replyQueue.findIndex(item=>item.priority&&["gift","follow","share"].includes(item.eventType));
-  if(priorityIndex<0)return;
-  const queued=replyQueue.splice(priorityIndex,1)[0];
-  queuedReplyKeys.delete((queued.nickname+"|"+queued.comment).toLocaleLowerCase("tr"));
-  priorityReplyStreak++;
-  interruptionAttempted=true;
-  const interruptedHost=currentSpeakingHost;
-  const nextHost=interruptedHost==="ali"?"veli":"ali";
-  const context="Seyircinin konuşma sırasında araya giren gerçek yorumu. Kullanıcı adı: "+queued.nickname+". Yorum/olay: "+queued.comment+". Önceki konuşma: "+lastContext+". Konuşmayı nazikçe böl, önce izleyiciye cevap ver ve sonra sohbete dön.";
-  askAI(nextHost,context,true).then(spoke=>{if(!spoke)retryReply(queued)});
+  // Hiçbir izleyici olayı sunucunun cümlesini kesmez.
+  return;
 }
-function startAutopilot(){if(autoTimer||autoPaused)return;autoTimer=setInterval(autopilotTick,2000);if(!bargeTimer)bargeTimer=setInterval(monitorBargeIn,2500)}
+function startAutopilot(){if(autoTimer||autoPaused)return;autoTimer=setInterval(autopilotTick,2000)}
 let viewerRefreshTimer=null;
 async function refreshViewerMemory(){
   const target=$("viewerMemory");if(!target)return;
