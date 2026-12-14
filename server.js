@@ -165,11 +165,12 @@ app.get("/api/stream", (req, res) => {
   clients.add(res);
   if (lastEventId) {
     const previousIndex = db.events.findIndex(item => item.id === lastEventId);
-    if (previousIndex >= 0) {
-      for (const item of db.events.slice(previousIndex + 1)) {
-        try { writeSse(res, "event", item, item.at); }
-        catch { clients.delete(res); break; }
-      }
+    // If the cursor aged out of the bounded event history, replay a recent
+    // window instead of silently losing every event after a long disconnect.
+    const replay = previousIndex >= 0 ? db.events.slice(previousIndex + 1) : db.events.slice(-100);
+    for (const item of replay) {
+      try { writeSse(res, "event", item, item.at); }
+      catch { clients.delete(res); break; }
     }
   }
   const heartbeat = setInterval(() => {
