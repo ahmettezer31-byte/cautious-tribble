@@ -21,7 +21,7 @@ button,a{display:inline-block;background:#b7833e;color:#17120b;border:0;border-r
 </style>
 </head>
 <body><main>
-<div class="head"><div><h1>🌾 İki Kafadar AI TV</h1><p class="sub">Sunucudan alınan gerçek durum. Örnek yorum, sahte izleyici veya uydurma bağlantı yok.</p></div><button id="refresh">Yenile</button></div>
+<div class="head"><div><h1>İKİ KAFADAR AI TV OMEGA</h1><p class="sub">Sunucudan alınan gerçek durum. Örnek yorum, sahte izleyici veya uydurma bağlantı yok.</p></div><button id="refresh">Yenile</button></div>
 <section class="panel">
  <div id="overall" aria-live="polite">Kontrol ediliyor…</div>
  <p id="summary" class="detail">Sunucu bileşenleri sorgulanıyor.</p>
@@ -34,8 +34,8 @@ button,a{display:inline-block;background:#b7833e;color:#17120b;border:0;border-r
 <p class="detail">Tam otonom yayın için bulutta tarayıcıdan bağımsız sahne üretimi, iki gerçekçi rigli karakter, konuşma/ses üretimi, gerçek TikTok LIVE bağlantısı ve RTMP aktarımının birlikte çalışması gerekir.</p></section>
 </main>
 <script>
-const labels={ready:"Çalışıyor",configured:"Ayar mevcut, uçtan uca test bekliyor",local:"Yerel ses motoru bulundu",waiting:"Bağlantı / test bekliyor","needs-config":"Kurulum gerekiyor","not-implemented":"Henüz geliştirilmedi"};
-function classFor(s){return s==="ready"?"ready":s==="configured"||s==="local"?"configured":s==="waiting"?"wait":s==="needs-config"||s==="not-implemented"?"bad":"unknown"}
+const labels={ready:"Çalışıyor",configured:"Ayar mevcut, uçtan uca test bekliyor",local:"Yerel ses motoru bulundu",waiting:"Bağlantı / test bekliyor",unsupported:"Resmî erişim yok", "needs-config":"Kurulum gerekiyor","not-implemented":"Henüz geliştirilmedi"};
+function classFor(s){return s==="ready"?"ready":s==="configured"||s==="local"?"configured":s==="waiting"?"wait":s==="needs-config"||s==="not-implemented"||s==="unsupported"?"bad":"unknown"}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 async function load(){
  const button=document.getElementById("refresh");button.disabled=true;
