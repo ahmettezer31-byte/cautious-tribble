@@ -200,6 +200,46 @@ app.post("/api/ai/line", async (req,res) => {
 
 
 
+
+app.get("/api/tts/status", (_, res) => res.json({
+  ready: !!(process.env.TTS_API_KEY || process.env.OPENAI_API_KEY),
+  provider: process.env.TTS_API_URL ? "custom-openai-compatible" : "openai-compatible",
+  model: process.env.TTS_MODEL || "gpt-4o-mini-tts"
+}));
+app.post("/api/tts", async (req, res) => {
+  const host = req.body.host === "veli" ? "veli" : "ali";
+  const input = String(req.body.text || "").trim().slice(0, 900);
+  if (!input) return res.status(400).json({ error: "Seslendirilecek metin boş." });
+  const apiKey = process.env.TTS_API_KEY || process.env.OPENAI_API_KEY;
+  if (!apiKey) return res.status(503).json({ error: "Sunucu taraflı TTS yapılandırılmadı. TTS_API_KEY veya OPENAI_API_KEY sunucu gizlisi eklenmeli." });
+  const endpoint = process.env.TTS_API_URL || "https://api.openai.com/v1/audio/speech";
+  const model = process.env.TTS_MODEL || "gpt-4o-mini-tts";
+  const voice = host === "ali" ? (process.env.TTS_VOICE_ALI || "onyx") : (process.env.TTS_VOICE_VELI || "nova");
+  const instructions = host === "ali"
+    ? "Speak Turkish (Turkey) naturally. Mature male presenter, warm deep resonant voice, measured pace, confident and witty. No regional accent."
+    : "Speak Turkish (Turkey) naturally. Energetic male presenter, brighter youthful tone, lively and curious, slightly quicker pace. No regional accent.";
+  try {
+    const upstream = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ model, voice, input, instructions, response_format: "mp3" }),
+      signal: AbortSignal.timeout(45000)
+    });
+    if (!upstream.ok) {
+      const detail = (await upstream.text()).slice(0, 500);
+      return res.status(502).json({ error: "TTS sağlayıcısı yanıt vermedi (HTTP " + upstream.status + "). " + detail });
+    }
+    const audio = Buffer.from(await upstream.arrayBuffer());
+    if (!audio.length || audio.length > 12 * 1024 * 1024) return res.status(502).json({ error: "TTS ses dosyası boş veya izin verilen boyutu aşıyor." });
+    res.setHeader("Content-Type", "audio/mpeg");
+    res.setHeader("Content-Length", String(audio.length));
+    res.setHeader("Cache-Control", "no-store");
+    res.send(audio);
+  } catch (error) {
+    res.status(502).json({ error: "TTS bağlantısı başarısız: " + String(error?.message || error).slice(0, 200) });
+  }
+});
+
 let broadcastProcess = null;
 let broadcastState = { running: false, startedAt: null, error: "", destinationConfigured: false };
 function authorized(req) {
