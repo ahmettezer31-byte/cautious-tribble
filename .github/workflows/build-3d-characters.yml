@@ -19,7 +19,7 @@ on:
         default: high
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -27,6 +27,8 @@ jobs:
     steps:
       - name: Depoyu indir
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Node.js kur
         uses: actions/setup-node@v4
@@ -43,6 +45,23 @@ jobs:
         run: |
           npx -y ara3d@0.9.0 export --params characters/goca-ali.json --formats glb --detail "${{ inputs.detail || 'high' }}" --animations idle,walk,run --out build/3d
           npx -y ara3d@0.9.0 export --params characters/kucuk-veli.json --formats glb --detail "${{ inputs.detail || 'high' }}" --animations idle,walk,run --out build/3d
+
+      - name: Modelleri web sitesine otomatik ekle
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p public/models
+          cp build/3d/Goca_Ali.glb public/models/Goca_Ali.glb
+          cp build/3d/K_k_Veli.glb public/models/K_k_Veli.glb
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/models/Goca_Ali.glb public/models/K_k_Veli.glb
+          if git diff --cached --quiet; then
+            echo "Modeller değişmedi."
+          else
+            git commit -m "Add generated Goca Ali and Kucuk Veli 3D models"
+            git push
+          fi
 
       - name: GLB modellerini indirilebilir paket olarak hazırla
         run: |
