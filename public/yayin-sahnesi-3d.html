@@ -1,65 +1,41 @@
 <!doctype html>
 <html lang="tr">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#080d15">
-<meta name="description" content="AL-SAT PEŞİNDE, Goca Ali ve Küçük Veli 3D televizyon stüdyosu">
-<title>AL-SAT PEŞİNDE | 3D YAYIN STÜDYOSU</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090d13">
+<meta name="description" content="AL-SAT PEŞİNDE canlı yayın stüdyosu">
+<title>AL-SAT PEŞİNDE | Gerçek Stüdyo</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#070b12;color:#f3eee5;font-family:Inter,system-ui,sans-serif}
-body{background:radial-gradient(ellipse at 50% 0,#263345 0,#0b111a 62%,#05080d 100%)}
-header{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:16px clamp(14px,3vw,38px);border-bottom:1px solid #ffffff22;background:#080d14eF}
-.brand{font-size:clamp(13px,2vw,19px);font-weight:900;letter-spacing:.14em;color:#ead2a8}.brand small{display:block;margin-top:5px;color:#aeb8c5;font-size:10px;letter-spacing:.24em}
-.live{font-size:10px;font-weight:900;letter-spacing:.12em;color:#f3c5c5;border:1px solid #b94b4b80;border-radius:99px;padding:9px 12px}
-main{width:min(1500px,100%);margin:auto;padding:clamp(12px,2.5vw,30px)}
-.intro{display:flex;justify-content:space-between;align-items:end;gap:16px;margin:0 0 16px}h1{margin:0;font-size:clamp(24px,4vw,46px);letter-spacing:.02em}h1 span{color:#d9b77f}.sub{margin:8px 0 0;color:#b9c3d0;font-size:13px}
-.panel{overflow:hidden;border:1px solid #d4b47b55;border-radius:18px;background:#080d14;box-shadow:0 30px 100px #000b}
-.model-stage{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 25%,#52684c,#17251d 72%);min-height:240px}
-.model-stage canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
-.model-stage-caption{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:space-around;pointer-events:none;color:#f3d18c;font-size:clamp(10px,1.4vw,16px);font-weight:900;letter-spacing:2px;text-shadow:0 2px 8px #000}
-.empty-model{position:absolute;inset:0;display:grid;place-items:center;color:#d6c59c;text-align:center;padding:20px;font-size:13px;pointer-events:none}
-.controls{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
-button,.upload{border:1px solid #ffffff2c;border-radius:10px;background:#152131;color:#f5eee2;padding:11px 16px;font-size:11px;font-weight:850;letter-spacing:.06em}
-button.active,button:hover,.upload:hover{background:#d2ad72;color:#17130d;border-color:#f1d8a7}
-.status{padding:12px 14px;border:1px solid #ffffff20;border-radius:12px;background:#0d1520;color:#c4cfdb;font-size:12px;line-height:1.6;margin-top:12px}
-.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.card{padding:16px;border:1px solid #ffffff1d;border-radius:14px;background:#101925}.card h2{margin:0 0 8px;color:#e4c28c;font-size:12px;letter-spacing:.12em}.card p{margin:0;color:#c3ccd7;font-size:13px;line-height:1.7}
-.model-pickers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}.model-pickers label{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid #ffffff20;border-radius:12px;background:#101925;color:#d9e0e8;font-size:12px}.model-pickers input{max-width:100%;font-size:11px;color:#ddd}
-footer{padding:18px 4px;color:#8592a2;font-size:11px;line-height:1.6}
-@media(max-width:700px){.intro{display:block}.cards,.model-pickers{grid-template-columns:1fr}.live{white-space:nowrap}.model-stage{min-height:190px}}
+:root{color-scheme:dark;--gold:#d9b77f;--white:#f7f4ee}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080c12;color:var(--white);font-family:Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+.studio{position:fixed;inset:0;background:#080c12}
+.studio img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center;display:block}
+.studio:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,8,13,.66),transparent 20%,transparent 72%,rgba(4,8,13,.62));pointer-events:none}
+.top{position:absolute;z-index:2;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:clamp(14px,2.2vw,28px) clamp(16px,3vw,42px)}
+.brand{font-size:clamp(12px,1.6vw,18px);font-weight:900;letter-spacing:.17em;color:#f4dfbd;text-shadow:0 2px 12px #000}
+.brand small{display:block;margin-top:6px;font-size:9px;letter-spacing:.24em;color:#e0d7c8}
+.state{padding:9px 13px;border:1px solid #ffffff55;border-radius:30px;background:#080d15a8;backdrop-filter:blur(12px);font-size:10px;font-weight:800;letter-spacing:.12em;color:#f2d9ac}
+.state:before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:#d6ad69;box-shadow:0 0 12px #d6ad69;vertical-align:1px}
+.bottom{position:absolute;z-index:2;left:clamp(16px,3vw,42px);right:clamp(16px,3vw,42px);bottom:clamp(16px,3vw,34px);display:flex;justify-content:space-between;align-items:end;gap:16px}
+.names{display:flex;gap:clamp(18px,5vw,64px);font-size:clamp(10px,1.2vw,14px);font-weight:900;letter-spacing:.2em;text-shadow:0 2px 10px #000}
+.names span{border-top:1px solid #d9b77f;padding-top:9px}
+.note{max-width:290px;text-align:right;color:#e7dfd2;font-size:10px;line-height:1.5;text-shadow:0 2px 8px #000}
+@media(max-width:620px){.studio img{object-position:center center}.top{align-items:flex-start}.state{font-size:8px;padding:8px}.bottom{align-items:flex-end}.note{max-width:145px;font-size:9px}.names{gap:15px;letter-spacing:.12em;font-size:9px}}
 </style>
 </head>
 <body>
-<header><div class="brand">AL-SAT PEŞİNDE <small>GOCA ALİ · KÜÇÜK VELİ · 3D YAYIN STÜDYOSU</small></div><div class="live">● STÜDYO ÖNİZLEMESİ</div></header>
-<main>
-<section class="intro"><div><h1>AL-SAT PEŞİNDE <span>3D STÜDYO</span></h1><p class="sub">İki sunucu, tek sahne. Goca Ali ve Küçük Veli aynı canlı yayın masasının başında.</p></div></section>
-<section class="panel">
- <div class="model-stage" id="modelStage">
-  <canvas id="modelCanvas" width="1280" height="720" aria-label="Goca Ali ve Küçük Veli 3D yayın stüdyosu"></canvas>
-  <div class="model-stage-caption"><span>GOCA ALİ</span><span>AL-SAT PEŞİNDE</span><span>KÜÇÜK VELİ</span></div>
- </div>
-</section>
-<div class="controls" aria-label="Kamera açıları">
- <button class="active" data-model-camera="wide">GENEL PLAN</button>
- <button data-model-camera="ali">GOCA ALİ YAKIN PLAN</button>
- <button data-model-camera="veli">KÜÇÜK VELİ YAKIN PLAN</button>
- <button data-model-camera="two">İKİLİ ÇEKİM</button>
-</div>
-<div class="status" id="modelStatus" role="status">3D stüdyo yükleniyor. Karakter modelleri sunucudan aranıyor...</div>
-<div class="status" id="modelDiagnostics">Karakter ve animasyon bilgileri yükleniyor...</div>
-<section class="cards">
- <article class="card"><h2>GOCA ALİ</h2><p>Orta yaşlı, bıyıklı sunucu. Sol koltukta, masanın arkasında.</p></article>
- <article class="card"><h2>KÜÇÜK VELİ</h2><p>Daha genç ve ince yapılı sunucu. Sağ koltukta, Goca Ali'nin karşısında.</p></article>
-</section>
-<section class="card" style="margin-top:14px">
- <h2>3D KARAKTER MODELLERİ</h2>
- <p>Projeye ait GLB modelleri otomatik yüklenir. İstersen kendi rigli GLB dosyalarını telefonundan seçerek ilgili karakterin yerine koyabilirsin.</p>
- <div class="model-pickers">
-  <label>GOCA ALİ GLB MODELİ<input id="aliModelFile" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json"></label>
-  <label>KÜÇÜK VELİ GLB MODELİ<input id="veliModelFile" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json"></label>
- </div>
-</section>
-<footer>Bu sayfa 3D stüdyo önizlemesidir. Tek başına TikTok'a yayın başlatmaz. Gerçek yayın için TikTok LIVE erişimi, RTMP bilgileri, ses üretimi ve sürekli çalışan yayın sunucusu ayrıca gereklidir. Karakterlerin gerçekçilik düzeyi kullanılan GLB modellerinin kalitesine ve rig yapısına bağlıdır.</footer>
+<main class="studio" aria-label="AL-SAT PEŞİNDE gerçekçi stüdyo önizlemesi">
+<img src="https://v3b.fal.media/files/b/0ab6710e/dfxBCylMgLARhL5VxDj9o_xx6FYCd8.jpg" alt="Gerçek televizyon stüdyosunda Goca Ali ve Küçük Veli">
+<header class="top">
+<div class="brand">AL-SAT PEŞİNDE<small>GOCA ALİ · KÜÇÜK VELİ</small></div>
+<div class="state">STÜDYO ÖNİZLEMESİ</div>
+</header>
+<footer class="bottom">
+<div class="names"><span>GOCA ALİ</span><span>KÜÇÜK VELİ</span></div>
+<div class="note">Fotogerçekçi stüdyo görseli. Bu ekran henüz canlı yayın başlatmaz.</div>
+</footer>
 </main>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
-<script type="module" src="/3d-stage.js"></script>
-</body></html>
+</body>
+</html>
