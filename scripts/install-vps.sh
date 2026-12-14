@@ -17,7 +17,7 @@ fi
 echo "=== İKİ KAFADAR AI TV OMEGA / VPS KURULUMU ==="
 apt-get update
 if ! command -v docker >/dev/null 2>&1; then
-  apt-get install -y docker.io
+  apt-get install -y ca-certificates curl git openssl docker.io
 fi
 systemctl enable --now docker
 if ! docker compose version >/dev/null 2>&1; then
