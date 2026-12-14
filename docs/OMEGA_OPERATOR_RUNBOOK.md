@@ -1,3 +1,12 @@
+## 5 saatlik yayın hedefi
+
+- Yayını başlatmadan önce Android telefonu şarja bağla; mümkünse kararlı Wi-Fi kullan.
+- Android Ayarlar > Uygulamalar > kullandığın tarayıcı > Pil bölümünde arka plan kısıtlamasını kapat veya sınırsız kullanım seçeneğini aç (menü adı telefona göre değişebilir).
+- Tarayıcı sekmesini kapatma, başka uygulamaya geçip uzun süre bekletme ve ekran kilidini devreye sokma. Sayfadaki ekran kilidi talebi desteklenirse ekran açık kalır.
+- Önce TikTok LIVE'ı kendin başlat, sonra OMEGA bağlantısını ve medya kaynağını kur, son olarak RTMP aktarımını başlat.
+- Paneldeki sayaç beş saatlik hedefe kalan süreyi gösterir. Beş saat dolunca aktarımı otomatik kesmez.
+- Bu sayaç kesintisiz yayın garantisi değildir. Mobil internet, TikTok, tarayıcı, telefon sıcaklığı, pil ve barındırma sunucusu kaynaklı kesintiler olabilir.
+
 # OMEGA operator runbook
 
 This guide describes the real operating sequence. A green panel indicator means only the check named by that indicator passed; it does not mean TikTok has started a broadcast.
