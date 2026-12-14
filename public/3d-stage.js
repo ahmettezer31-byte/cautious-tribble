@@ -20,6 +20,47 @@ if(canvas&&status){
  floor.rotation.x=-Math.PI/2;floor.position.y=-1.65;floor.receiveShadow=true;scene.add(floor);
  const grid=new THREE.GridHelper(10,20,0x8b774d,0x53664a);grid.position.y=-1.63;scene.add(grid);
  const loader=new GLTFLoader(),slots={ali:null,veli:null},mixers=[];
+ const poseState={ali:"ready",veli:"ready"},blinkState={ali:{next:2.4,phase:0},veli:{next:3.1,phase:0}};
+ const morphs={ali:[],veli:[]},heads={ali:[],veli:[]};
+ function scanRig(name,root){
+  morphs[name]=[];heads[name]=[];
+  root.traverse(o=>{
+   if(o.isBone&&/(head|neck|kafa|boyun)/i.test(o.name))heads[name].push({bone:o,base:o.rotation.y});
+   if(o.isMesh&&o.morphTargetDictionary&&o.morphTargetInfluences){
+    for(const [key,index] of Object.entries(o.morphTargetDictionary)){
+     const k=key.toLowerCase().replace(/[^a-z0-9]/g,"");let kind=null;
+     if(/blink|eyedown|eyelidclose|göz/.test(k))kind="blink";
+     else if(/jawopen|mouthopen|visemeaa|visemeah|visemeoh|moutha|moutho|aah/.test(k))kind="mouth";
+     else if(/smile|happy|mouthsmile/.test(k))kind="smile";
+     else if(/frown|sad/.test(k))kind="sad";
+     if(kind)morphs[name].push({mesh:o,index,kind});
+    }
+   }
+  });
+ }
+ function setHostPose(name,pose){
+  if(!slots[name])return;poseState[name]=pose||"ready";
+  const other=name==="ali"?"veli":"ali";
+  if(pose!=="ready"&&pose!=="listening")poseState[other]="listening";
+  else if(pose==="ready")poseState[other]="ready";
+ }
+ function animateFace(name,t,dt){
+  const pose=poseState[name],talking=["talking","explaining","laughing"].includes(pose);
+  for(const m of morphs[name]){
+   const current=m.mesh.morphTargetInfluences[m.index]||0;let target=0;
+   if(m.kind==="mouth"&&talking)target=pose==="laughing"?.22:.12+Math.max(0,Math.sin(t*13+(name==="ali"?0:1.4)))*.58;
+   if(m.kind==="smile"&&(pose==="laughing"||pose==="explaining"))target=pose==="laughing"?.8:.22;
+   if(m.kind==="sad"&&pose==="listening")target=.12;
+   if(m.kind==="blink"){const b=blinkState[name];target=b.phase>0?Math.min(1,b.phase/.075,1):0}
+   m.mesh.morphTargetInfluences[m.index]=THREE.MathUtils.damp(current,target,18,dt);
+  }
+  const b=blinkState[name];b.phase-=dt;if(b.phase<=0&&t>=b.next){b.phase=.13;b.next=t+2.2+Math.abs(Math.sin(t*(name==="ali"?1.3:1.7)))*3.4}
+  for(const h of heads[name]){
+   const offset=pose==="listening"?(name==="ali" ? -.16 : .16):(pose==="talking"||pose==="explaining" ? .035*Math.sin(t*2) : 0);
+   h.bone.rotation.y=THREE.MathUtils.damp(h.bone.rotation.y,h.base+offset,5,dt);
+  }
+ }
+
  function disposeSlot(name){const old=slots[name];if(!old)return;scene.remove(old.group);old.mixer?.stopAllAction();old.group.traverse(o=>{if(o.isMesh){o.geometry?.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose()}});if(old.url)URL.revokeObjectURL(old.url);slots[name]=null}
  function fitModel(root,x){const box=new THREE.Box3().setFromObject(root);const size=box.getSize(new THREE.Vector3());const center=box.getCenter(new THREE.Vector3());const max=Math.max(size.x,size.y,size.z)||1;root.scale.setScalar(2.65/max);root.position.set(x-center.x*root.scale.x,-1.62-box.min.y*root.scale.y,0);root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.FrontSide}}})}
  async function loadModel(name,file){
@@ -29,7 +70,7 @@ if(canvas&&status){
   try{
    const gltf=await loader.loadAsync(url);const root=gltf.scene;const group=new THREE.Group();group.add(root);fitModel(root,name==="ali"?-1.65:1.65);scene.add(group);
    let mixer=null;if(gltf.animations?.length){mixer=new THREE.AnimationMixer(root);gltf.animations.forEach(clip=>mixer.clipAction(clip).play());mixers.push(mixer)}
-   slots[name]={group,mixer,url,clips:gltf.animations||[]};
+   slots[name]={group,mixer,url,clips:gltf.animations||[]};scanRig(name,root);
    const names=Object.entries(slots).filter(([,v])=>v).map(([k])=>k==="ali"?"Goca Ali":"Küçük Veli");
    status.textContent=names.join(" ve ")+" 3D modeli yüklendi. "+(gltf.animations?.length?gltf.animations.length+" animasyon klibi bulundu.":"Animasyon klibi bulunamadı; model sabit durabilir.");
    const empty=stage.querySelector(".empty-model");if(empty)empty.remove();
@@ -39,8 +80,8 @@ if(canvas&&status){
  document.getElementById("veliModelFile")?.addEventListener("change",e=>loadModel("veli",e.target.files?.[0]));
  const empty=document.createElement("div");empty.className="empty-model";empty.textContent="İki karakterin .GLB / .GLTF modellerini seçerek 3D sahneye yükle.";stage.append(empty);
  const clock=new THREE.Clock();
- function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);mixers.forEach(m=>m.update(dt));renderer.render(scene,camera)}
+ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;mixers.forEach(m=>m.update(dt));animateFace("ali",t,dt);animateFace("veli",t,dt);renderer.render(scene,camera)}
  animate();
- window.Omega3D={renderer,scene,slots,getCanvas:()=>canvas,hasModel:name=>!!slots[name]};
+ window.Omega3D={renderer,scene,slots,getCanvas:()=>canvas,hasModel:name=>!!slots[name],setHostPose,poseState,morphs};
  window.addEventListener("resize",()=>{renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.render(scene,camera)});
 }
