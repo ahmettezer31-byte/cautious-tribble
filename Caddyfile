@@ -1,0 +1,13 @@
+{
+  email {$ACME_EMAIL}
+}
+
+{$OMEGA_HOST} {
+  encode zstd gzip
+  reverse_proxy omega:3000
+}
+
+{$MEDIAMTX_HOST} {
+  encode zstd gzip
+  reverse_proxy mediamtx:8889
+}
