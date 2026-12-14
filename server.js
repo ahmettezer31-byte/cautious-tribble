@@ -30,7 +30,7 @@ function pruneSeen(map, ttlMs) { const now=Date.now(); for (const [key,at] of ma
 
 app.use(express.json({ limit: "1mb" }));
 app.use(express.static(path.join(__dirname, "public")));
-app.get("/api/status", (_, res) => res.json({ ...liveStatus, eventCount: db.events.length, rememberedLines: db.lines.length, topSupporters: topList() }));
+app.get("/api/status", (_, res) => res.json({ ...liveStatus, eventCount: db.events.length, commentCount: db.events.filter(x=>x.type==="comment").length, giftCount: db.events.filter(x=>x.type==="gift").length, rememberedLines: db.lines.length, topSupporters: topList() }));
 app.get("/api/events", (_, res) => res.json(db.events.slice(-100).reverse()));
 app.get("/api/history", (_, res) => res.json({ lines: db.lines.slice(-100), sessionStartedAt: db.sessionStartedAt }));
 
