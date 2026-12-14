@@ -16,7 +16,7 @@ Panel varsayılan olarak `@2kafadaralsat` hesabını arar. İstersen kullanıcı
 **Önemli sınırlar**
 - Bu proje TikTok'un resmî LIVE yorum/hediye API'sini kullanmaz. `tiktok-live-connector` adlı resmî olmayan Webcast istemcisini kullanır. TikTok protokol değişikliklerinde çalışmayabilir veya bağlantı reddedilebilir.
 - TikTok hesabında canlı yayın açma işlemini bu uygulama otomatik yapamaz. Kullanıcı canlı yayını TikTok uygulamasından başlatmalıdır. Herkese açık, garantili bir otomatik yayın başlatma yetkisi yoktur.
-- Gerçek yorum, hediye ve beğeni olayları yalnızca bağlantı başarılıysa gösterilir. Sahte yorum/hediye eklenmez.
+- Gerçek yorum, hediye, beğeni, takip, paylaşım ve izleyici sayısı olayları yalnızca bağlantı başarılıysa gösterilir. Sahte yorum/hediye eklenmez. TikTok connector 2.6 modern payload alanları kullanılır.
 - Karakterler şu an basit sahne temsilleridir. Mevcut karakter görselleri, gerçek 3D rig ve dudak senkronizasyonu henüz projeye eklenmemiştir.
 - Tarayıcı konuşması cihazın Türkçe seslerine bağlıdır. İki ayrı profesyonel ses veya yayın videosuna otomatik ses bindirme garantisi yoktur.
 
