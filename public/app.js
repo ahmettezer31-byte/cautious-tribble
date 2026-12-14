@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id);
 const comments=$("comments"),gifts=$("gifts");
-let source=null, connected=false, hostTurn="ali", voiceList=[], mediaAudioContext=null, mediaMixDestination=null, mediaMicSource=null, activeMouthAnalyser=null, currentSpeakingHost="", currentSpeechAudio=null, audioSpeaking=false, lastContext="Yayın yeni başladı. İzleyicilere hoş geldiniz deyin.", replyQueue=[], aiBusy=false, autoTimer=null, reconnectTimer=null, autoPaused=false;
+let source=null, connected=false, hostTurn="ali", voiceList=[], mediaAudioContext=null, mediaMixDestination=null, mediaMicSource=null, activeMouthAnalyser=null, currentSpeakingHost="", currentSpeechAudio=null, currentSpeechUrl="", audioSpeaking=false, lastContext="Yayın yeni başladı. İzleyicilere hoş geldiniz deyin.", replyQueue=[], aiBusy=false, autoTimer=null, reconnectTimer=null, autoPaused=false;
 const savedUsername=()=>{try{return localStorage.getItem("omega_tiktok_autoconnect_disabled")==="1"?"":(localStorage.getItem("omega_tiktok_username")||"2kafadaralsat")}catch{return "2kafadaralsat"}};
 function addFeed(el,html){const empty=el.querySelector(".empty");if(empty)empty.remove();const d=document.createElement("div");d.className="event";d.innerHTML=html;el.prepend(d);while(el.children.length>60)el.lastChild.remove()}
 function setStatus(s){connected=!!s.connected;if($("likeCount"))$("likeCount").textContent=String(s.likesReceived||0);if($("commentCount"))$("commentCount").textContent=String(s.commentCount||0);if($("giftCount"))$("giftCount").textContent=String(s.giftCount||0);if($("viewerCount"))$("viewerCount").textContent=s.viewers==null?"—":String(s.viewers);if($("followCount"))$("followCount").textContent=String(s.followsReceived||0);if($("shareCount"))$("shareCount").textContent=String(s.sharesReceived||0);const badge=$("liveBadge");badge.textContent=connected?"● TİKTOK CANLI YAYIN BAĞLI":s.connecting?"● BAĞLANIYOR":"● TİKTOK BAĞLI DEĞİL";badge.className="badge "+(connected?"on":"off");$("connectionText").textContent=connected?"@"+s.username+" hesabının LIVE yayını izleniyor. Gerçek olaylar bekleniyor.":s.error?"Bağlantı hatası: "+s.error:"Bağlantı yok. Gerçek veri alınmıyor.";if(connected&&!autoTimer&&!autoPaused){startAutopilot();$("autoToggle").textContent="OTOPİLOTU DURAKLAT"}if(!connected&&autoTimer){clearInterval(autoTimer);autoTimer=null}if(!connected)$("autoToggle").textContent="OTOPİLOTU DEVAM ETTİR"}
@@ -16,6 +16,7 @@ function isSpeaking(){return audioSpeaking||("speechSynthesis"in window&&speechS
 function stopCurrentSpeech(){
   if("speechSynthesis"in window)speechSynthesis.cancel();
   if(currentSpeechAudio){currentSpeechAudio.pause();currentSpeechAudio.src="";currentSpeechAudio=null}
+  if(currentSpeechUrl){URL.revokeObjectURL(currentSpeechUrl);currentSpeechUrl=""}
   audioSpeaking=false;currentSpeakingHost="";activeMouthAnalyser=null;
   document.querySelectorAll(".host").forEach(x=>x.classList.remove("talking"));
 }
@@ -31,22 +32,24 @@ async function say(host,text){
     const response=await fetch("/api/tts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({host,text})});
     if(!response.ok){const j=await response.json().catch(()=>({}));throw new Error(j.error||"Ses üretilemedi.")}
     const blob=await response.blob();
-    const url=URL.createObjectURL(blob);
+    const url=URL.createObjectURL(blob);currentSpeechUrl=url;
     const audio=new Audio(url);audio.preload="auto";currentSpeechAudio=audio;audioSpeaking=true;currentSpeakingHost=host;
+    let cleanupAudioGraph=()=>{};
     if(mediaAudioContext&&mediaMixDestination){
       await mediaAudioContext.resume();
       const node=mediaAudioContext.createMediaElementSource(audio);
       const analyser=mediaAudioContext.createAnalyser();analyser.fftSize=256;activeMouthAnalyser=analyser;
       node.connect(analyser);analyser.connect(mediaAudioContext.destination);analyser.connect(mediaMixDestination);
-      audio.onended=()=>{node.disconnect();analyser.disconnect();activeMouthAnalyser=null};
+      cleanupAudioGraph=()=>{try{node.disconnect();analyser.disconnect()}catch{}activeMouthAnalyser=null};
     }
     await audio.play();
-    await new Promise((resolve,reject)=>{audio.onended=resolve;audio.onerror=()=>reject(new Error("Ses dosyası oynatılamadı."))});
-    audio.pause();audio.src="";URL.revokeObjectURL(url);
+    await new Promise((resolve,reject)=>{audio.onended=()=>{cleanupAudioGraph();resolve()};audio.onerror=()=>{cleanupAudioGraph();reject(new Error("Ses dosyası oynatılamadı."))}});
+    audio.pause();audio.src="";URL.revokeObjectURL(url);currentSpeechUrl="";
     currentSpeechAudio=null;audioSpeaking=false;currentSpeakingHost="";activeMouthAnalyser=null;hostEl.classList.remove("talking");
     return true;
   }catch(error){
     if(currentSpeechAudio){currentSpeechAudio.pause();currentSpeechAudio.src="";currentSpeechAudio=null}
+    if(currentSpeechUrl){URL.revokeObjectURL(currentSpeechUrl);currentSpeechUrl=""}
     audioSpeaking=false;currentSpeakingHost="";activeMouthAnalyser=null;hostEl.classList.remove("talking");
     if(mediaPc&&mediaPc.connectionState==="connected"){
       $("voiceStatus").textContent="Yayın sesine TTS eklenemedi: "+error.message;
@@ -76,6 +79,7 @@ $("autoToggle").onclick=()=>{autoPaused=!autoPaused;if(autoPaused){if(autoTimer)
 $("sayManual").onclick=()=>{const t=$("manualLine").value.trim();if(t){say("ali",t);$("manualLine").value=""}};
 $("username").value=savedUsername()||"2kafadaralsat";
 listen();
+fetch("/api/tts/status").then(r=>r.json()).then(s=>{$("voiceStatus").textContent=s.provider==="local-espeak-ng"?"Sunucu Türkçe ses motoru hazır. Ali ve Veli ayrı tonlarda konuşur; yayın sesi WebRTC ses kanalına eklenir.":"Bulut TTS motoru hazır: "+s.model}).catch(()=>{$("voiceStatus").textContent="Ses motoru durumu alınamadı."});
 fetch("/api/status").then(r=>r.json()).then(async s=>{setStatus(s);renderTop(s.topSupporters||[]);if(!s.connected&&savedUsername())await connect(savedUsername())}).catch(()=>{if(savedUsername())connect(savedUsername())});
 fetch("/api/events").then(r=>r.json()).then(items=>items.reverse().forEach(renderEvent)).catch(()=>{});
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
