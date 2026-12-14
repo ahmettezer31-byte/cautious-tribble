@@ -6,8 +6,8 @@
 <style>
 :root{color-scheme:dark;--gold:#d8ad70;--line:rgba(226,196,145,.24)}
 *{box-sizing:border-box}
-body{margin:0;background:#0a100d;color:#f7f1e6;font:14px/1.45 Inter,system-ui,Arial,sans-serif;overflow:hidden}
-#stage{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 12%,#536c55 0%,#1d3025 45%,#080d0a 100%)}
+body{margin:0;background:#050708;color:#f7f1e6;font:14px/1.45 Inter,system-ui,Arial,sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 18%,#26343a 0%,#10191d 48%,#050708 100%)}
 canvas{display:block;width:100%;height:100%}
 .panel{position:fixed;z-index:2;left:clamp(12px,2vw,28px);right:clamp(12px,2vw,28px);top:clamp(12px,2vw,26px);display:flex;gap:9px;align-items:center;flex-wrap:wrap;padding:11px 13px;border:1px solid var(--line);border-radius:19px;background:linear-gradient(135deg,rgba(10,18,14,.88),rgba(24,35,27,.72));backdrop-filter:blur(18px);box-shadow:0 16px 48px #0007;pointer-events:none}
 .panel>*{pointer-events:auto}
@@ -28,18 +28,18 @@ button.primary{background:linear-gradient(135deg,#d9b477,#a8793f);border-color:#
 <div class="panel"><div class="brand">İKİ KAFADAR  /  AI BROADCAST STUDIO</div>
 <button id="aliTalk">Goca Ali konuşsun</button><button id="veliTalk">Küçük Veli konuşsun</button><button id="both">İkisi konuşsun</button><button id="stop">Durdur</button>
 <button class="primary" id="exportAli">Goca Ali GLB</button><button class="primary" id="exportVeli">Küçük Veli GLB</button><span id="status">3D sahne hazırlanıyor…</span></div>
-<div class="note">Bu ücretsiz prototipte karakterler 3D geometriler ve eklemli hiyerarşik rig ile oluşturulur. GLB düğmeleri karakter modellerini dışa aktarır. Bu henüz fotogerçekçi insan taraması veya profesyonel yüz rig'i değildir.</div>
+<div class="note">Sinematik yayın sahnesi: koyu akustik duvarlar, LED paneller, tavan ışık barları, metalik masa ve sinema ton eşleme. Karakterler şu an prosedürel 3D modellerdir; fotogerçekçi dijital insan taraması ve profesyonel yüz rig'i değildir.</div>
 <script type="module">
 import * as THREE from 'three';
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
 const host=document.getElementById('stage');
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9db5a0);scene.fog=new THREE.Fog(0x9db5a0,18,42);
-const camera=new THREE.PerspectiveCamera(36,innerWidth/innerHeight,.1,100);camera.position.set(0,4.0,13.6);camera.lookAt(0,2.05,-.15);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xe8f3e8,0x554332,1.65));
-const warmFill=new THREE.PointLight(0xffd5a0,1.15,18);warmFill.position.set(-4,5,4);scene.add(warmFill);
-const coolRim=new THREE.PointLight(0x9bb8a5,1.35,20);coolRim.position.set(5,5,-2);scene.add(coolRim);
-const sun=new THREE.DirectionalLight(0xffe2b5,2.45);sun.position.set(-5,9,7);sun.castShadow=true;scene.add(sun);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x10191d);scene.fog=new THREE.Fog(0x10191d,22,48);
+const camera=new THREE.PerspectiveCamera(36,innerWidth/innerHeight,.1,100);camera.position.set(0,3.65,14.8);camera.lookAt(0,2.15,-.5);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xc8d7e2,0x15191d,1.05));
+const warmFill=new THREE.SpotLight(0xffd7ad,105,28,Math.PI/5,.55,1.4);warmFill.position.set(-4,7,5);warmFill.target.position.set(-1,1.8,0);warmFill.castShadow=true;scene.add(warmFill,warmFill.target);
+const coolRim=new THREE.SpotLight(0x9bb8d2,95,30,Math.PI/4,.6,1.3);coolRim.position.set(5,7,-2);coolRim.target.position.set(1,2,0);scene.add(coolRim,coolRim.target);
+const sun=new THREE.DirectionalLight(0xffe5c9,2.0);sun.position.set(-5,9,7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-10;sun.shadow.camera.right=10;sun.shadow.camera.top=10;sun.shadow.camera.bottom=-10;scene.add(sun);
 const mat=(c,rough=.78)=>new THREE.MeshStandardMaterial({color:c,roughness:rough});
 const wood=mat(0x765032),darkWood=mat(0x3d2a1c),cream=mat(0xe8d8b6),green=mat(0x526d45),red=mat(0x9d4938),skin=mat(0xc98c68),skin2=mat(0xd8a27c),black=mat(0x211b18),white=mat(0xf3eee4),blue=mat(0x354f69),metal=mat(0x282c2b,.35);
 function box(parent,name,x,y,z,sx,sy,sz,m){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.name=name;o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
@@ -93,12 +93,12 @@ function makeHost(name,x,young=false){
  return {root,rig,head,mouth,arms,name};
 }
 function sideOffset(x){return x<0?-.78:.78}
-const ground= new THREE.Mesh(new THREE.PlaneGeometry(60,60),mat(0x667b58));ground.rotation.x=-Math.PI/2;ground.position.y=0;ground.receiveShadow=true;scene.add(ground);
-const back=box(scene,'Barn_Back',0,3.3,-4,18,7,.35,mat(0x765d43));
-for(let x=-7;x<=7;x+=2.2){box(scene,'Barn_Beam',x,3.3,-3.78,.12,7,.16,darkWood)}
-for(let x=-6;x<=6;x+=4){box(scene,'Window',x,3.7,-3.72,1.45,1.5,.08,mat(0x9fb9a3))}
-const roof= new THREE.Mesh(new THREE.ConeGeometry(10,2.4,4),mat(0x493b30));roof.position.set(0,7.9,-4);roof.rotation.y=Math.PI/4;roof.scale.set(1,.6,.6);scene.add(roof);
-box(scene,'Broadcast_Table',0,1.08,.15,5.4,.28,1.35,wood);box(scene,'Table_Front',0,.72,.55,5.3,.5,.18,darkWood);
+const ground= new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({color:0x171e21,roughness:.24,metalness:.28}));ground.rotation.x=-Math.PI/2;ground.position.y=0;ground.receiveShadow=true;scene.add(ground);
+const back=box(scene,'Studio_Backwall',0,3.3,-4,18,7,.35,mat(0x172329,.88));
+for(let x=-7;x<=7;x+=2.2){box(scene,'Architectural_Rib',x,3.3,-3.78,.10,7,.16,mat(0x344148,.48))}
+for(let x=-6;x<=6;x+=4){box(scene,'Acoustic_LED_Panel',x,3.65,-3.70,1.55,2.25,.09,mat(0x243d43,.3));box(scene,'LED_Accent',x,3.65,-3.63,.035,2.0,.03,mat(0xb98c58,.3))}
+box(scene,'Studio_Ceiling',0,7,-2,18,.22,8,mat(0x101619));for(let x=-6;x<=6;x+=3){const bar=box(scene,'Ceiling_Light_Bar',x,6.82,1,.12,.08,5,mat(0xc18f53,.28));const glow=new THREE.PointLight(0xffd6a1,18,10);glow.position.set(x,6.5,1);scene.add(glow)}
+box(scene,'Broadcast_Table',0,1.08,.15,5.4,.28,1.35,mat(0x242a2b,.24));box(scene,'Table_Front',0,.72,.55,5.3,.5,.18,mat(0x111719,.34));box(scene,'Table_Gold_Inlay',0,.94,.642,4.95,.025,.025,mat(0xb98a4e,.25));
 const ali=makeHost('Goca_Ali',-1.65,false),veli=makeHost('Kucuk_Veli',1.65,true);
 ali.root.scale.setScalar(1.02);veli.root.scale.setScalar(.91);
 function makeSign(txt,x){const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#1b2b20';ctx.fillRect(0,0,512,128);ctx.strokeStyle='#c99b57';ctx.lineWidth=8;ctx.strokeRect(5,5,502,118);ctx.fillStyle='#fff1d6';ctx.font='bold 54px Arial';ctx.textAlign='center';ctx.fillText(txt,256,82);const tex=new THREE.CanvasTexture(c);const m=new THREE.Mesh(new THREE.PlaneGeometry(2.5,.62),new THREE.MeshBasicMaterial({map:tex,transparent:true}));m.position.set(x,4.6,-3.55);scene.add(m)}
@@ -114,5 +114,5 @@ function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime()
  renderer.render(scene,camera)}
 animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-document.getElementById('status').textContent='3D sahne hazır · eklemli karakter grupları etkin';
+document.getElementById('status').textContent='Sinematik stüdyo hazır · yüksek kalite gölgelendirme';
 </script></body></html>
