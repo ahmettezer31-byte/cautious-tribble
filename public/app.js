@@ -59,7 +59,7 @@ async function say(host,text){
     }
     if(!("speechSynthesis"in window)){$("voiceStatus").textContent=error.message;return false}
     $("voiceStatus").textContent="Sunucu TTS çalışmadı, cihazın yerel sesi kullanılıyor. Bu yerel ses TikTok'a aktarılmaz.";
-    const utterance=new SpeechSynthesisUtterance(text);utterance.lang="tr-TR";utterance.rate=host==="ali"?.91:1.04;utterance.pitch=host==="ali"?.82:1.08;
+    setHostPose(host, /\b(güldüm|güldük|kahkaha|komik|şaka)\b/i.test(text)?"laughing":(/\b(bak|şöyle|anlatayım|dikkat|şimdi)\b/i.test(text)?"explaining":"talking"));const utterance=new SpeechSynthesisUtterance(text);utterance.lang="tr-TR";utterance.rate=host==="ali"?.91:1.04;utterance.pitch=host==="ali"?.82:1.08;
     const voices=voiceList.length?voiceList:speechSynthesis.getVoices();const tr=voices.filter(v=>(v.lang||"").toLowerCase().startsWith("tr"));
     const selected=$(host==="veli"?"veliVoice":"aliVoice")?.value;const fallback=tr.length?tr:voices;
     const chosen=selected?fallback.find(v=>v.name===selected):fallback[host==="ali"?0:Math.min(1,fallback.length-1)];if(chosen)utterance.voice=chosen;
