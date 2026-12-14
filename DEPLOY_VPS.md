@@ -14,7 +14,8 @@ This project needs a continuously running Docker VPS. GitHub alone cannot host t
 2. Copy `.env.production.example` to `.env`.
 3. Edit `.env`: set OMEGA_HOST, MEDIAMTX_HOST and ACME_EMAIL to your real DNS names/email.
 4. Generate a private admin token on the VPS with `openssl rand -hex 32`. Put it in OMEGA_ADMIN_TOKEN in `.env`. Never paste it into chat or commit it.
-5. Optionally set AI_API_URL, AI_API_KEY and AI_MODEL on the VPS. Without these values the app cannot generate new AI dialogue. The built-in espeak-ng voice only reads supplied text.
+5. Optionally set AI_API_URL, AI_API_KEY and AI_MODEL on the VPS. AI_API_URL must be an OpenAI Chat Completions-compatible endpoint (for example `https://api.openai.com/v1/chat/completions`), and the model must accept the `messages` request format. Without all three values the app cannot generate new AI dialogue. The built-in espeak-ng voice only reads supplied text; it does not create dialogue.
+6. For cloud speech, optionally set TTS_API_URL and TTS_API_KEY to an OpenAI-compatible `/audio/speech` endpoint. Otherwise the Docker image uses local espeak-ng.
 6. Start the stack: `docker compose up -d --build`.
 7. Check services: `docker compose ps`; logs: `docker compose logs -f omega mediamtx caddy`.
 8. Open `https://OMEGA_HOST` on the Android phone.
