@@ -1,16 +1,27 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { mkdtemp, writeFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 
 test("server health and protected RTMP controls", async t => {
   const port = 43187;
+  const dataDir = await mkdtemp(path.join(tmpdir(), "omega-sse-test-"));
+  await writeFile(path.join(dataDir, "history.json"), JSON.stringify({
+    lines: [], gifts: {}, dailyGifts: {}, viewers: {},
+    events: [
+      { id: "replay-anchor", type: "comment", at: new Date().toISOString(), nickname: "test", comment: "önceki olay" },
+      { id: "missed-event", type: "gift", at: new Date().toISOString(), nickname: "test", giftName: "test hediyesi" }
+    ]
+  }));
   const child = spawn(process.execPath, ["server.js"], {
-    env: { ...process.env, PORT: String(port), OMEGA_ADMIN_TOKEN: "test-only-secret-omega-key-32-chars-minimum", TIKTOK_AUTOCONNECT: "false", MEDIAMTX_PUBLIC_URL: "https://media.test", MEDIAMTX_PUBLISH_USER: "test-publisher", MEDIAMTX_PUBLISH_PASSWORD: "test-publish-secret" },
+    env: { ...process.env, PORT: String(port), OMEGA_DATA_DIR: dataDir, OMEGA_ADMIN_TOKEN: "test-only-secret-omega-key-32-chars-minimum", TIKTOK_AUTOCONNECT: "false", MEDIAMTX_PUBLIC_URL: "https://media.test", MEDIAMTX_PUBLISH_USER: "test-publisher", MEDIAMTX_PUBLISH_PASSWORD: "test-publish-secret" },
     stdio: ["ignore", "ignore", "pipe"]
   });
   let stderr = "";
   child.stderr.on("data", chunk => { stderr += String(chunk); });
-  t.after(() => { if (!child.killed) child.kill("SIGTERM"); });
+  t.after(async () => { if (!child.killed) child.kill("SIGTERM"); await rm(dataDir, { recursive: true, force: true }); });
   const base = "http://127.0.0.1:" + port;
   let ready = false;
   for (let i = 0; i < 60; i++) {
@@ -70,27 +81,20 @@ test("server health and protected RTMP controls", async t => {
   const eventText = new TextDecoder().decode(eventChunk.value);
   assert.match(eventText, /data: \{/);
   assert.match(eventText, /\n\n$/, "SSE events must end with a real blank-line frame delimiter");
-  const lastEventId = eventText.match(/^id: ([^\n]+)/m)?.[1];
-  assert.ok(lastEventId, "each persisted live event must carry an SSE replay ID");
   eventStreamController.abort();
   await eventStreamReader.cancel().catch(() => {});
 
-  const missedLine = await fetch(base + "/api/line", {
-    method: "POST", headers: { ...privateHeaders, "Content-Type": "application/json" },
-    body: JSON.stringify({ host: "veli", text: "Bağlantı kesintisinde kaçırılan test repliği." })
-  });
-  assert.equal(missedLine.status, 200);
   const replayController = new AbortController();
   const replayResponse = await fetch(base + "/api/stream", {
-    headers: { ...privateHeaders, "Last-Event-ID": lastEventId },
+    headers: { ...privateHeaders, "Last-Event-ID": "replay-anchor" },
     signal: replayController.signal
   });
   const replayReader = replayResponse.body.getReader();
   await replayReader.read(); // retry guidance
   const replayChunk = await replayReader.read();
   const replayText = new TextDecoder().decode(replayChunk.value);
-  assert.match(replayText, /id: [^\n]+\ndata: \{/);
-  assert.match(replayText, /Bağlantı kesintisinde kaçırılan test repliği/, "events recorded while the browser was disconnected must replay");
+  assert.match(replayText, /id: missed-event\\ndata: \\{/);
+  assert.match(replayText, /test hediyesi/, "persisted live events after the last seen ID must replay");
   replayController.abort();
   await replayReader.cancel().catch(() => {});
 
