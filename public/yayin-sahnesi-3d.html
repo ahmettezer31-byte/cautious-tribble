@@ -1,81 +1,58 @@
 <!doctype html>
 <html lang="tr">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#090d12">
-<meta name="description" content="Goca Ali ve Küçük Veli ile AL-SAT PEŞİNDE TALK SHOW">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080d15"><meta name="description" content="AL-SAT PEŞİNDE Talk Show sinematik yayın sahnesi">
 <title>AL-SAT PEŞİNDE | TALK SHOW</title>
 <style>
-:root{color-scheme:dark;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-*{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:#080c12;color:#f6f2e9}
-body{min-height:100vh;background:radial-gradient(ellipse at 50% 0,#263244 0,#111923 42%,#080c12 100%)}
-header{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px clamp(14px,3vw,38px);border-bottom:1px solid #ffffff20;background:#080d14d9;backdrop-filter:blur(18px)}
-.brand{font-size:clamp(13px,2vw,19px);font-weight:900;letter-spacing:.13em;color:#f4d59a}
-.brand span{display:block;margin-top:5px;color:#cbd2dd;font-size:10px;letter-spacing:.25em;font-weight:650}
-.live{border:1px solid #b94b4b80;border-radius:99px;padding:8px 12px;color:#ffb6b6;font-size:11px;font-weight:800;letter-spacing:.1em}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#070b12;color:#f3eee5;font-family:Inter,system-ui,sans-serif}
+body{background:radial-gradient(ellipse at 50% 0,#263345 0,#0b111a 62%,#05080d 100%)}
+header{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:18px clamp(14px,3vw,38px);border-bottom:1px solid #ffffff22;background:#080d14d9}
+.brand{font-size:clamp(13px,2vw,19px);font-weight:900;letter-spacing:.14em;color:#ead2a8}.brand small{display:block;margin-top:5px;color:#aeb8c5;font-size:10px;letter-spacing:.24em}
+.live{font-size:10px;font-weight:900;letter-spacing:.12em;color:#f3c5c5;border:1px solid #b94b4b80;border-radius:99px;padding:9px 12px}
 main{width:min(1500px,100%);margin:auto;padding:clamp(12px,2.5vw,30px)}
-.intro{display:flex;justify-content:space-between;align-items:end;gap:18px;margin:0 0 16px}
-h1{margin:0;font-size:clamp(24px,4vw,46px);line-height:1.05;letter-spacing:.02em}
-h1 span{color:#e3bd7b}
-.sub{margin:9px 0 0;color:#bac4d1;font-size:13px}
-.episode{color:#d6c29f;font-size:11px;letter-spacing:.12em;text-align:right}
-.stage-shell{position:relative;overflow:hidden;border:1px solid #b7c5d633;border-radius:20px;background:#111a24;box-shadow:0 28px 90px #0009}
-.stage-top{position:absolute;z-index:2;left:16px;right:16px;top:14px;display:flex;justify-content:space-between;pointer-events:none}
-.pill{padding:8px 11px;border:1px solid #ffffff2c;border-radius:9px;background:#080d14b8;backdrop-filter:blur(12px);font-size:10px;font-weight:800;letter-spacing:.12em}
-#modelStage{position:relative;width:100%;min-height:260px;aspect-ratio:16/9;background:radial-gradient(ellipse at center,#34475a,#101821 70%);overflow:hidden}
-#modelCanvas{display:block;width:100%;height:100%;object-fit:contain}
-.empty-model{display:none!important}
-.stage-bottom{position:absolute;z-index:2;bottom:14px;left:16px;right:16px;display:flex;justify-content:space-between;gap:12px;pointer-events:none}
-.name{padding:8px 12px;border-left:3px solid #d8ad67;background:#080d14c9;font-size:11px;font-weight:900;letter-spacing:.12em}
+.intro{display:flex;justify-content:space-between;align-items:end;gap:16px;margin:0 0 16px}h1{margin:0;font-size:clamp(24px,4vw,46px);letter-spacing:.02em}h1 span{color:#d9b77f}.sub{margin:8px 0 0;color:#b9c3d0;font-size:13px}
+.screen{overflow:hidden;border:1px solid #d4b47b55;border-radius:18px;background:#080d14;box-shadow:0 30px 100px #000b}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
 .controls{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
-button{border:1px solid #ffffff26;border-radius:10px;background:#1a2634;color:#f4f0e8;padding:11px 15px;font-size:11px;font-weight:800;letter-spacing:.06em;cursor:pointer}
-button.active,button:hover{background:#c39a5c;color:#17130d;border-color:#f0d39c}
-.status{padding:12px 14px;border:1px solid #ffffff1c;border-radius:12px;background:#0d141e;color:#cbd4df;font-size:12px;line-height:1.55}
-.program-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:14px;margin-top:16px}
-.card{padding:17px;border:1px solid #ffffff1c;border-radius:15px;background:#101925}
-.card h2{margin:0 0 9px;font-size:13px;letter-spacing:.1em;color:#e6c58f}
-.card p{margin:0;color:#c2ccd8;font-size:13px;line-height:1.7}
-.script{font-style:italic;color:#f2e8d5!important}
-footer{padding:18px 4px 6px;color:#8290a0;font-size:11px;line-height:1.6}
-@media(max-width:760px){header{align-items:flex-start}.intro{align-items:flex-start;flex-direction:column}.episode{text-align:left}.program-grid{grid-template-columns:1fr}#modelStage{min-height:230px}.stage-top{left:9px;right:9px;top:9px}.stage-bottom{left:9px;right:9px;bottom:9px}.pill,.name{font-size:9px;padding:7px 8px}}
+button{border:1px solid #ffffff2c;border-radius:10px;background:#152131;color:#f5eee2;padding:11px 16px;font-size:11px;font-weight:850;letter-spacing:.08em}
+button.active,button:hover{background:#d2ad72;color:#17130d;border-color:#f1d8a7}
+.status{padding:12px 14px;border:1px solid #ffffff20;border-radius:12px;background:#0d1520;color:#c4cfdb;font-size:12px;line-height:1.6}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.card{padding:16px;border:1px solid #ffffff1d;border-radius:14px;background:#101925}.card h2{margin:0 0 8px;color:#e4c28c;font-size:12px;letter-spacing:.12em}.card p{margin:0;color:#c3ccd7;font-size:13px;line-height:1.7}
+footer{padding:18px 4px;color:#8592a2;font-size:11px;line-height:1.6}
+@media(max-width:700px){.intro{display:block}.cards{grid-template-columns:1fr}.live{white-space:nowrap}}
 </style>
 </head>
 <body>
-<header>
- <div class="brand">AL-SAT PEŞİNDE <span>İKİ KAFADARIN TELEVİZYON PROGRAMI</span></div>
- <div class="live">● TALK SHOW STÜDYOSU</div>
-</header>
+<header><div class="brand">AL-SAT PEŞİNDE <small>İKİ KAFADARIN TELEVİZYON PROGRAMI</small></div><div class="live">● TALK SHOW STÜDYOSU</div></header>
 <main>
- <section class="intro">
-  <div><h1>AL-SAT PEŞİNDE <span>TALK SHOW</span></h1><p class="sub">Goca Ali ve Küçük Veli ile ticaret, sohbet ve bol pazarlık.</p></div>
-  <div class="episode">İKİ SUNUCU · TEK PROGRAM<br>CANLI YAYIN SAHNESİ</div>
- </section>
- <section class="stage-shell">
-  <div class="stage-top"><span class="pill">STÜDYO GENEL PLANI</span><span class="pill">GOCA ALİ · KÜÇÜK VELİ</span></div>
-  <div id="modelStage"><canvas id="modelCanvas" width="1280" height="720" aria-label="Goca Ali ve Küçük Veli talk show 3D sahnesi"></canvas></div>
-  <div class="stage-bottom"><span class="name">GOCA ALİ · ANA SUNUCU</span><span class="name">KÜÇÜK VELİ · SUNUCU</span></div>
- </section>
- <div class="controls" aria-label="Stüdyo kamera açıları">
-  <button class="active" data-model-camera="wide">GENEL PLAN</button>
-  <button data-model-camera="two">İKİLİ ÇEKİM</button>
-  <button data-model-camera="ali">GOCA ALİ</button>
-  <button data-model-camera="veli">KÜÇÜK VELİ</button>
- </div>
- <div class="status" id="modelStatus" role="status">3D talk-show stüdyosu açılıyor, karakter modelleri yükleniyor...</div>
- <section class="program-grid">
-  <article class="card"><h2>BU AKŞAMIN KONUSU</h2><p>Alırken kazanmak mı daha önemli, satarken kazanmak mı? Goca Ali ile Küçük Veli bu konuyu kendi yöntemleriyle tartışıyor.</p></article>
-  <article class="card"><h2>PROGRAM AÇILIŞI · KÜÇÜK VELİ</h2><p class="script">“İyi akşamlar, değerli izleyiciler! Al-Sat Peşinde Talk Show'a hoş geldiniz. Bu akşam yine ticareti konuşacağız. Alırken kazanmak mı daha önemli, satarken kazanmak mı?”</p></article>
- </section>
- <footer>Bu sayfa talk-show sahnesidir. TikTok'a yayın aktarımı ve gerçek izleyici yorumları, ana yönetim panelindeki bağlantılar etkinleştirildiğinde çalışır. Bağlantı kurulmadığında sahte yorum veya izleyici verisi gösterilmez.</footer>
+<section class="intro"><div><h1>AL-SAT PEŞİNDE <span>TALK SHOW</span></h1><p class="sub">Goca Ali ve Küçük Veli ile canlı sohbet.</p></div></section>
+<section class="screen"><canvas id="stage" width="1280" height="720" aria-label="Sinematik televizyon talk show sahnesi"></canvas></section>
+<div class="controls"><button class="active" data-camera="wide">GENEL PLAN</button><button data-camera="ali">GOCA ALİ</button><button data-camera="veli">KÜÇÜK VELİ</button></div>
+<div class="status" id="status">Sinematik sahne hazır. Sunucu görselleri ana stüdyo panelinden yüklenir ve aynı tarayıcıda kullanılır.</div>
+<section class="cards"><article class="card"><h2>BU AKŞAMIN KONUSU</h2><p>Alırken kazanmak mı daha önemli, satarken kazanmak mı? İki kafadar konuyu tartışıyor.</p></article><article class="card"><h2>PROGRAM AÇILIŞI · KÜÇÜK VELİ</h2><p>“İyi akşamlar, değerli izleyiciler! Al-Sat Peşinde Talk Show'a hoş geldiniz. Bu akşam yine ticareti konuşacağız. Alırken kazanmak mı daha önemli, satarken kazanmak mı?”</p></article></section>
+<footer>Bu sahne 3D model kullanmaz. Sunucu görselleri fotoğraf tabanlıdır. Gerçek zamanlı yüz videosu ve TikTok'a yayın aktarımı, ayrı medya bağlantısı gerektirir.</footer>
 </main>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
-<script type="module" src="/3d-stage.js"></script>
 <script>
-document.querySelectorAll("[data-model-camera]").forEach(button=>button.addEventListener("click",()=>{
- document.querySelectorAll("[data-model-camera]").forEach(item=>item.classList.toggle("active",item===button));
-}));
+const canvas=document.getElementById("stage"),ctx=canvas.getContext("2d");
+const images={ali:new Image(),veli:new Image()};let camera="wide";
+for(const name of ["ali","veli"]){try{const src=localStorage.getItem("omega_"+name+"_image");if(src)images[name].src=src}catch{}images[name].onload=draw}
+function draw(){
+ const w=canvas.width,h=canvas.height,t=performance.now()/1000;
+ const bg=ctx.createLinearGradient(0,0,0,h);bg.addColorStop(0,"#090e18");bg.addColorStop(.55,"#182433");bg.addColorStop(1,"#05080d");ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+ const wall=ctx.createLinearGradient(0,70,0,540);wall.addColorStop(0,"#1c2a3b");wall.addColorStop(1,"#080d15");ctx.fillStyle=wall;ctx.fillRect(0,70,w,470);
+ ctx.strokeStyle="rgba(211,174,111,.45)";ctx.lineWidth=2;ctx.strokeRect(55,100,w-110,385);
+ ctx.textAlign="center";ctx.fillStyle="#e9d1a5";ctx.font="700 30px Georgia,serif";ctx.fillText("AL-SAT PEŞİNDE",w/2,143);ctx.fillStyle="rgba(229,236,245,.7)";ctx.font="600 13px system-ui";ctx.fillText("TALK SHOW",w/2,167);
+ for(const x of [160,640,1120]){const glow=ctx.createRadialGradient(x,100,2,x,100,155);glow.addColorStop(0,"rgba(255,221,169,.34)");glow.addColorStop(1,"rgba(255,221,169,0)");ctx.fillStyle=glow;ctx.fillRect(x-155,0,310,290)}
+ const hosts=[{name:"GOCA ALİ",key:"ali"},{name:"KÜÇÜK VELİ",key:"veli"}];
+ let frames=camera==="ali"?[{...hosts[0],x:330,y:190,w:610,h:385},{...hosts[1],x:1000,y:330,w:215,h:145}]:camera==="veli"?[{...hosts[1],x:330,y:190,w:610,h:385},{...hosts[0],x:1000,y:330,w:215,h:145}]:[{...hosts[0],x:105,y:195,w:465,h:340},{...hosts[1],x:710,y:195,w:465,h:340}];
+ for(const host of frames){const img=images[host.key],x=host.x,y=host.y,iw=host.w,ih=host.h;ctx.save();ctx.shadowColor="rgba(0,0,0,.5)";ctx.shadowBlur=20;ctx.fillStyle="#0b111a";ctx.fillRect(x-7,y-7,iw+14,ih+14);ctx.shadowBlur=0;ctx.strokeStyle="#c9a66f";ctx.lineWidth=2;ctx.strokeRect(x-5,y-5,iw+10,ih+10);ctx.beginPath();ctx.rect(x,y,iw,ih);ctx.clip();
+ if(img.complete&&img.naturalWidth){const scale=Math.max(iw/img.naturalWidth,ih/img.naturalHeight),sw=iw/scale,sh=ih/scale,sx=(img.naturalWidth-sw)/2,sy=(img.naturalHeight-sh)/2;ctx.drawImage(img,sx,sy,sw,sh,x,y+Math.sin(t*.7)*.4,iw,ih);const shade=ctx.createLinearGradient(0,y,0,y+ih);shade.addColorStop(.48,"rgba(4,8,14,0)");shade.addColorStop(1,"rgba(4,8,14,.76)");ctx.fillStyle=shade;ctx.fillRect(x,y,iw,ih)}else{ctx.fillStyle="#172333";ctx.fillRect(x,y,iw,ih);ctx.fillStyle="#ead7b4";ctx.font="600 20px system-ui";ctx.textAlign="center";ctx.fillText(host.name,x+iw/2,y+ih/2)}
+ ctx.fillStyle="rgba(5,10,17,.92)";ctx.fillRect(x,y+ih-48,iw,48);ctx.fillStyle="#d5ae70";ctx.fillRect(x,y+ih-48,4,48);ctx.textAlign="left";ctx.fillStyle="#f3ead9";ctx.font="700 16px system-ui";ctx.fillText(host.name,x+16,y+ih-19);ctx.restore()}
+ const floor=ctx.createLinearGradient(0,535,0,h);floor.addColorStop(0,"#18202a");floor.addColorStop(1,"#070a10");ctx.fillStyle=floor;ctx.fillRect(0,535,w,185);ctx.fillStyle="rgba(5,9,15,.96)";ctx.beginPath();ctx.moveTo(45,565);ctx.lineTo(1235,565);ctx.lineTo(1165,690);ctx.lineTo(115,690);ctx.closePath();ctx.fill();ctx.strokeStyle="rgba(214,177,116,.72)";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(45,565);ctx.lineTo(1235,565);ctx.stroke();ctx.fillStyle="#dfc18f";ctx.font="700 17px Georgia,serif";ctx.textAlign="center";ctx.fillText("AL-SAT PEŞİNDE  •  İKİ KAFADAR",w/2,632);
+ const vignette=ctx.createRadialGradient(w/2,h/2,170,w/2,h/2,780);vignette.addColorStop(.45,"rgba(0,0,0,0)");vignette.addColorStop(1,"rgba(0,0,0,.48)");ctx.fillStyle=vignette;ctx.fillRect(0,0,w,h);
+}
+document.querySelectorAll("[data-camera]").forEach(button=>button.addEventListener("click",()=>{camera=button.dataset.camera;document.querySelectorAll("[data-camera]").forEach(b=>b.classList.toggle("active",b===button));draw()}));
+draw();setInterval(draw,1000/24);
 </script>
-</body>
-</html>
+</body></html>
