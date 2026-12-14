@@ -1,0 +1,20 @@
+const $=id=>document.getElementById(id);
+const comments=$("comments"),gifts=$("gifts");
+let source=null,voiceBusy=false;
+function addFeed(el,html){const empty=el.querySelector(".empty");if(empty)empty.remove();const d=document.createElement("div");d.className="event";d.innerHTML=html;el.prepend(d);while(el.children.length>60)el.lastChild.remove()}
+function setStatus(s){const badge=$("liveBadge");badge.textContent=s.connected?"● TİKTOK CANLI YAYIN BAĞLI":s.connecting?"● BAĞLANIYOR":"● TİKTOK BAĞLI DEĞİL";badge.className="badge "+(s.connected?"on":"off");$("connectionText").textContent=s.connected?"@"+s.username+" hesabının LIVE yayını izleniyor. Gerçek olaylar bekleniyor.":s.error?"Bağlantı hatası: "+s.error:"Bağlantı yok. Gerçek veri alınmıyor."}
+async function connect(){const username=$("username").value.trim().replace(/^@/,"");if(!username)return alert("TikTok kullanıcı adını yaz.");$("connect").disabled=true;$("connectionText").textContent="TikTok LIVE bağlantısı deneniyor...";try{const r=await fetch("/api/tiktok/connect",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username})});const j=await r.json();if(!r.ok)throw new Error(j.detail||j.error);setStatus(j.status)}catch(e){$("connectionText").textContent=e.message;setStatus({connected:false,error:e.message})}finally{$("connect").disabled=false}}
+async function disconnect(){await fetch("/api/tiktok/disconnect",{method:"POST"});setStatus({connected:false})}
+function say(host,text){if(!("speechSynthesis"in window))return alert("Bu tarayıcı sesli konuşmayı desteklemiyor.");speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="tr-TR";u.rate=host==="ali"?.91:1.04;u.pitch=host==="ali"?.82:1.08;const voices=speechSynthesis.getVoices();const tr=voices.find(v=>v.lang.toLowerCase().startsWith("tr"));if(tr)u.voice=tr;const el=$(host);el.classList.add("talking");u.onend=u.onerror=()=>el.classList.remove("talking");speechSynthesis.speak(u);$(host+"Line").textContent=text;fetch("/api/line",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({host,text})}).catch(()=>{})}
+function renderEvent(e){if(e.type==="comment"){addFeed(comments,"<b>"+esc(e.nickname)+"</b>: "+esc(e.comment)+"<small>Gerçek TikTok yorumu</small>");}if(e.type==="gift"){addFeed(gifts,"🎁 <b>"+esc(e.nickname)+"</b> · "+esc(e.giftName)+" ×"+e.repeatCount+"<small>"+e.diamonds+" elmas · Gerçek TikTok hediyesi</small>");renderTop(e.topSupporters||[]);const name=e.nickname;const line="Teşekkür ederiz "+name+" kardeşim! Hediyen için sağ ol, iyi ki bizimlesin!";say("ali",line)}}
+function renderTop(items){const el=$("leaderboard");if(!items.length)return;el.innerHTML=items.map((x,i)=>'<div class="event">🏆 '+(i+1)+'. <b>'+esc(x.name)+'</b><small>'+x.diamonds+' elmas · '+x.gifts+' hediye</small></div>').join("")}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function listen(){source=new EventSource("/api/stream");source.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==="event")renderEvent(m.payload);if(m.type==="status")setStatus(m.payload)};source.onerror=()=>{$("connectionText").textContent="Stüdyo sunucusuyla bağlantı koptu. Yeniden bağlanılıyor..." }}
+$("connect").onclick=connect;$("disconnect").onclick=disconnect;
+$("speakAli").onclick=()=>say("ali","Veli kardeşim, bugün yayınımıza katılan herkese hoş geldiniz diyorum. Bakalım bugün neler konuşacağız!");
+$("speakVeli").onclick=()=>say("veli","Ali abi, ben hazırım! Ama bu sefer sözü biraz da izleyicilerimize bırakalım.");
+$("stop").onclick=()=>{speechSynthesis.cancel();document.querySelectorAll(".host").forEach(x=>x.classList.remove("talking"))};
+$("sayManual").onclick=()=>{const t=$("manualLine").value.trim();if(t){say("ali",t);$("manualLine").value=""}};
+listen();fetch("/api/status").then(r=>r.json()).then(setStatus).catch(()=>{});
+fetch("/api/events").then(r=>r.json()).then(items=>items.reverse().forEach(renderEvent)).catch(()=>{});
+fetch("/api/status").then(r=>r.json()).then(s=>renderTop(s.topSupporters||[])).catch(()=>{});
