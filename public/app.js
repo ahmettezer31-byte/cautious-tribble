@@ -46,7 +46,8 @@ async function say(host,text,interrupt=false){
       cleanupAudioGraph=()=>{try{node.disconnect();analyser.disconnect()}catch{}activeMouthAnalyser=null};
     }
     audio.ontimeupdate=()=>{if(audio.duration>0)window.Omega3D?.setSpeechProgress?.(host,text,audio.currentTime/audio.duration)};\n    await audio.play();
-    await new Promise((resolve,reject)=>{audio.onended=()=>{cleanupAudioGraph();resolve()};audio.onerror=()=>{cleanupAudioGraph();reject(new Error("Ses dosyası oynatılamadı."))}});
+    await new Promise((resolve,reject)=>{audio.onended=()=>{cleanupAudioGraph();resolve()};audio.onpause=()=>{if(audio.currentTime<audio.duration){cleanupAudioGraph();resolve()}};audio.onerror=()=>{cleanupAudioGraph();reject(new Error("Ses dosyası oynatılamadı."))}});
+    if(currentSpeechAudio!==audio)return false;
     audio.pause();audio.src="";URL.revokeObjectURL(url);currentSpeechUrl="";
     currentSpeechAudio=null;audioSpeaking=false;currentSpeakingHost="";activeMouthAnalyser=null;currentSpeechStartedAt=0;clearHostPoses();
     return true;
@@ -64,7 +65,8 @@ async function say(host,text,interrupt=false){
     const voices=voiceList.length?voiceList:speechSynthesis.getVoices();const tr=voices.filter(v=>(v.lang||"").toLowerCase().startsWith("tr"));
     const selected=$(host==="veli"?"veliVoice":"aliVoice")?.value;const fallback=tr.length?tr:voices;
     const chosen=selected?fallback.find(v=>v.name===selected):fallback[host==="ali"?0:Math.min(1,fallback.length-1)];if(chosen)utterance.voice=chosen;
-    utterance.onend=utterance.onerror=()=>clearHostPoses();speechSynthesis.speak(utterance);return true;
+    utterance.onstart=()=>{currentSpeechStartedAt=Date.now();interruptionAttempted=false;currentSpeakingHost=host};
+    utterance.onend=utterance.onerror=()=>{currentSpeechStartedAt=0;currentSpeakingHost="";clearHostPoses()};speechSynthesis.speak(utterance);return true;
   }
 }
 async function askAI(host,context,interrupt=false){if(aiBusy||(isSpeaking()&&!interrupt))return false;aiBusy=true;try{const r=await fetch("/api/ai/line",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({host,context})});const j=await r.json();if(!r.ok)throw new Error(j.error||"AI sohbeti kullanılamıyor.");const spoke=await say(host,j.text,interrupt);if(spoke)hostTurn=host==="ali"?"veli":"ali";return spoke}catch(e){$("connectionText").textContent="Otomatik AI sohbeti beklemede: "+e.message;return false}finally{aiBusy=false}}
