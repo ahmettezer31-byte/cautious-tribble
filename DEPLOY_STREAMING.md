@@ -11,7 +11,7 @@ Bu dağıtım MediaMTX WebRTC girişini ve FFmpeg RTMP çıkışını birlikte �
 MediaMTX tarayıcı yayın sayfası: `https://MEDIAMTX_HOST/omega/publish`. Üretimde HTTPS ters proxy kullan. WebRTC için TCP 8889 ve UDP 8189 erişilebilir olmalıdır.
 
 ## Sunucu kurulumu
-1. Docker ve Docker Compose destekleyen, sürekli çalışan bir VPS/sunucu kullan.
+1. Docker ve Docker Compose destekleyen, sürekli çalışan bir VPS/sunucu kullan. Sunucu `TIKTOK_USERNAME` hesabını otomatik olarak bağlamayı dener; LIVE kapalıysa artan aralıklarla tekrar dener. Elle bağlantıyı kes düğmesi otomatik denemeyi kapatır. `TIKTOK_AUTOCONNECT=false` ile sunucu açılışındaki otomatik bağlantıyı kapatabilirsin.
 2. `.env.production.example` dosyasını `.env` olarak kopyala.
 3. `OMEGA_ADMIN_TOKEN` için en az 32 karakterlik, tahmin edilemez bir gizli değer belirle. Örneğin VPS üzerinde `openssl rand -hex 32` komutunu çalıştır.
 4. `MEDIAMTX_PUBLIC_URL` değerine MediaMTX'in HTTPS adresini yaz.
