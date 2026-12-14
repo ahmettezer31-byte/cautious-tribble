@@ -23,5 +23,5 @@ test("deployment has persistent app data and restart policies", async () => {
   assert.match(compose, /restart:\s*unless-stopped/);
   assert.match(compose, /omega-data:\s*$/m);
   assert.match(compose, /bluenviron\/mediamtx/);
-  assert.match(compose, /ffmpeg/i.test(compose) ? /ffmpeg/i : /omega:/);
+  assert.match(compose, /mediamtx:/);
 });
