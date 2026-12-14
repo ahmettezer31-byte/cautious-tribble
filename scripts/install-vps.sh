@@ -70,6 +70,10 @@ AI_API_URL="${AI_API_URL:-https://api.openai.com/v1/chat/completions}"
 read -rp "AI model adı (sağlayıcının hesabında etkin model): " AI_MODEL
 read -rsp "AI API anahtarı (boş bırakılabilir): " AI_API_KEY
 echo
+if [[ -n "$AI_API_KEY" && -z "$AI_MODEL" ]]; then
+  echo "AI API anahtarı girildiğinde sağlayıcının etkin model adı da gerekli."
+  exit 1
+fi
 
 read -rsp "Bulut TTS API anahtarı (boş = sunucudaki yerel Türkçe ses): " TTS_API_KEY
 echo
