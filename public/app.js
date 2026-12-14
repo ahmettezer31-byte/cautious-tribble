@@ -21,7 +21,7 @@ function commentQualityScore(text){
   let score=1;
   if(/[?？]/.test(value))score+=2;
   if(/@\w{2,}/.test(value))score+=1;
-  if(/\b(alırken|satarken|fiyat|pazarlık|hayvan|besi|tarla|çiftlik|traktör|kazanç|zarar|ticaret|nasıl|neden|sizce)\b/i.test(value))score+=2;
+  if(/\b(komedi|film|müzik|oyun|teknoloji|bilim|spor|yemek|seyahat|hikâye|kültür|genel kültür|sizce|nasıl|neden)\b/i.test(value))score+=2;
   if(words.length>=5&&words.length<=28)score+=1;
   return score;
 }
@@ -245,8 +245,8 @@ function renderEvent(e){
 function renderTop(items){const el=$("leaderboard");if(!items.length)return;el.innerHTML=items.map((x,i)=>'<div class="event">🏆 '+(i+1)+'. <b>'+esc(x.name)+'</b><small>'+x.diamonds+' elmas · '+x.gifts+' hediye</small></div>').join("")}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 async function autopilotTick(){
- if(!connected||autoPaused||aiBusy||isSpeaking()||Date.now()<nextAutoAttemptAt)return;
- if(replyQueue.length){
+ if(autoPaused||aiBusy||isSpeaking()||Date.now()<nextAutoAttemptAt)return;
+ if(connected&&replyQueue.length){
   const item=takeNextReply();
   if(item){
   const m=item.viewerMemory||{};
@@ -255,14 +255,14 @@ async function autopilotTick(){
   const gift=m.lastGift?" Daha önce gönderdiği son hediye: "+String(m.lastGift).slice(0,40)+".":"";
   const host=hostTurn==="ali"?"Goca Ali":"Küçük Veli";
   const other=hostTurn==="ali"?"Küçük Veli":"Goca Ali";
-  const context="Şu anda cevap verecek sunucu "+host+". Diğer sunucu "+other+" dinliyor. Olay türü: "+item.eventType+". İzleyici adı: "+item.nickname+". Gerçek TikTok yorumu/olayı: "+item.comment+". Önce izleyicinin söylediğine doğrudan ve konuyla ilgili cevap ver; adıyla doğal hitap et. Ardından gerekiyorsa dinleyen sunucuya kısa bir soru veya pas at ki sohbet iki kişi arasında devam etsin. Hediye olayı için teşekkür etme ve sohbeti bölme. Yorum yoksa yorum varmış gibi davranma. Tek yanıtta yalnızca 1-3 kısa cümle kur. Standart Türkiye Türkçesi kullan; Ege şivesi kullanma. Goca Ali daha ağırbaşlı, pazarlıkçı ve kendinden emin; Küçük Veli daha hızlı, meraklı ve hazırcevap konuşsun. Tekrarlanan selamlama ve kalıplardan kaçın."+returning+last+gift+" Önceki konuşma: "+lastContext;
+  const context="Şu anda cevap verecek sunucu "+host+". Diğer sunucu "+other+" dinliyor. Olay türü: "+item.eventType+". İzleyici adı: "+item.nickname+". Gerçek TikTok yorumu/olayı: "+item.comment+". Önce izleyicinin söylediğine doğrudan ve konuyla ilgili cevap ver; adıyla doğal hitap et. Ardından gerekiyorsa dinleyen sunucuya kısa bir soru veya pas at ki sohbet iki kişi arasında devam etsin. Hediye olayı için teşekkür etme ve sohbeti bölme. Yorum yoksa yorum varmış gibi davranma. Tek yanıtta yalnızca 1-3 kısa cümle kur. Standart Türkiye Türkçesi kullan; Ege şivesi kullanma. Goca Ali daha ağırbaşlı, mizahı güçlü ve kendinden emin; Küçük Veli daha hızlı, meraklı ve hazırcevap konuşsun. Tekrarlanan selamlama ve kalıplardan kaçın."+returning+last+gift+" Önceki konuşma: "+lastContext;
   const spoke=await askAI(hostTurn,context);if(!spoke)retryReply(item);return;
   }
  }
  if(Date.now()-lastAutoDialogueAt<22000)return;
  const active=hostTurn==="ali"?"Goca Ali":"Küçük Veli";
  const listener=hostTurn==="ali"?"Küçük Veli":"Goca Ali";
- const dialoguePrompt="Canlı yayında iki sunuculu karşılıklı sohbeti sürdür. Şu an konuşma sırası "+active+" karakterinde; "+listener+" dinliyor. Dinleyen karakterin az önceki sözlerine doğrudan karşılık ver, ona soru sor veya esprili bir itiraz/pazarlık karşılığı üret. Tek başına uzun monolog yapma. 1-3 kısa, canlı cümle kur; gerekirse konuşmayı diğer sunucuya pasla. Goca Ali ağırbaşlı, pazarlıkçı ve kendinden emin; Küçük Veli meraklı, hızlı ve hazırcevap olsun. Konu hayvancılık, alım-satım, çiftlik işleri, yol maceraları veya canlı yayındaki gündelik sohbet olabilir. Standart Türkiye Türkçesi kullan, Ege şivesi kullanma. Son konuşmanın fikrini, kelimelerini ve şakasını tekrarlama. Önceki konuşma: "+lastContext;
+ const dialoguePrompt="Canlı yayında iki sunuculu karşılıklı sohbeti sürdür. Şu an konuşma sırası "+active+" karakterinde; "+listener+" dinliyor. Dinleyen karakterin az önceki sözlerine doğrudan karşılık ver, ona soru sor veya esprili bir itiraz veya beklenmedik bir karşılık üret. Tek başına uzun monolog yapma. 1-3 kısa, canlı cümle kur; gerekirse konuşmayı diğer sunucuya pasla. Goca Ali ağırbaşlı, mizahı güçlü ve kendinden emin; Küçük Veli meraklı, hızlı ve hazırcevap olsun. Konu günlük yaşam, komedi, kültür, genel kültür, bilim, teknoloji, spor, yemek, seyahat ve hikâye olabilir. Standart Türkiye Türkçesi kullan, Ege şivesi kullanma. Son konuşmanın fikrini, kelimelerini ve şakasını tekrarlama. Önceki konuşma: "+lastContext;
  await askAI(hostTurn,dialoguePrompt);
 }
 function monitorBargeIn(){
@@ -306,7 +306,7 @@ $("previewAI").onclick=async()=>{
   button.disabled=true;button.textContent="AI TEST EDİLİYOR...";
   status.textContent="Sunucu AI sağlayıcısına bağlanıyor. Bu test yayın yapmaz, ses üretmez ve konuşma geçmişine kayıt eklemez.";
   try{
-    const response=await fetch("/api/ai/line",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({host:"ali",context:"Yalnızca Goca Ali ve Küçük Veli'nin çiftlik stüdyosunda yaptığı doğal sohbet için kısa, özgün bir örnek replik üret. Gerçek izleyici veya canlı yayın olayı varmış gibi davranma."})});
+    const response=await fetch("/api/ai/line",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({host:"ali",context:"Yalnızca Goca Ali ve Küçük Veli'nin eğlence stüdyosunda yaptığı doğal sohbet için kısa, özgün bir örnek replik üret. Gerçek izleyici veya canlı yayın olayı varmış gibi davranma."})});
     const result=await response.json().catch(()=>({error:"Sunucudan okunabilir yanıt alınamadı."}));
     if(!response.ok)throw new Error(result.error||"AI testi başarısız.");
     status.textContent="AI bağlantısı çalışıyor. Örnek replik (yayınlanmadı): "+String(result.text||"").slice(0,500);
@@ -414,7 +414,7 @@ function drawBroadcastScene(){
   const bg=ctx.createLinearGradient(0,0,0,h);bg.addColorStop(0,"#090e18");bg.addColorStop(.55,"#182433");bg.addColorStop(1,"#05080d");ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
   const wall=ctx.createLinearGradient(0,70,0,540);wall.addColorStop(0,"#1c2a3b");wall.addColorStop(1,"#080d15");ctx.fillStyle=wall;ctx.fillRect(0,70,w,470);
   ctx.strokeStyle="rgba(211,174,111,.45)";ctx.lineWidth=2;ctx.strokeRect(55,100,w-110,385);
-  ctx.textAlign="center";ctx.fillStyle="#e9d1a5";ctx.font="700 30px Georgia,serif";ctx.fillText("AL-SAT PEŞİNDE",w/2,143);ctx.fillStyle="rgba(229,236,245,.7)";ctx.font="600 13px system-ui";ctx.fillText("TALK SHOW",w/2,167);
+  ctx.textAlign="center";ctx.fillStyle="#e9d1a5";ctx.font="700 30px Georgia,serif";ctx.fillText("İKİ KAFADAR AI TV OMEGA",w/2,143);ctx.fillStyle="rgba(229,236,245,.7)";ctx.font="600 13px system-ui";ctx.fillText("TALK SHOW",w/2,167);
   if(studioLightsOn){for(const x of [160,640,1120]){const glow=ctx.createRadialGradient(x,100,2,x,100,155);glow.addColorStop(0,"rgba(255,221,169,.34)");glow.addColorStop(1,"rgba(255,221,169,0)");ctx.fillStyle=glow;ctx.fillRect(x-155,0,310,290);ctx.fillStyle="#f3d7aa";ctx.beginPath();ctx.ellipse(x,38,34,8,0,0,Math.PI*2);ctx.fill()}}
   const hostData=[{id:"aliAvatar",host:"ali",name:"GOCA ALİ"},{id:"veliAvatar",host:"veli",name:"KÜÇÜK VELİ"}];
   let frames;if(cameraMode==="ali")frames=[{...hostData[0],x:330,y:190,w:610,h:385,large:true},{...hostData[1],x:1000,y:330,w:215,h:145,large:false}];else if(cameraMode==="veli")frames=[{...hostData[1],x:330,y:190,w:610,h:385,large:true},{...hostData[0],x:1000,y:330,w:215,h:145,large:false}];else frames=[{...hostData[0],x:105,y:195,w:465,h:340,large:true},{...hostData[1],x:710,y:195,w:465,h:340,large:true}];
@@ -422,7 +422,7 @@ function drawBroadcastScene(){
     if(img&&img.complete&&img.naturalWidth){const scale=Math.max(iw/img.naturalWidth,ih/img.naturalHeight)*(active?1.025:1),sw=iw/scale,sh=ih/scale,sx=(img.naturalWidth-sw)/2,sy=(img.naturalHeight-sh)/2;ctx.drawImage(img,sx,sy,sw,sh,x,y+Math.sin(t*(active?1.3:.45))*(active?1.2:.3),iw,ih);const shade=ctx.createLinearGradient(0,y,0,y+ih);shade.addColorStop(.48,"rgba(4,8,14,0)");shade.addColorStop(1,"rgba(4,8,14,.76)");ctx.fillStyle=shade;ctx.fillRect(x,y,iw,ih)}else{const p=ctx.createLinearGradient(x,y,x+iw,y+ih);p.addColorStop(0,"#27374a");p.addColorStop(1,"#101722");ctx.fillStyle=p;ctx.fillRect(x,y,iw,ih);ctx.textAlign="center";ctx.fillStyle="#e8d5b2";ctx.font="600 20px system-ui";ctx.fillText(host.name,x+iw/2,y+ih/2);ctx.fillStyle="#aab5c2";ctx.font="12px system-ui";ctx.fillText("Sunucu fotoğrafını panelden yükle",x+iw/2,y+ih/2+25)}
     ctx.fillStyle="rgba(5,10,17,.92)";ctx.fillRect(x,y+ih-(host.large?54:34),iw,host.large?54:34);ctx.fillStyle="#d5ae70";ctx.fillRect(x,y+ih-(host.large?54:34),4,host.large?54:34);ctx.textAlign="left";ctx.fillStyle="#f3ead9";ctx.font=host.large?"700 17px system-ui":"700 12px system-ui";ctx.fillText(host.name,x+16,y+ih-(host.large?22:13));ctx.restore()}
   const floor=ctx.createLinearGradient(0,535,0,h);floor.addColorStop(0,"#18202a");floor.addColorStop(1,"#070a10");ctx.fillStyle=floor;ctx.fillRect(0,535,w,h-535);
-  ctx.fillStyle="rgba(5,9,15,.96)";ctx.beginPath();ctx.moveTo(45,565);ctx.lineTo(1235,565);ctx.lineTo(1165,690);ctx.lineTo(115,690);ctx.closePath();ctx.fill();ctx.strokeStyle="rgba(214,177,116,.72)";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(45,565);ctx.lineTo(1235,565);ctx.stroke();ctx.textAlign="center";ctx.fillStyle="#dfc18f";ctx.font="700 17px Georgia,serif";ctx.fillText("AL-SAT PEŞİNDE  •  İKİ KAFADAR",w/2,632);
+  ctx.fillStyle="rgba(5,9,15,.96)";ctx.beginPath();ctx.moveTo(45,565);ctx.lineTo(1235,565);ctx.lineTo(1165,690);ctx.lineTo(115,690);ctx.closePath();ctx.fill();ctx.strokeStyle="rgba(214,177,116,.72)";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(45,565);ctx.lineTo(1235,565);ctx.stroke();ctx.textAlign="center";ctx.fillStyle="#dfc18f";ctx.font="700 17px Georgia,serif";ctx.fillText("İKİ KAFADAR AI TV OMEGA  •  İKİ KAFADAR",w/2,632);
   const vignette=ctx.createRadialGradient(w/2,h/2,170,w/2,h/2,780);vignette.addColorStop(.45,"rgba(0,0,0,0)");vignette.addColorStop(1,"rgba(0,0,0,.48)");ctx.fillStyle=vignette;ctx.fillRect(0,0,w,h);ctx.textAlign="left";ctx.fillStyle="#e9d1a5";ctx.font="700 12px system-ui";ctx.fillText("STÜDYO YAYINI",64,42);ctx.fillStyle="#d95757";ctx.beginPath();ctx.arc(46,38,5,0,Math.PI*2);ctx.fill();
 }
 document.querySelectorAll(".camera-choice").forEach(button=>button.addEventListener("click",()=>{cameraMode=button.dataset.camera;window.Omega3D?.setCamera?.(cameraMode);document.querySelectorAll(".camera-choice").forEach(x=>x.classList.toggle("active",x===button));const labels={wide:"Genel stüdyo planı",ali:"Goca Ali yakın planı",veli:"Küçük Veli yakın planı"};$("cameraStatus").textContent=labels[cameraMode]+" seçildi. Seçim yayın görüntüsüne uygulanır.";drawBroadcastScene()}));
