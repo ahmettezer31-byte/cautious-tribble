@@ -545,4 +545,23 @@ app.get("/api/ready", (_, res) => {
   res.json({ ok: true, checkedAt: new Date().toISOString(), readyForLive, checks });
 });
 app.get("/api/health", (_,res)=>res.json({ok:true,service:"iki-kafadar-ai-tv-omega"}));
-app.listen(PORT, () => console.log(`İKİ KAFADAR AI TV OMEGA hazır: http://localhost:${PORT}`));
+const httpServer = app.listen(PORT, () => {
+  console.log(`İKİ KAFADAR AI TV OMEGA hazır: http://localhost:${PORT}`);
+  if (!process.env.OMEGA_ADMIN_TOKEN || process.env.OMEGA_ADMIN_TOKEN.length < 32) {
+    console.warn("GÜVENLİK UYARISI: OMEGA_ADMIN_TOKEN en az 32 karakter olarak ayarlanmalı.");
+  }
+});
+async function shutdown(signal) {
+  console.log(signal + " alındı; OMEGA servisleri güvenli biçimde kapatılıyor.");
+  ++liveGeneration;
+  if (live) { try { await live.disconnect(); } catch {} live = null; }
+  if (broadcastProcess && broadcastProcess.exitCode === null) {
+    try { broadcastProcess.kill("SIGTERM"); } catch {}
+  }
+  for (const response of clients) { try { response.end(); } catch {} }
+  clients.clear();
+  httpServer.close(() => process.exit(0));
+  setTimeout(() => process.exit(1), 8000).unref();
+}
+process.once("SIGTERM", () => shutdown("SIGTERM"));
+process.once("SIGINT", () => shutdown("SIGINT"));
