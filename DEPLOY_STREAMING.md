@@ -12,10 +12,10 @@ MediaMTX tarayıcı yayın sayfası: `https://MEDIAMTX_HOST/omega/publish`. Üre
 
 ## Sunucu kurulumu
 1. Docker ve Docker Compose destekleyen, sürekli çalışan bir VPS/sunucu kullan.
-2. `.env.example` dosyasını `.env` olarak kopyala.
-3. `OMEGA_ADMIN_TOKEN` için uzun, tahmin edilemez bir gizli değer belirle.
+2. `.env.production.example` dosyasını `.env` olarak kopyala.
+3. `OMEGA_ADMIN_TOKEN` için en az 32 karakterlik, tahmin edilemez bir gizli değer belirle. Örneğin VPS üzerinde `openssl rand -hex 32` komutunu çalıştır.
 4. `MEDIAMTX_PUBLIC_URL` değerine MediaMTX'in HTTPS adresini yaz.
-5. `docker compose up -d --build` komutuyla servisleri başlat.
+5. `docker compose config --quiet` ile ayarları doğrula; ardından `docker compose up -d --build` komutuyla servisleri başlat.
 6. OMEGA panelini HTTPS üzerinden aç. `Görüntü + Mikrofonu Bağla` düğmesine bas ve Android mikrofon iznini ver. Uygulama seçili Ali/Veli görsellerini 720p sahneye çizerek MediaMTX WHIP (`/omega/whip`) uç noktasına WebRTC ile gönderir.
 7. OMEGA panelindeki TikTok RTMP bölümüne TikTok'un verdiği sunucu adresini ve yayın anahtarını gir. Özel stüdyo oturumun açıkken TikTok RTMP bilgilerini girip aktarımı başlat. RTMP başlat/durdur istekleri HttpOnly oturum çereziyle korunur; anahtarı tekrar forma yazman gerekmez.
 8. Medya kaynağı ve FFmpeg RTMP aktarımı ayrı ayrı durdurulur. Önce TikTok aktarımını, ardından medya kaynağını kapat.
