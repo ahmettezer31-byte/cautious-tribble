@@ -1,64 +1,69 @@
-# OMEGA RTMP yayın aktarımı
+# OMEGA RTMP ve yerel AI yayın kurulumu
 
-Bu dağıtım MediaMTX WebRTC girişini ve FFmpeg RTMP çıkışını birlikte çalıştırır.
+Bu dağıtım MediaMTX WebRTC girişini, yerel AI diyalog motorunu, Türkçe yerel seslendirmeyi ve FFmpeg RTMP çıkışını birlikte çalıştırır.
 
-## Akış
-1. WebRTC destekli bir yayıncı MediaMTX üzerindeki `omega` yoluna görüntü ve ses gönderir.
-2. Node sunucusu `rtsp://mediamtx:8554/omega` kaynağını okur.
-3. OMEGA sunucusu Goca Ali ve Küçük Veli için ayrı tonlarda Türkçe TTS üretir. Tarayıcı bu sesi ve mikrofonu tek WebRTC ses kanalında birleştirir.
-4. Yetkili OMEGA paneli FFmpeg işlemini başlatır ve H.264/AAC akışını TikTok RTMP adresine aktarır.
+## Mevcut mimari
 
-MediaMTX tarayıcı yayın sayfası: `https://MEDIAMTX_HOST/omega/publish`. Üretimde HTTPS ters proxy kullan. WebRTC için TCP 8889 ve UDP 8189 erişilebilir olmalıdır.
+1. Android/masaüstü yayın sahnesi Goca Ali ve Küçük Veli'nin GLB modellerini yükler.
+2. Sahne, görüntü ve ses akışını MediaMTX üzerindeki `omega` yoluna WHIP/WebRTC ile gönderir.
+3. Node sunucusu iki karakter için konuşma metinlerini yerel Ollama modelinden alır.
+4. `espeak-ng` Türkçe ses üretir. Ali ve Veli farklı hız/perde ayarları kullanır.
+5. Yetkili panel FFmpeg'i başlatır; FFmpeg MediaMTX RTSP kaynağını H.264/AAC olarak TikTok'un verdiği RTMP adresine aktarır.
+6. TikTok yorum/hediye olayları, sunucu tarafındaki TikTok LIVE bağlantısından gelir. Bağlantı kurulamazsa sistem yorum uydurmaz.
 
-## Otomatik Ubuntu/Debian kurulumu\nDepoyu sunucuya klonladıktan sonra `sudo bash scripts/install-vps.sh` komutunu çalıştır. Betik Docker/Compose, alan adları, HTTPS, yönetici anahtarı, AI/TTS ayarları ve servisleri sırayla kurar. Betik yeniden çalıştırılırsa mevcut yönetici anahtarını korur. Android telefondan bir SSH istemcisiyle bu adımları yapabilirsin. Önce `studio` ve `media` alt alan adlarının A kayıtlarını VPS IPv4 adresine yönlendir.\n\n## Sunucu kurulumu
-1. Docker ve Docker Compose destekleyen, sürekli çalışan bir VPS/sunucu kullan. Sunucu `TIKTOK_USERNAME` hesabını otomatik olarak bağlamayı dener; LIVE kapalıysa artan aralıklarla tekrar dener. Elle bağlantıyı kes düğmesi otomatik denemeyi kapatır. `TIKTOK_AUTOCONNECT=false` ile sunucu açılışındaki otomatik bağlantıyı kapatabilirsin.
+## Android telefondan VPS kurulumu
+
+1. Docker ve Docker Compose destekleyen bir Ubuntu VPS kullan. Ücretsiz Oracle Cloud seçeneği için `docs/ORACLE_CLOUD_UCRETSIZ_KURULUM.md` belgesini oku.
 2. `.env.production.example` dosyasını `.env` olarak kopyala.
-3. `OMEGA_ADMIN_TOKEN` için en az 32 karakterlik, tahmin edilemez bir gizli değer belirle. Örneğin VPS üzerinde `openssl rand -hex 32` komutunu çalıştır.
-4. `MEDIAMTX_PUBLIC_URL` değerine MediaMTX'in HTTPS adresini yaz. Ayrıca `MEDIAMTX_PUBLISH_USER`, `MEDIAMTX_PUBLISH_PASSWORD` ve Caddy bcrypt biçimindeki `MEDIAMTX_PUBLISH_PASSWORD_HASH` değerlerini tanımla. Otomatik kurulum betiği bu üç değeri üretir.
-5. `docker compose config --quiet` ile ayarları doğrula; ardından `docker compose up -d --build` komutuyla servisleri başlat.
-6. OMEGA panelini HTTPS üzerinden aç. `Görüntü + Mikrofonu Bağla` düğmesine bas ve Android mikrofon iznini ver. Uygulama seçili Ali/Veli görsellerini 720p sahneye çizerek MediaMTX WHIP (`/omega/whip`) uç noktasına WebRTC ile gönderir.
-7. OMEGA panelindeki TikTok RTMP bölümüne TikTok'un verdiği sunucu adresini ve yayın anahtarını gir. Özel stüdyo oturumun açıkken TikTok RTMP bilgilerini girip aktarımı başlat. RTMP başlat/durdur istekleri HttpOnly oturum çereziyle korunur; anahtarı tekrar forma yazman gerekmez.
-8. Medya kaynağı ve FFmpeg RTMP aktarımı ayrı ayrı durdurulur. Önce TikTok aktarımını, ardından medya kaynağını kapat.
+3. `OMEGA_ADMIN_TOKEN` için VPS üzerinde `openssl rand -hex 32` ile güçlü bir anahtar üret.
+4. `OMEGA_HOST`, `MEDIAMTX_HOST`, `ACME_EMAIL`, `MEDIAMTX_PUBLISH_USER`, `MEDIAMTX_PUBLISH_PASSWORD` ve `MEDIAMTX_PUBLISH_PASSWORD_HASH` alanlarını doldur. Kurulum betiği bunları üretmene yardımcı olur.
+5. Alan adlarının A kayıtlarını VPS genel IPv4 adresine yönlendir.
+6. `docker compose config --quiet` ile doğrula.
+7. `docker compose up -d --build` komutunu çalıştır.
 
-## Konuşma ve ses
-- Docker imajı API anahtarı gerektirmeyen yerel `espeak-ng` Türkçe ses motorunu içerir. Ali ve Veli farklı hız ve perde ayarlarıyla konuşur.
-- Daha doğal bulut sesi için `.env` içinde `TTS_API_URL`, `TTS_API_KEY`, `TTS_MODEL`, `TTS_VOICE_ALI` ve `TTS_VOICE_VELI` ayarlanabilir. TTS anahtarı yalnızca sunucuda kalır.
-- AI tarafından yeni, bağlama duyarlı diyalog üretimi ayrı bir özelliktir ve `AI_API_URL`, `AI_API_KEY`, `AI_MODEL` ister. Bu bilgiler olmadan sunucu TTS, yalnızca verilen metni seslendirir.
-- 3D sahne, modelde bulunan viseme/ağız morph target'larını konuşma ilerlemesine göre sürer; uygun jaw/mandible kemiği bulunan modellerde çene animasyonu yedek olarak kullanılır. Sonuç modelin yüz rig kalitesine bağlıdır. 2D yayın sahnesindeki ağız göstergesi ise basit görsel animasyondur.
+İlk açılışta `ollama-pull` servisi `qwen2.5:1.5b` modelini indirir. Bu ilk indirme zaman alabilir ve kalıcı `ollama-data` hacminde saklanır. OMEGA, model indirme tamamlanmadan başlamaz. Model internetten indirilir; sonraki yeniden başlatmalarda tekrar indirilmez.
+
+## AI ve ses ayarları
+
+- Varsayılan kurulumda AI diyaloğu yerel Ollama `qwen2.5:1.5b` modeliyle çalışır. Harici AI_API_URL, AI_API_KEY veya AI_MODEL anahtarı zorunlu değildir.
+- İleri düzey kullanıcılar `.env` içinde AI_API_URL, AI_API_KEY ve AI_MODEL değerlerini doldurarak OpenAI uyumlu başka bir sağlayıcı seçebilir.
+- Yerel `espeak-ng` Türkçe TTS için ücretli anahtar istemez. Ses kalitesi bulut sesleri kadar doğal değildir.
+- Daha doğal ses için TTS_API_URL, TTS_API_KEY, TTS_MODEL, TTS_VOICE_ALI ve TTS_VOICE_VELI isteğe bağlı olarak ayarlanabilir. Anahtarları GitHub'a veya bu sohbete yazma.
+- Yerel model küçük ve kaynak dostu seçilmiştir. Türkçe diyalog kalitesi ve yanıt hızı, VPS'nin CPU/RAM gücüne göre değişir.
+
+## İlk gerçek yayın
+
+1. OMEGA panelini HTTPS üzerinden aç ve yönetici anahtarıyla giriş yap.
+2. `Görüntü + Mikrofonu Bağla` düğmesine bas; Android mikrofon iznini ver.
+3. Goca Ali ve Küçük Veli GLB modellerinin yüklendiğini, kamera ve ağız animasyonlarını kontrol et.
+4. TikTok hesabında LIVE başlat. TikTok bağlantı durumu panelde bağlı görünmeden yorumların geleceğini varsayma.
+5. TikTok'un sağladığı RTMP sunucu adresi ve yayın anahtarını yalnızca özel RTMP formuna gir.
+6. Medya kaynağı geldikten sonra FFmpeg aktarımını başlat. TikTok LIVE önizlemesinde görüntü ve sesi ayrıca doğrula.
+
+## Gerçekçilik ve sınırlar
+
+- Bu yazılım TikTok hesabında LIVE başlatma izni vermez. TikTok'un hesabına sunduğu LIVE/RTMP erişimi gerekir.
+- TikTok yorum/hediye alımı mevcut `tiktok-live-connector` Webcast bağlantısını kullanır. Bu resmî bir TikTok API garantisi değildir; TikTok tarafında değişiklik olursa bağlantı kesilebilir.
+- GLB modelleri depoda bulunur; bunların özel yüz tasarımı ve her cihazda kusursuz dudak senkronu ayrıca görsel olarak doğrulanmalıdır.
+- Bu sürümde görüntü sahnesi hâlâ Android/masaüstü tarayıcıdan MediaMTX'e gönderilir. Tarayıcı kapanır veya telefon uykuya geçerse medya kaynağı kesilebilir. Bu nedenle bu kurulum tek başına tarayıcısız 7/24 yayın değildir.
+- Render ücretsiz web hizmeti yalnızca yönetim paneli/API için uygundur; uykuya geçebilir ve Docker Compose içindeki Ollama/MediaMTX servislerini çalıştırmaz. Sürekli medya aktarımı için Compose kurulumu yapılmış sürekli çalışan VPS gerekir.
+- TikTok'un yayını kabul etmesi, gerçek izleyici yorumlarının gelmesi ve kesintisiz süre ancak hesapta gerçek yayın açılarak doğrulanabilir.
 
 ## Güvenlik
-- `.env`, TikTok yayın anahtarı ve yönetici anahtarını GitHub'a yükleme.
-- RTMP anahtarı sadece yetkili API isteğinde sunucuya gönderilir, diske yazılmaz ve tarayıcıya geri gönderilmez.\n- MediaMTX WHIP yayın ve kaynak silme uçları Caddy Basic Auth arkasındadır. Yayıncı parolası yalnızca giriş yapmış sahibin özel API oturumuna verilir; tarayıcı belleğinde kullanılır ve kalıcı tarayıcı depolamasına yazılmaz.
-- Üretimde OMEGA ve MediaMTX için HTTPS kullan, yayın girişini güvenlik duvarıyla sınırla.
-- Anahtarın açığa çıktığından şüphelenirsen TikTok'tan yenile.
 
-## Yedekleme\nVPS üzerinde `sudo bash scripts/backup-vps.sh` komutu veri hacmini ve `.env`/medya yapılandırmasını `/root/omega-backups` altına alır. Yapılandırma arşivi yönetici ve yayıncı parolalarını içerdiği için güvenli saklanmalıdır.\n\n## Sürekli yayın sınırı\nTikTok olay bağlantısı Node sunucusunda kalıcıdır; ancak görüntü ve sesin WHIP yayıncısı şu an Android/masaüstü tarayıcısında çalışır. Telefon tarayıcısı kapanırsa, uykuya alınırsa veya mikrofon izni düşerse MediaMTX kaynağı kesilir ve FFmpeg aktarımı sona erebilir. Gerçek 7/24 kullanım için sahne render'ı, karakter animasyonu ve TTS'nin VPS üzerinde çalışan ayrı bir yayın işçisine taşınması gerekir.\n\n## Sınırlar
-- Bu sistem TikTok LIVE oluşturmaz veya başlatmaz. TikTok'un verdiği RTMP adresine mevcut bir medya kaynağını aktarır.
-- FFmpeg aktarımı başlamadan önce MediaMTX `omega` yolunda ses ve görüntü kaynağı bulunmalıdır.
-- WebRTC sahnesi seçilen Ali/Veli görsellerini, telefon mikrofonunu ve sunucu TTS konuşmalarını gönderir. Gerçek yüz takibi yapan 3D dudak senkronizasyonu henüz yoktur.
-- TikTok yorum/hediye alımı ayrı, resmî olmayan Webcast bağlantısıdır; garanti edilmez.
-- GitHub tek başına yayın sunucusu değildir. Docker, kalıcı işlem, ağ portları ve H.264 kodlama kapasitesi olan sunucu gerekir.
+- `.env`, TikTok yayın anahtarı, SSH özel anahtarı ve yönetici anahtarını GitHub'a yükleme.
+- RTMP anahtarı yalnızca yetkili API isteğinde kullanılır; diske yazılmaz ve tarayıcıya geri gönderilmez.
+- 3000, 8554, 8889 ve 11434 portlarını internete açma. Yalnızca 22 (mümkünse kendi IP adresinle), 80, 443 ve WebRTC için 8189 TCP/UDP erişilebilir olmalıdır.
+- Ollama yalnızca Docker özel ağına açıktır; 11434 için host port eşlemesi yapılmaz.
 
-
-## GitHub üzerinden VPS otomatik dağıtımı
-
-`.github/workflows/deploy-vps.yml` mevcut VPS kurulumunu yeni `main` commitlerinden sonra günceller. GitHub deposunda **Settings → Secrets and variables → Actions** bölümüne şu Actions secrets değerlerini ekle:
-
-- `OMEGA_SSH_HOST`: VPS IPv4 adresi veya SSH ana bilgisayar adı.
-- `OMEGA_SSH_USER`: SSH kullanıcı adı.
-- `OMEGA_SSH_PRIVATE_KEY`: VPS'ye erişen özel SSH anahtarı. Bu anahtarı sohbete veya depoya yazma.
-- `OMEGA_SSH_KNOWN_HOSTS`: VPS ana bilgisayarının önceden doğrulanmış SSH host-key satırı. `ssh-keyscan` çıktısını güvenilir başka bir kanaldan doğrulamadan kullanma.
-
-İsteğe bağlı Actions variable: `OMEGA_APP_DIR` (varsayılan `/opt/iki-kafadar-ai-tv-omega`). Bu iş akışı sunucu oluşturmaz; daha önce kurulmuş VPS'ye SSH ile bağlanıp kodu günceller. Gerekli sırlar yoksa dağıtımı atlar.
-
-## Beş saatlik kesintisiz yayın dayanıklılık testi
-
-VPS kurulumu, gerçek medya kaynağı ve TikTok RTMP aktarımı başlatıldıktan sonra ikinci bir SSH oturumunda çalıştır:
+## Tanılama ve yedekleme
 
 ```bash
-sudo OMEGA_PUBLIC_URL=https://studio.ornek.com bash scripts/soak-test-vps.sh
+docker compose ps
+docker compose logs --tail=100 omega ollama ollama-pull mediamtx caddy
+sudo bash scripts/diagnose-vps.sh
 ```
 
-Varsayılan test 18.000 saniye (5 saat), 30 saniyede bir kontrol yapar. Uygulama sağlık yanıtını, omega/mediamtx/caddy konteynerlerinin yeniden başlama sayısını, FFmpeg RTMP sürecini ve MediaMTX RTSP görüntü kaynağını izler. Günlük `/var/log/omega-five-hour-soak.log` dosyasına yazılır. Kısa test için `SOAK_DURATION_SECONDS=300`, kontrol aralığı için `SOAK_INTERVAL_SECONDS=15` verilebilir.
+Yedekleme: `sudo bash scripts/backup-vps.sh`. Ollama model hacmi `ollama-data` büyük olabileceği için yedekleme alanını buna göre planla.
 
-Bu testin başarılı olması TikTok'un yayını kabul ettiğini tek başına kanıtlamaz; TikTok LIVE tarafındaki yayın önizlemesi/bağlantı durumu da beş saat boyunca gözlenmelidir. Gerçek kaynak yoksa test başarısız olur; boş veya sahte görüntüyle başarılı sayılmaz.
+Beş saatlik test: gerçek görüntü kaynağı ve TikTok RTMP aktarımı başladıktan sonra `sudo OMEGA_PUBLIC_URL=https://studio.ornek.com bash scripts/soak-test-vps.sh` komutunu çalıştır. Testin başarılı olması TikTok önizlemesini ayrıca kontrol etme gereğini ortadan kaldırmaz.

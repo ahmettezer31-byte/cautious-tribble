@@ -16,8 +16,15 @@ services:
       PORT: "3000"
       MEDIAMTX_PUBLIC_URL: "https://${MEDIAMTX_HOST}"
       TIKTOK_USERNAME: "${TIKTOK_USERNAME:-2kafadaralsat}"
+      # No paid AI key is required on the VPS: use the private local Ollama service by default.
+      AI_API_URL: "${AI_API_URL:-http://ollama:11434/v1/chat/completions}"
+      AI_API_KEY: "${AI_API_KEY:-omega-local}"
+      AI_MODEL: "${AI_MODEL:-qwen2.5:1.5b}"
     depends_on:
-      - mediamtx
+      mediamtx:
+        condition: service_started
+      ollama-pull:
+        condition: service_completed_successfully
     volumes:
       - omega-data:/app/data
     expose:
@@ -28,6 +35,45 @@ services:
       timeout: 5s
       retries: 3
       start_period: 15s
+    networks:
+      - omega
+
+  # Private, local Turkish-capable dialogue model. No public port and no external API key.
+  ollama:
+    image: ollama/ollama:latest
+    container_name: omega-ollama
+    restart: unless-stopped
+    environment:
+      OLLAMA_HOST: "0.0.0.0:11434"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_KEEP_ALIVE: "30m"
+    volumes:
+      - ollama-data:/root/.ollama
+    expose:
+      - "11434"
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    networks:
+      - omega
+
+  # Pull once into the shared persistent model volume before OMEGA starts.
+  ollama-pull:
+    image: ollama/ollama:latest
+    container_name: omega-ollama-pull
+    restart: "no"
+    environment:
+      OLLAMA_HOST: "http://ollama:11434"
+    command: ["pull", "qwen2.5:1.5b"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+    volumes:
+      - ollama-data:/root/.ollama
     networks:
       - omega
 
@@ -87,6 +133,7 @@ services:
 
 volumes:
   omega-data:
+  ollama-data:
   caddy-data:
   caddy-config:
 

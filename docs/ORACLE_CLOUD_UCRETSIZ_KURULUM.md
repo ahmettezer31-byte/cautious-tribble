@@ -1,92 +1,84 @@
 # Oracle Cloud Always Free üzerinde OMEGA sunucusu
 
-Bu rehber, İKİ KAFADAR AI TV OMEGA'yı ücretsiz Oracle Linux/Ubuntu bulut sanal makinesine kurmak içindir. Oracle hesabı ve sunucu oluşturma adımlarını hesap sahibi yapmalıdır. Oracle genellikle telefon ve kredi kartı doğrulaması ister; Always Free sınırları aşılırsa ücret doğabilir. Kaynakları oluşturmadan önce konsolda her kaynağın **Always Free Eligible** olduğunu doğrula.
+Bu rehber, İKİ KAFADAR AI TV OMEGA'yı ücretsiz Oracle Linux/Ubuntu bulut sanal makinesine kurmak içindir. Oracle hesabı ve sunucu oluşturma adımlarını hesap sahibi yapmalıdır. Oracle telefon/kart doğrulaması isteyebilir; Always Free sınırları aşılırsa ücret doğabilir. Kaynakları oluşturmadan önce her kaynağın **Always Free Eligible** olduğunu doğrula.
 
 ## 1. Ücretsiz Oracle hesabı
 
 1. https://www.oracle.com/tr/cloud/free/ adresini aç.
 2. Ücretsiz hesap oluştur. Ev bölgesi seçimini dikkatli yap; Always Free kaynaklarının kullanılabilirliği bölgeye bağlıdır.
-3. Telefon ve ödeme kartı doğrulaması istenebilir. Oracle, Free Tier dokümanında kartın ücretli yükseltme yapılmadıkça tahsilat için kullanılmadığını belirtir.
-4. Konsola girdikten sonra **Compute → Instances → Create instance** yolunu izle.
+3. Telefon ve ödeme kartı doğrulaması istenebilir.
+4. Konsolda **Compute → Instances → Create instance** yolunu izle.
 
-## 2. Sanal makine oluştur
-
-Önerilen seçimler:
+## 2. Sanal makine
 
 - Ad: `omega-server`
-- Image: Ubuntu 22.04 veya Ubuntu 24.04, mümkünse **Always Free Eligible**
+- Image: Ubuntu 22.04 veya 24.04, **Always Free Eligible**
 - Shape: `VM.Standard.A1.Flex` (Ampere ARM)
-- Ücretsiz sınır: toplam en fazla 2 OCPU ve 12 GB RAM. Bu projeye başlangıçta 2 OCPU / 8 GB RAM ayır; toplam limitleri aşma.
-- Boot volume: 50 GB (Always Free depolama sınırının içinde kal)
-- Networking: Public subnet ve **Assign a public IPv4 address**
-- SSH keys: Oracle'ın ürettiği özel anahtarı indir. Özel anahtarı kimseyle paylaşma.
+- Başlangıç: 2 OCPU / 8 GB RAM; toplam ücretsiz limitleri aşma.
+- Boot volume: ücretsiz depolama sınırları içinde kal.
+- Networking: Public subnet ve public IPv4.
+- SSH keys: özel anahtarı indir ve güvenli sakla; kimseyle paylaşma.
 
-A1 kapasitesi seçtiğin bölgede yoksa daha sonra tekrar dene veya Always Free uygun AMD mikro örneğini kullan; AMD mikro örneği 1 GB RAM olduğu için medya zinciri için çok sınırlıdır.
+A1 kapasitesi bölgede yoksa tekrar dene. 1 GB RAM'li mikro VM medya ve yerel AI için önerilmez.
 
-## 3. Oracle ağ kapılarını aç
+## 3. Ağ kuralları
 
-Sanal makine oluşturulduktan sonra:
+Oracle **Primary VNIC → Subnet → Security Lists → Ingress Rules** bölümünde:
 
-1. Instance ayrıntılarında **Primary VNIC → Subnet → Security Lists** bölümünü aç.
-2. Kullanılan Security List veya Network Security Group içinde **Ingress Rules** ekle.
-3. Kaynak CIDR: `0.0.0.0/0` (SSH için mümkünse yalnızca kendi IP adresin).
-4. Aşağıdaki kuralları ekle:
-
-| Kaynak port | Protokol | Amaç |
+| Port | Protokol | Amaç |
 |---|---|---|
-| 22 | TCP | SSH |
+| 22 | TCP | SSH, mümkünse yalnızca kendi IP adresin |
 | 80 | TCP | HTTPS sertifikası |
-| 443 | TCP | Özel stüdyo HTTPS |
+| 443 | TCP | HTTPS stüdyo |
 | 443 | UDP | HTTP/3 |
-| 8189 | UDP | WebRTC medya |
-| 8189 | TCP | WebRTC medya yedek bağlantısı |
+| 8189 | UDP/TCP | WebRTC medya |
 
-**3000, 8554 ve 8889 portlarını internete açma.** Bunlar Docker iç ağı üzerinden kullanılır.
+3000, 8554, 8889 ve 11434 portlarını internete açma.
 
 ## 4. Ücretsiz alan adı
 
-HTTPS sertifikası için iki ayrı DNS adı gerekir. Kendi alan adın varsa iki A kaydı oluştur. Alan adın yoksa ücretsiz DuckDNS alt alan adlarını kullanabilirsin:
-
 1. https://www.duckdns.org/ adresinde hesap aç.
-2. İki farklı alt alan adı oluştur (ör. `omega-studyo` ve `omega-medya`).
-3. Her ikisini Oracle VM'nin genel IPv4 adresine yönlendir.
-4. DNS çözümlemesi oturduktan sonra kuruluma geç.
+2. İki alt alan adı oluştur (ör. `omega-studyo` ve `omega-medya`).
+3. İkisini de Oracle VM genel IPv4 adresine yönlendir.
+4. DNS oturduktan sonra kuruluma geç.
 
-DuckDNS token'ını yalnızca DuckDNS hesabında kullan; bu kurulum betiği token istemez. IP değişirse DNS kayıtlarını güncellemen gerekir. Oracle panelinde rezerve edilmiş genel IP seçeneği varsa kullan.
+DuckDNS token'ını yalnızca DuckDNS hesabında kullan. IP değişirse DNS kayıtlarını güncelle.
 
 ## 5. Android telefondan sunucuya bağlan
 
-1. Android'de güvenilir bir SSH istemcisi aç.
-2. Host: Oracle VM genel IPv4 adresi.
-3. Kullanıcı: Ubuntu imajında genellikle `ubuntu`.
-4. Port: `22`.
-5. Oracle'dan indirdiğin özel SSH anahtarını SSH uygulamasına içe aktar.
-6. Bağlandıktan sonra şu komutları sırayla çalıştır:
+1. Android'de SSH istemcisi aç.
+2. Host: Oracle VM genel IPv4; kullanıcı: Ubuntu imajında genellikle `ubuntu`; port: `22`.
+3. Oracle'dan indirdiğin özel SSH anahtarını SSH istemcisine içe aktar.
+4. Bağlandıktan sonra:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ahmettezer31-byte/cautious-tribble/main/scripts/install-vps.sh -o install-omega.sh
 sudo bash install-omega.sh
 ```
 
-Kurulum senden stüdyo alan adını, medya alan adını, e-posta adresini ve isteğe bağlı AI/TTS bilgilerini ister. AI API anahtarın yoksa boş bırakabilirsin; bu durumda otomatik yeni AI diyaloğu etkin olmaz. Anahtarları sohbete veya GitHub'a yazma.
+Kurulum betiği Docker/Compose, HTTPS, yönetici anahtarı ve servisleri hazırlar. Stüdyo ve medya alan adlarını, e-posta adresini ve istenen güvenli değerleri sorar.
 
-## 6. Kurulum sonrası
+## 6. Yerel AI ve ilk açılış
 
-Kurulum sonunda ekranda çıkan uzun OMEGA yönetici anahtarını güvenli yere kaydet. Sonra Android tarayıcısında kurduğun HTTPS stüdyo adresini aç ve bu anahtarla giriş yap.
+Bu sürümde VPS kurulumu yerel Ollama servisini de başlatır. İlk açılışta `qwen2.5:1.5b` modeli indirilir; internet hızına göre beklemek gerekebilir. Model `ollama-data` kalıcı hacminde tutulur. Varsayılan AI diyaloğu için ücretli API anahtarı gerekmez.
 
-SSH'de kontrol:
+Yerel Türkçe ses `espeak-ng` ile üretilir. Bu ses ücretsizdir ancak bulut sesleri kadar doğal değildir. İsteğe bağlı bulut TTS veya harici AI kullanmak istersen sağlayıcı anahtarlarını yalnızca sunucunun `.env` dosyasına gir.
+
+Kurulum sonunda verilen OMEGA yönetici anahtarını güvenli yere kaydet. Android tarayıcısında HTTPS stüdyo adresini aç ve bu anahtarla giriş yap.
+
+Kontrol komutları:
 
 ```bash
 cd /opt/iki-kafadar-ai-tv-omega
 docker compose ps
+docker compose logs --tail=100 omega ollama ollama-pull
 sudo bash scripts/diagnose-vps.sh
-docker compose logs --tail=100
 ```
 
 ## Önemli sınırlar
 
-- Bu adımlar Oracle VPS'ye Docker uygulamasını ve MediaMTX/Caddy servislerini kurar; burada Oracle hesabına erişimim olmadığı için sunucuyu senin adına oluşturamam.
-- VPS'nin kurulması, TikTok'un RTMP anahtarı verdiği veya yayını kabul ettiği anlamına gelmez.
-- Mevcut 3D sahne ve medya yakalama zincirinin tarayıcıdan gelen medya kaynağına ihtiyacı olabilir. Tarayıcı kapandığında görüntü/ses üretimi durabilir. Bu yüzden bu kurulum tek başına 5 saat veya 7/24 bulut render garantisi değildir.
-- Oracle Always Free kapasitesi bölgeye göre bulunmayabilir; boş kapasite için tekrar denemek gerekebilir.
-- Kaynak kullanımını Oracle Cost Analysis bölümünden takip et. Yalnızca Always Free etiketli kaynakları kullan.
+- Bu rehber Oracle hesabını veya sanal makineyi senin adına oluşturmaz; hesap sahibi oluşturmalıdır.
+- Always Free kapasitesi her bölgede bulunmayabilir. Ücretsiz etiketli kaynakları seç ve Oracle Cost Analysis bölümünü izle.
+- TikTok LIVE/RTMP erişimi TikTok hesabına bağlıdır. Bu yazılım TikTok hesabında LIVE başlatamaz.
+- TikTok yorum/hediye alımı mevcut Webcast bağlantısına dayanır; resmî API garantisi değildir.
+- 3D görüntü ve sesin MediaMTX'e gönderimi hâlâ tarayıcıda başlatılır. Tarayıcı kapanırsa kaynak kesilebilir. Bu sürüm tarayıcısız 7/24 otomatik render değildir.
