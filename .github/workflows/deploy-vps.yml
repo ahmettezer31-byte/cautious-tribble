@@ -1,0 +1,46 @@
+name: OMEGA VPS deploy
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "server.js"
+      - "public/**"
+      - "lib/**"
+      - "Dockerfile"
+      - "docker-compose.yml"
+      - "mediamtx.yml"
+      - "Caddyfile"
+      - "package*.json"
+      - "scripts/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: omega-vps-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: ${{ secrets.OMEGA_SSH_HOST != '' && secrets.OMEGA_SSH_USER != '' && secrets.OMEGA_SSH_PRIVATE_KEY != '' && secrets.OMEGA_SSH_KNOWN_HOSTS != '' }}
+    steps:
+      - name: Prepare SSH
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "${{ secrets.OMEGA_SSH_PRIVATE_KEY }}" > ~/.ssh/omega_deploy
+          chmod 600 ~/.ssh/omega_deploy
+          printf '%s\n' "${{ secrets.OMEGA_SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+      - name: Deploy existing VPS installation
+        env:
+          SSH_HOST: ${{ secrets.OMEGA_SSH_HOST }}
+          SSH_USER: ${{ secrets.OMEGA_SSH_USER }}
+          APP_DIR: ${{ vars.OMEGA_APP_DIR }}
+        run: |
+          APP_DIR="${APP_DIR:-/opt/iki-kafadar-ai-tv-omega}"
+          ssh -i ~/.ssh/omega_deploy -o BatchMode=yes "$SSH_USER@$SSH_HOST" \
+            "set -e; cd '$APP_DIR'; git pull --ff-only; docker compose config --quiet; docker compose up -d --build; sleep 8; curl --fail --silent http://127.0.0.1:3000/api/health"
