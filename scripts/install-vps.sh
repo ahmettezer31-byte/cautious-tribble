@@ -57,15 +57,13 @@ if [[ -f .env ]]; then OMEGA_ADMIN_TOKEN="$(sed -n 's/^OMEGA_ADMIN_TOKEN=//p' .e
 if [[ ! "$OMEGA_ADMIN_TOKEN" =~ ^[a-fA-F0-9]{64}$ ]]; then OMEGA_ADMIN_TOKEN="$(openssl rand -hex 32)"; fi
 
 echo
-echo "AI diyalog API bilgileri. Anahtar yoksa boş bırakabilirsin."
-read -rp "AI API URL [https://api.openai.com/v1/chat/completions]: " AI_API_URL
-AI_API_URL="${AI_API_URL:-https://api.openai.com/v1/chat/completions}"
-read -rp "AI model adı (anahtar giriyorsan gerekli): " AI_MODEL
-read -rsp "AI API anahtarı (boş bırakılabilir): " AI_API_KEY
-echo
-if [[ -n "$AI_API_KEY" && -z "$AI_MODEL" ]]; then echo "AI model adı gerekli."; exit 1; fi
+echo "Yerel AI diyalog motoru varsayılan olarak kurulacak."
+echo "Ollama, Qwen 2.5 1.5B modelini ilk açılışta indirir; harici AI API anahtarı gerekmez."
+AI_API_URL="http://ollama:11434/v1/chat/completions"
+AI_API_KEY="omega-local"
+AI_MODEL="qwen2.5:1.5b"
 
-read -rsp "Bulut TTS API anahtarı (boş = yerel Türkçe ses): " TTS_API_KEY
+read -rsp "İsteğe bağlı bulut TTS API anahtarı (boş = ücretsiz yerel Türkçe ses): " TTS_API_KEY
 echo
 read -rp "TTS API URL [https://api.openai.com/v1/audio/speech]: " TTS_API_URL
 TTS_API_URL="${TTS_API_URL:-https://api.openai.com/v1/audio/speech}"
@@ -89,6 +87,7 @@ MEDIAMTX_PUBLIC_URL=https://$MEDIAMTX_HOST
 MEDIAMTX_PUBLISH_USER=$MEDIAMTX_PUBLISH_USER
 MEDIAMTX_PUBLISH_PASSWORD=$MEDIAMTX_PUBLISH_PASSWORD
 MEDIAMTX_PUBLISH_PASSWORD_HASH='$MEDIAMTX_PUBLISH_PASSWORD_HASH'
+# Yerel Ollama servisi: varsayılan ücretsiz AI diyaloğu.
 AI_API_URL=$AI_API_URL
 AI_API_KEY=$AI_API_KEY
 AI_MODEL=$AI_MODEL
