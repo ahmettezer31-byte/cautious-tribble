@@ -408,66 +408,21 @@ $("stopBroadcast").onclick=async()=>{
 let mediaPc=null, mediaStream=null, mediaCanvasStream=null, mediaResourceUrl="", mediaAuthorization="", drawFrame=0, mediaDisconnectTimer=0;
 function drawBroadcastScene(){
   const canvas=$("broadcastCanvas");if(!canvas)return;
-  const ctx=canvas.getContext("2d"),w=canvas.width,h=canvas.height;
-  const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,"#526b4b");sky.addColorStop(.55,"#8e8059");sky.addColorStop(1,"#34271d");
-  ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
-  const omega3d=window.Omega3D;
-  // Always publish the live Three.js canvas, including its animated procedural
-  // fallback hosts. Requiring uploaded GLB files here silently switched the
-  // actual TikTok output to a flat 2D placeholder scene.
-  if(omega3d?.getCanvas){
-    ctx.drawImage(omega3d.getCanvas(),0,0,w,h);
-    ctx.fillStyle="#f3d18c";ctx.font="bold 38px system-ui";ctx.textAlign="center";ctx.fillText("İKİ KAFADAR AI TV OMEGA",w/2,68);
-    ctx.textAlign="left";ctx.fillStyle="#ff5555";ctx.beginPath();ctx.arc(82,62,12,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.font="bold 20px system-ui";ctx.fillText("GERÇEK ZAMANLI 3D YAYIN",105,70);
-    return;
-  }
-  const focus={wide:[w/2,h/2,1],ali:[255,300,1.55],veli:[635,300,1.55]}[cameraMode]||[w/2,h/2,1];
-  ctx.save();ctx.translate(w/2,h/2);ctx.scale(focus[2],focus[2]);ctx.translate(-focus[0],-focus[1]);
-  // Depth layers: studio wall, timber floor and perspective stage.
-  ctx.fillStyle="#263b2d";ctx.fillRect(0,0,w,112);
-  ctx.strokeStyle="#6b815d";ctx.lineWidth=8;
-  for(let x=80;x<w;x+=220){ctx.beginPath();ctx.moveTo(x,112);ctx.lineTo(x-35,440);ctx.stroke()}
-  ctx.fillStyle="#705033";ctx.beginPath();ctx.moveTo(0,470);ctx.lineTo(w,470);ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fill();
-  ctx.strokeStyle="#9a7046";ctx.lineWidth=3;
-  for(let x=-100;x<w+100;x+=150){ctx.beginPath();ctx.moveTo(w/2,470);ctx.lineTo(x,h);ctx.stroke()}
-  if(studioLightsOn){ctx.fillStyle="#f3d18c";ctx.globalAlpha=.9;ctx.beginPath();ctx.arc(180,130,38,0,Math.PI*2);ctx.arc(640,130,38,0,Math.PI*2);ctx.arc(1080,130,38,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
-  ctx.fillStyle="#f3d18c";ctx.font="bold 38px system-ui";ctx.textAlign="center";ctx.fillText("İKİ KAFADAR AI TV OMEGA",w/2,68);
-  const hosts=[{id:"aliAvatar",x:115,label:"GOCA ALİ",line:$("aliLine")?.textContent||""},{id:"veliAvatar",x:495,label:"KÜÇÜK VELİ",line:$("veliLine")?.textContent||""}];
-  for(const host of hosts){
-    const x=host.x,y=155,iw=280,ih=280,img=$(host.id);
-    ctx.fillStyle="#171f18";ctx.fillRect(x-15,y-15,iw+30,ih+30);
-    ctx.fillStyle="#d6ae6d";ctx.fillRect(x-9,y-9,iw+18,ih+18);
-    ctx.fillStyle="#24352a";ctx.fillRect(x,y,iw,ih);
-    if(img&&img.complete&&img.naturalWidth){const scale=Math.max(iw/img.naturalWidth,ih/img.naturalHeight),sw=iw/scale,sh=ih/scale,sx=(img.naturalWidth-sw)/2,sy=(img.naturalHeight-sh)/2;const active=currentSpeakingHost===(host.id==="aliAvatar"?"ali":"veli"),bob=active?Math.sin(performance.now()/115)*5:Math.sin(performance.now()/620)*1.5;ctx.save();ctx.translate(x+iw/2,y+ih/2+bob);ctx.rotate(active?Math.sin(performance.now()/210)*.012:0);ctx.drawImage(img,sx,sy,sw,sh,-iw/2,-ih/2,iw,ih);ctx.restore();if(active){ctx.font="42px system-ui";ctx.textAlign="center";ctx.fillText("✋",x+iw-22,y+ih-10+Math.sin(performance.now()/160)*7)}}
-    else{ctx.fillStyle="#fff";ctx.font="bold 30px system-ui";ctx.fillText(host.label,x+iw/2,y+145)}
-    ctx.fillStyle="#fff";ctx.font="bold 26px system-ui";ctx.fillText(host.label,x+iw/2,470);
-    ctx.fillStyle="#fff";ctx.fillRect(x-18,105,iw+36,38);ctx.fillStyle="#233329";ctx.font="18px system-ui";ctx.fillText(String(host.line).slice(0,54),x+iw/2,131);
-  }
-  ctx.fillStyle="#6e5638";ctx.fillRect(70,520,w-140,110);
-  ctx.fillStyle="#d3b17a";ctx.fillRect(70,510,w-140,16);
-  if(currentSpeakingHost){
-    const hostX=currentSpeakingHost==="ali"?255:635;
-    let level=0;
-    if(activeMouthAnalyser){
-      const samples=new Uint8Array(activeMouthAnalyser.frequencyBinCount);
-      activeMouthAnalyser.getByteFrequencyData(samples);
-      level=samples.reduce((a,b)=>a+b,0)/samples.length/255;
-    }else{
-      const elapsed=Math.max(0,(Date.now()-currentSpeechStartedAt)/1000);
-      level=.18+.42*Math.abs(Math.sin(elapsed*8.1))+.22*Math.abs(Math.sin(elapsed*13.7));
-    }
-    level=Math.max(.08,Math.min(1,level));
-    const mx=hostX,my=390,open=3+level*13;
-    ctx.save();
-    ctx.fillStyle="#4b2020";ctx.strokeStyle="#2b1110";ctx.lineWidth=2;
-    ctx.beginPath();ctx.ellipse(mx,my,13,open,0,0,Math.PI*2);ctx.fill();ctx.stroke();
-    ctx.fillStyle="#d98b86";ctx.beginPath();ctx.ellipse(mx,my+open*.34,8,Math.max(1,open*.25),0,0,Math.PI);ctx.fill();
-    ctx.restore();
-  }
-  ctx.textAlign="left";ctx.fillStyle="#ff5555";ctx.beginPath();ctx.arc(82,62,12,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.font="bold 20px system-ui";ctx.fillText("YAYIN KAYNAĞI",105,70);
-  ctx.restore();
+  const ctx=canvas.getContext("2d"),w=canvas.width,h=canvas.height,t=performance.now()/1000;
+  const bg=ctx.createLinearGradient(0,0,0,h);bg.addColorStop(0,"#090e18");bg.addColorStop(.55,"#182433");bg.addColorStop(1,"#05080d");ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+  const wall=ctx.createLinearGradient(0,70,0,540);wall.addColorStop(0,"#1c2a3b");wall.addColorStop(1,"#080d15");ctx.fillStyle=wall;ctx.fillRect(0,70,w,470);
+  ctx.strokeStyle="rgba(211,174,111,.45)";ctx.lineWidth=2;ctx.strokeRect(55,100,w-110,385);
+  ctx.textAlign="center";ctx.fillStyle="#e9d1a5";ctx.font="700 30px Georgia,serif";ctx.fillText("AL-SAT PEŞİNDE",w/2,143);ctx.fillStyle="rgba(229,236,245,.7)";ctx.font="600 13px system-ui";ctx.fillText("TALK SHOW",w/2,167);
+  if(studioLightsOn){for(const x of [160,640,1120]){const glow=ctx.createRadialGradient(x,100,2,x,100,155);glow.addColorStop(0,"rgba(255,221,169,.34)");glow.addColorStop(1,"rgba(255,221,169,0)");ctx.fillStyle=glow;ctx.fillRect(x-155,0,310,290);ctx.fillStyle="#f3d7aa";ctx.beginPath();ctx.ellipse(x,38,34,8,0,0,Math.PI*2);ctx.fill()}}
+  const hostData=[{id:"aliAvatar",host:"ali",name:"GOCA ALİ"},{id:"veliAvatar",host:"veli",name:"KÜÇÜK VELİ"}];
+  let frames;if(cameraMode==="ali")frames=[{...hostData[0],x:330,y:190,w:610,h:385,large:true},{...hostData[1],x:1000,y:330,w:215,h:145,large:false}];else if(cameraMode==="veli")frames=[{...hostData[1],x:330,y:190,w:610,h:385,large:true},{...hostData[0],x:1000,y:330,w:215,h:145,large:false}];else frames=[{...hostData[0],x:105,y:195,w:465,h:340,large:true},{...hostData[1],x:710,y:195,w:465,h:340,large:true}];
+  for(const host of frames){const img=$(host.id),active=currentSpeakingHost===host.host,x=host.x,y=host.y,iw=host.w,ih=host.h;ctx.save();ctx.shadowColor=active?"rgba(224,181,112,.42)":"rgba(0,0,0,.5)";ctx.shadowBlur=active?30:18;ctx.fillStyle="#0b111a";ctx.fillRect(x-7,y-7,iw+14,ih+14);ctx.shadowBlur=0;ctx.strokeStyle=active?"#d9b477":"rgba(210,220,232,.28)";ctx.lineWidth=active?3:1;ctx.strokeRect(x-5,y-5,iw+10,ih+10);ctx.beginPath();ctx.rect(x,y,iw,ih);ctx.clip();
+    if(img&&img.complete&&img.naturalWidth){const scale=Math.max(iw/img.naturalWidth,ih/img.naturalHeight)*(active?1.025:1),sw=iw/scale,sh=ih/scale,sx=(img.naturalWidth-sw)/2,sy=(img.naturalHeight-sh)/2;ctx.drawImage(img,sx,sy,sw,sh,x,y+Math.sin(t*(active?1.3:.45))*(active?1.2:.3),iw,ih);const shade=ctx.createLinearGradient(0,y,0,y+ih);shade.addColorStop(.48,"rgba(4,8,14,0)");shade.addColorStop(1,"rgba(4,8,14,.76)");ctx.fillStyle=shade;ctx.fillRect(x,y,iw,ih)}else{const p=ctx.createLinearGradient(x,y,x+iw,y+ih);p.addColorStop(0,"#27374a");p.addColorStop(1,"#101722");ctx.fillStyle=p;ctx.fillRect(x,y,iw,ih);ctx.textAlign="center";ctx.fillStyle="#e8d5b2";ctx.font="600 20px system-ui";ctx.fillText(host.name,x+iw/2,y+ih/2);ctx.fillStyle="#aab5c2";ctx.font="12px system-ui";ctx.fillText("Sunucu fotoğrafını panelden yükle",x+iw/2,y+ih/2+25)}
+    ctx.fillStyle="rgba(5,10,17,.92)";ctx.fillRect(x,y+ih-(host.large?54:34),iw,host.large?54:34);ctx.fillStyle="#d5ae70";ctx.fillRect(x,y+ih-(host.large?54:34),4,host.large?54:34);ctx.textAlign="left";ctx.fillStyle="#f3ead9";ctx.font=host.large?"700 17px system-ui":"700 12px system-ui";ctx.fillText(host.name,x+16,y+ih-(host.large?22:13));ctx.restore()}
+  const floor=ctx.createLinearGradient(0,535,0,h);floor.addColorStop(0,"#18202a");floor.addColorStop(1,"#070a10");ctx.fillStyle=floor;ctx.fillRect(0,535,w,h-535);
+  ctx.fillStyle="rgba(5,9,15,.96)";ctx.beginPath();ctx.moveTo(45,565);ctx.lineTo(1235,565);ctx.lineTo(1165,690);ctx.lineTo(115,690);ctx.closePath();ctx.fill();ctx.strokeStyle="rgba(214,177,116,.72)";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(45,565);ctx.lineTo(1235,565);ctx.stroke();ctx.textAlign="center";ctx.fillStyle="#dfc18f";ctx.font="700 17px Georgia,serif";ctx.fillText("AL-SAT PEŞİNDE  •  İKİ KAFADAR",w/2,632);
+  const vignette=ctx.createRadialGradient(w/2,h/2,170,w/2,h/2,780);vignette.addColorStop(.45,"rgba(0,0,0,0)");vignette.addColorStop(1,"rgba(0,0,0,.48)");ctx.fillStyle=vignette;ctx.fillRect(0,0,w,h);ctx.textAlign="left";ctx.fillStyle="#e9d1a5";ctx.font="700 12px system-ui";ctx.fillText("STÜDYO YAYINI",64,42);ctx.fillStyle="#d95757";ctx.beginPath();ctx.arc(46,38,5,0,Math.PI*2);ctx.fill();
 }
-
 document.querySelectorAll(".camera-choice").forEach(button=>button.addEventListener("click",()=>{cameraMode=button.dataset.camera;window.Omega3D?.setCamera?.(cameraMode);document.querySelectorAll(".camera-choice").forEach(x=>x.classList.toggle("active",x===button));const labels={wide:"Genel stüdyo planı",ali:"Goca Ali yakın planı",veli:"Küçük Veli yakın planı"};$("cameraStatus").textContent=labels[cameraMode]+" seçildi. Seçim yayın görüntüsüne uygulanır.";drawBroadcastScene()}));
 $("studioLights").onclick=()=>{studioLightsOn=!studioLightsOn;$("studioLights").textContent=studioLightsOn?"IŞIKLARI KAPAT":"IŞIKLARI AÇ";$("cameraStatus").textContent=studioLightsOn?"Stüdyo ışıkları açık.":"Stüdyo ışıkları kapalı.";drawBroadcastScene()};
 function waitIce(pc){
