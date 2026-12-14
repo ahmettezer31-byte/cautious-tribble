@@ -33,3 +33,5 @@
 
 /* Private returning-viewer memory panel */
 .viewer-memory-card{display:flex;flex-direction:column;gap:6px}.viewer-memory-card strong{color:var(--gold)}.viewer-memory-card small{color:var(--muted);line-height:1.45}.viewer-last-comment{margin:0;color:var(--text);font-size:12px;overflow-wrap:anywhere}
+
+.button-link{display:inline-flex;align-items:center;justify-content:center;padding:11px 16px;border-radius:10px;background:#b7833e;color:#17120b;text-decoration:none;font-weight:800;border:1px solid #d8a55d}.button-link:focus-visible{outline:3px solid #f4d28e;outline-offset:3px}
