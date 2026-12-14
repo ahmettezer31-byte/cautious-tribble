@@ -5,7 +5,8 @@ Bu dağıtım MediaMTX WebRTC girişini ve FFmpeg RTMP çıkışını birlikte �
 ## Akış
 1. WebRTC destekli bir yayıncı MediaMTX üzerindeki `omega` yoluna görüntü ve ses gönderir.
 2. Node sunucusu `rtsp://mediamtx:8554/omega` kaynağını okur.
-3. Yetkili OMEGA paneli FFmpeg işlemini başlatır ve H.264/AAC akışını TikTok RTMP adresine aktarır.
+3. OMEGA sunucusu Goca Ali ve Küçük Veli için ayrı tonlarda Türkçe TTS üretir. Tarayıcı bu sesi ve mikrofonu tek WebRTC ses kanalında birleştirir.
+4. Yetkili OMEGA paneli FFmpeg işlemini başlatır ve H.264/AAC akışını TikTok RTMP adresine aktarır.
 
 MediaMTX tarayıcı yayın sayfası: `https://MEDIAMTX_HOST/omega/publish`. Üretimde HTTPS ters proxy kullan. WebRTC için TCP 8889 ve UDP 8189 erişilebilir olmalıdır.
 
@@ -19,6 +20,12 @@ MediaMTX tarayıcı yayın sayfası: `https://MEDIAMTX_HOST/omega/publish`. Üre
 7. OMEGA panelindeki TikTok RTMP bölümüne TikTok'un verdiği sunucu adresini ve yayın anahtarını gir. Yönetici anahtarı ile aktarımı başlat.
 8. Medya kaynağı ve FFmpeg RTMP aktarımı ayrı ayrı durdurulur. Önce TikTok aktarımını, ardından medya kaynağını kapat.
 
+## Konuşma ve ses
+- Docker imajı API anahtarı gerektirmeyen yerel `espeak-ng` Türkçe ses motorunu içerir. Ali ve Veli farklı hız ve perde ayarlarıyla konuşur.
+- Daha doğal bulut sesi için `.env` içinde `TTS_API_URL`, `TTS_API_KEY`, `TTS_MODEL`, `TTS_VOICE_ALI` ve `TTS_VOICE_VELI` ayarlanabilir. TTS anahtarı yalnızca sunucuda kalır.
+- AI tarafından yeni, bağlama duyarlı diyalog üretimi ayrı bir özelliktir ve `AI_API_URL`, `AI_API_KEY`, `AI_MODEL` ister. Bu bilgiler olmadan sunucu TTS, yalnızca verilen metni seslendirir.
+- Sahne, konuşma sırasında görsel bir ağız hareketi göstergesi çizer. Bu henüz yüz işaret noktalarını izleyen gerçek dudak senkronizasyonu veya 3D karakter rig animasyonu değildir.
+
 ## Güvenlik
 - `.env`, TikTok yayın anahtarı ve yönetici anahtarını GitHub'a yükleme.
 - RTMP anahtarı sadece yetkili API isteğinde sunucuya gönderilir, diske yazılmaz ve tarayıcıya geri gönderilmez.
@@ -28,6 +35,6 @@ MediaMTX tarayıcı yayın sayfası: `https://MEDIAMTX_HOST/omega/publish`. Üre
 ## Sınırlar
 - Bu sistem TikTok LIVE oluşturmaz veya başlatmaz. TikTok'un verdiği RTMP adresine mevcut bir medya kaynağını aktarır.
 - FFmpeg aktarımı başlamadan önce MediaMTX `omega` yolunda ses ve görüntü kaynağı bulunmalıdır.
-- WebRTC sahnesi seçilen Ali/Veli görsellerini ve telefon mikrofonunu gönderir. Mevcut tarayıcı konuşma sentezi telefonda yerel çalar ve bu aktarım tarafından yakalanmaz. Ali/Veli AI seslerinin yayına gitmesi için ayrıca sunucu taraflı TTS ve ses miksajı gerekir.
+- WebRTC sahnesi seçilen Ali/Veli görsellerini, telefon mikrofonunu ve sunucu TTS konuşmalarını gönderir. Gerçek yüz takibi yapan 3D dudak senkronizasyonu henüz yoktur.
 - TikTok yorum/hediye alımı ayrı, resmî olmayan Webcast bağlantısıdır; garanti edilmez.
 - GitHub tek başına yayın sunucusu değildir. Docker, kalıcı işlem, ağ portları ve H.264 kodlama kapasitesi olan sunucu gerekir.
