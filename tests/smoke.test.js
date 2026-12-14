@@ -43,3 +43,11 @@ test("Three.js yayın tuvali kare yakalama için çizim tamponunu korur", async 
   assert.match(stage, /preserveDrawingBuffer\s*:\s*true/);
   assert.match(stage, /window\.Omega3D\s*=\s*\{/);
 });
+
+test("ücretsiz prosedürel sunucular göz kırpma ve duygu ifadesi animasyonu içerir", async () => {
+  const stage = await readFile(new URL("../public/3d-stage.js", import.meta.url), "utf8");
+  assert.match(stage, /const eyeLidss*=/);
+  assert.match(stage, /blinkCycle/);
+  assert.match(stage, /window\.__omegaEmotion/);
+  assert.match(stage, /browLift/);
+});
