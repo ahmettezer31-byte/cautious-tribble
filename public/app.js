@@ -17,6 +17,14 @@ function enqueueReply(item,priority=false){
 }
 let priorityReplyStreak=0;
 function takeNextReply(){
+  const now=Date.now();
+  for(let i=replyQueue.length-1;i>=0;i--){
+    const queued=replyQueue[i];
+    if(now-queued.queuedAt>180000){
+      replyQueue.splice(i,1);
+      queuedReplyKeys.delete((queued.nickname+"|"+queued.comment).toLocaleLowerCase("tr"));
+    }
+  }
   if(!replyQueue.length)return null;
   const normalIndex=replyQueue.findIndex(item=>!item.priority);
   const useNormal=normalIndex>=0&&(priorityReplyStreak>=3||!replyQueue[0].priority);
