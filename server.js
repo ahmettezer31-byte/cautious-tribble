@@ -599,11 +599,14 @@ app.get("/api/ready", (_, res) => {
     { id: "ai", label: "Yapay zekâ diyaloğu", state: aiConfigured ? "ready" : "needs-config", detail: aiConfigured ? "AI uç noktası, model ve sunucu anahtarı ayarlı." : "AI_API_URL, AI_API_KEY ve AI_MODEL sunucuda ayarlanmalı." },
     { id: "tts", label: "Türkçe seslendirme", state: cloudTtsConfigured ? "ready" : "local", detail: cloudTtsConfigured ? "Bulut TTS anahtarı tanımlı." : "Bulut TTS anahtarı yok; yerel eSpeak NG motoru gerekir." },
     { id: "media", label: "WebRTC medya sunucusu", state: mediaConfigured ? "configured" : "needs-config", detail: mediaConfigured ? "MediaMTX adresi ve yayıncı kimliği tanımlı; gerçek WebRTC bağlantısı ayrıca denenmeli." : "MediaMTX adresi, MEDIAMTX_PUBLISH_USER ve MEDIAMTX_PUBLISH_PASSWORD tanımlanmalı." },
-    { id: "rtmp", label: "TikTok RTMP aktarımı", state: broadcastRunning ? "ready" : "waiting", detail: broadcastRunning ? "FFmpeg çalışıyor; TikTok ekranından yayın kabulü ayrıca doğrulanmalı." : (broadcastState.error || "Medya kaynağı ve TikTok RTMP bilgileri bekleniyor.") }
+    { id: "rtmp", label: "TikTok RTMP aktarımı", state: broadcastRunning ? "ready" : "waiting", detail: broadcastRunning ? "FFmpeg çalışıyor; TikTok ekranından yayın kabulü ayrıca doğrulanmalı." : (broadcastState.error || "Medya kaynağı ve TikTok RTMP bilgileri bekleniyor.") },
+    { id: "cloud-render", label: "Telefonsuz 7/24 bulut sahnesi", state: "not-implemented", detail: "Bu sürümde sahne ve karakter animasyonu tarayıcıda üretiliyor. Kesintisiz telefonsuz yayın için ayrı bulut render işçisi ve sunucu tarafı karakter varlıkları henüz eklenmedi." }
   ];
-  const readyForLive = checks.every(c => ["ready", "configured", "local"].includes(c.state));
+  const manualLiveChecks = checks.filter(item => item.id !== "cloud-render");
+  const readyForLive = manualLiveChecks.every(item => ["ready", "configured", "local"].includes(item.state));
+  const readyForUnattended = readyForLive && checks.find(item => item.id === "cloud-render")?.state === "ready";
   res.set("Cache-Control", "no-store");
-  res.json({ ok: true, checkedAt: new Date().toISOString(), readyForLive, checks });
+  res.json({ ok: true, checkedAt: new Date().toISOString(), readyForLive, readyForUnattended, checks });
 });
 app.get("/api/health", (_,res)=>res.json({ok:true,service:"iki-kafadar-ai-tv-omega"}));
 const httpServer = app.listen(PORT, () => {
