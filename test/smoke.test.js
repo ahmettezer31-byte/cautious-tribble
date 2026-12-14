@@ -60,7 +60,7 @@ test("server health and protected RTMP controls", async t => {
   assert.equal(denied.status, 401, "RTMP start must require admin token");
   const invalid = await fetch(base + "/api/broadcast/start", {
     method: "POST",
-    headers: { "Content-Type": "application/json", "x-omega-admin-token": "test-only-secret" },
+    headers: { ...privateHeaders, "Content-Type": "application/json", "x-omega-admin-token": "test-only-secret" },
     body: JSON.stringify({ serverUrl: "https://example.invalid/live", streamKey: "test" })
   });
   assert.equal(invalid.status, 400, "only RTMP/RTMPS destinations should be accepted");
