@@ -75,8 +75,6 @@ function onChat(data) {
   if (Date.now()-previousAt < 12_000) return;
   recentComments.set(commentKey, Date.now());
   recordEvent("comment", { nickname, username, comment });
-  queue.push({ nickname, username, comment });
-  if (queue.length > 30) queue.shift();
 }
 function onLike(data) {
   const count = Math.max(1, Number(data.count || data.likeCount || data.like_count || 1));
