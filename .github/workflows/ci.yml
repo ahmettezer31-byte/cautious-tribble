@@ -15,3 +15,5 @@ jobs:
       - run: npm install
       - run: npm run check
       - run: npm test
+      - name: Build production Docker image
+        run: docker build --tag iki-kafadar-ai-tv-omega:ci .
