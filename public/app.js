@@ -102,6 +102,7 @@ async function say(host,text,interrupt=false){
     const selected=$(host==="veli"?"veliVoice":"aliVoice")?.value;const fallback=tr.length?tr:voices;
     const chosen=selected?fallback.find(v=>v.name===selected):fallback[host==="ali"?0:Math.min(1,fallback.length-1)];if(chosen)utterance.voice=chosen;
     utterance.onstart=()=>{currentSpeechStartedAt=Date.now();interruptionAttempted=false;currentSpeakingHost=host};
+    utterance.onboundary=e=>{if(text.length)window.Omega3D?.setSpeechProgress?.(host,text,Math.max(0,Math.min(.999,(e.charIndex||0)/text.length)))};
     utterance.onend=utterance.onerror=()=>{currentSpeechStartedAt=0;currentSpeakingHost="";clearHostPoses()};speechSynthesis.speak(utterance);return true;
   }
 }
