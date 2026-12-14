@@ -59,3 +59,12 @@ test("iki sunucu karşılıklı bakış, baş hareketi ve konuşma jestleri yapa
   assert.match(stage, /const emphasis=/);
   assert.match(stage, /pivot\.rotation\.y/);
 });
+
+test("otopilot iki sunucunun sıra almasını ve gerçek yorumlara bağlamsal yanıtı ister", async () => {
+  const app = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
+  assert.match(app, /iki sunuculu karşılıklı sohbeti sürdür/);
+  assert.match(app, /Diğer sunucu/);
+  assert.match(app, /Gerçek TikTok yorumu\/olayı/);
+  assert.match(app, /Standart Türkiye Türkçesi kullan; Ege şivesi kullanma/);
+  assert.match(app, /1-3 kısa/);
+});
