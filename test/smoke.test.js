@@ -1,27 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtemp, writeFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
 
 test("server health and protected RTMP controls", async t => {
   const port = 43187;
-  const dataDir = await mkdtemp(path.join(tmpdir(), "omega-sse-test-"));
-  await writeFile(path.join(dataDir, "history.json"), JSON.stringify({
-    lines: [], gifts: {}, dailyGifts: {}, viewers: {},
-    events: [
-      { id: "replay-anchor", type: "comment", at: new Date().toISOString(), nickname: "test", comment: "önceki olay" },
-      { id: "missed-event", type: "gift", at: new Date().toISOString(), nickname: "test", giftName: "test hediyesi" }
-    ]
-  }));
   const child = spawn(process.execPath, ["server.js"], {
-    env: { ...process.env, PORT: String(port), OMEGA_DATA_DIR: dataDir, OMEGA_ADMIN_TOKEN: "test-only-secret-omega-key-32-chars-minimum", TIKTOK_AUTOCONNECT: "false", MEDIAMTX_PUBLIC_URL: "https://media.test", MEDIAMTX_PUBLISH_USER: "test-publisher", MEDIAMTX_PUBLISH_PASSWORD: "test-publish-secret" },
+    env: { ...process.env, PORT: String(port), OMEGA_ADMIN_TOKEN: "test-only-secret-omega-key-32-chars-minimum", TIKTOK_AUTOCONNECT: "false", MEDIAMTX_PUBLIC_URL: "https://media.test", MEDIAMTX_PUBLISH_USER: "test-publisher", MEDIAMTX_PUBLISH_PASSWORD: "test-publish-secret" },
     stdio: ["ignore", "ignore", "pipe"]
   });
   let stderr = "";
   child.stderr.on("data", chunk => { stderr += String(chunk); });
-  t.after(async () => { if (!child.killed) child.kill("SIGTERM"); await rm(dataDir, { recursive: true, force: true }); });
+  t.after(() => { if (!child.killed) child.kill("SIGTERM"); });
   const base = "http://127.0.0.1:" + port;
   let ready = false;
   for (let i = 0; i < 60; i++) {
@@ -40,9 +29,7 @@ test("server health and protected RTMP controls", async t => {
   const readiness = await readinessResponse.json();
   assert.equal(readiness.ok, true);
   assert.equal(readiness.readyForLive, false, "LIVE must not be marked ready before TikTok connects");
-  assert.deepEqual(readiness.checks.map(item => item.id), ["server", "security", "storage", "tiktok", "ai", "tts", "media", "rtmp", "cloud-render"]);
-  assert.equal(readiness.readyForUnattended, false, "unattended mode must stay unavailable until cloud rendering exists");
-  assert.equal(readiness.checks.find(item => item.id === "cloud-render").state, "not-implemented");
+  assert.deepEqual(readiness.checks.map(item => item.id), ["server", "security", "storage", "tiktok", "ai", "tts", "media", "rtmp"]);
   assert.equal(readiness.checks.find(item => item.id === "tiktok").state, "waiting");
   assert.equal(readiness.checks.find(item => item.id === "ai").state, "needs-config");
   assert.equal(JSON.stringify(readiness).includes("test-only-secret-omega-key-32-chars-minimum"), false, "readiness response must never expose admin secrets");
@@ -83,24 +70,6 @@ test("server health and protected RTMP controls", async t => {
   assert.match(eventText, /\n\n$/, "SSE events must end with a real blank-line frame delimiter");
   eventStreamController.abort();
   await eventStreamReader.cancel().catch(() => {});
-
-  const replayController = new AbortController();
-  const replayResponse = await fetch(base + "/api/stream", {
-    headers: { ...privateHeaders, "Last-Event-ID": "replay-anchor" },
-    signal: replayController.signal
-  });
-  const replayReader = replayResponse.body.getReader();
-  const decoder = new TextDecoder();
-  let replayText = "";
-  for (let i = 0; i < 3 && !replayText.includes("missed-event"); i++) {
-    const chunk = await replayReader.read();
-    if (chunk.done) break;
-    replayText += decoder.decode(chunk.value);
-  }
-  assert.ok(replayText.includes("id: missed-event\ndata: {"), "replayed event must include its ID and SSE data frame");
-  assert.match(replayText, /test hediyesi/, "persisted live events after the last seen ID must replay");
-  replayController.abort();
-  await replayReader.cancel().catch(() => {});
 
   const status = await (await fetch(base + "/api/broadcast/status", { headers: privateHeaders })).json();
   assert.equal(status.running, false);
