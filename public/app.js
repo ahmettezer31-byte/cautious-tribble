@@ -184,13 +184,12 @@ async function autopilotTick(){if(!connected||autoPaused||aiBusy||isSpeaking())r
 function monitorBargeIn(){
   if(!connected||autoPaused||aiBusy||!isSpeaking()||!currentSpeechStartedAt||interruptionAttempted)return;
   if(Date.now()-currentSpeechStartedAt<8500)return;
+  const queued=takeNextReply();
+  if(!queued)return;
   interruptionAttempted=true;
   const interruptedHost=currentSpeakingHost;
   const nextHost=interruptedHost==="ali"?"veli":"ali";
-  const queued=takeNextReply();
-  const context=queued
-    ? "Seyircinin konuşma sırasında araya giren gerçek yorumu. Kullanıcı adı: "+queued.nickname+". Yorum/olay: "+queued.comment+". Önceki konuşma: "+lastContext
-    : "Diğer sunucu "+(interruptedHost==="ali"?"Goca Ali":"Küçük Veli")+" konuşurken kısa ve doğal biçimde araya gir. Son söylediği: "+lastContext+". Bir cümleyle tepki ver, sonra sohbeti sürdür.";
+  const context="Seyircinin konuşma sırasında araya giren gerçek yorumu. Kullanıcı adı: "+queued.nickname+". Yorum/olay: "+queued.comment+". Önceki konuşma: "+lastContext+". Konuşmayı nazikçe böl, önce izleyiciye cevap ver ve sonra sohbete dön.";
   askAI(nextHost,context,true);
 }
 function startAutopilot(){if(autoTimer||autoPaused)return;autoTimer=setInterval(autopilotTick,22000);if(!bargeTimer)bargeTimer=setInterval(monitorBargeIn,2500)}
