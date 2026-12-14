@@ -312,7 +312,7 @@ async function bootStudio(){
   listen();
   refreshViewerMemory();
   setInterval(refreshViewerMemory,60000);
-  fetch("/api/tts/status").then(r=>r.json()).then(s=>{$("voiceStatus").textContent=s.provider==="local-espeak-ng"?"Sunucu Türkçe ses motoru hazır. Ali ve Veli ayrı tonlarda konuşur; yayın sesi WebRTC ses kanalına eklenir.":"Bulut TTS motoru hazır: "+s.model}).catch(()=>{$("voiceStatus").textContent="Ses motoru durumu alınamadı."});
+  fetch("/api/tts/status").then(r=>r.json()).then(s=>{$("voiceStatus").textContent=s.ready?(s.provider==="local-espeak-ng"?"Sunucu Türkçe ses motoru hazır. Ali ve Veli ayrı tonlarda konuşur; yayın sesi WebRTC ses kanalına eklenir.":"Bulut TTS motoru hazır: "+s.model):(s.detail||"Ses motoru hazır değil; sunucu TTS ayarlarını kontrol et.")}).catch(()=>{$("voiceStatus").textContent="Ses motoru durumu alınamadı."});
   fetch("/api/status").then(r=>r.json()).then(async s=>{setStatus(s);renderTop(s.topSupporters||[]);if(!s.connected&&!s.connecting&&savedUsername())await connect(savedUsername())}).catch(()=>{});
   fetch("/api/events").then(r=>r.json()).then(items=>items.reverse().forEach(renderEvent)).catch(()=>{});
   refreshReadiness();setInterval(refreshReadiness,30000);
