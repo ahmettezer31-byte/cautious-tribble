@@ -4,6 +4,7 @@ import fs from "node:fs";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { spawn } from "node:child_process";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -198,5 +199,51 @@ app.post("/api/ai/line", async (req,res) => {
     res.json({host,text:line});
   } catch(e) { res.status(502).json({error:String(e.message||e)}); }
 });
+
+import { spawn } from "node:child_process";
+
+let broadcastProcess = null;
+let broadcastState = { running: false, startedAt: null, error: "", destinationConfigured: false };
+function authorized(req) {
+  const expected = process.env.OMEGA_ADMIN_TOKEN;
+  const supplied = String(req.get("x-omega-admin-token") || "");
+  return !!expected && supplied.length === expected.length && Buffer.from(supplied).equals(Buffer.from(expected));
+}
+app.get("/api/broadcast/status", (_, res) => res.json({
+  ...broadcastState,
+  running: !!broadcastProcess && broadcastProcess.exitCode === null,
+  ingestUrl: process.env.MEDIAMTX_PUBLIC_URL ? process.env.MEDIAMTX_PUBLIC_URL.replace(/\/$/, "") + "/omega/publish" : "",
+  sourceUrl: "rtsp://mediamtx:8554/omega"
+}));
+app.post("/api/broadcast/start", (req, res) => {
+  if (!authorized(req)) return res.status(401).json({ error: "Yönetici anahtarı geçersiz veya sunucuda OMEGA_ADMIN_TOKEN tanımlı değil." });
+  if (broadcastProcess && broadcastProcess.exitCode === null) return res.status(409).json({ error: "TikTok aktarımı zaten çalışıyor." });
+  let base;
+  try {
+    const u = new URL(String(req.body.serverUrl || ""));
+    if (!["rtmp:", "rtmps:"].includes(u.protocol) || u.username || u.password || u.search || u.hash) throw new Error();
+    base = u.toString().replace(/\/$/, "");
+  } catch { return res.status(400).json({ error: "TikTok RTMP sunucu adresi geçersiz." }); }
+  const streamKey = String(req.body.streamKey || "").trim();
+  if (!streamKey || /[\r\n]/.test(streamKey) || streamKey.length > 512) return res.status(400).json({ error: "TikTok yayın anahtarı geçersiz." });
+  const destination = base + "/" + streamKey.replace(/^\/+/, "");
+  const args = ["-hide_banner","-loglevel","warning","-rtsp_transport","tcp","-i","rtsp://mediamtx:8554/omega","-map","0:v:0","-map","0:a:0?","-c:v","libx264","-preset","veryfast","-tune","zerolatency","-pix_fmt","yuv420p","-r","30","-g","60","-c:a","aac","-b:a","128k","-ar","44100","-f","flv",destination];
+  const child = spawn(process.env.FFMPEG_PATH || "ffmpeg", args, { stdio: ["ignore","ignore","pipe"] });
+  broadcastProcess = child;
+  broadcastState = { running: true, startedAt: new Date().toISOString(), error: "", destinationConfigured: true };
+  child.stderr.on("data", chunk => {
+    const line = String(chunk).slice(-1000);
+    if (/error|failed|refused|not found|invalid/i.test(line)) broadcastState.error = line.replace(/rtmp(s)?:\/\/[^\s]+/gi,"[RTMP GİZLENDİ]").slice(-500);
+  });
+  child.on("error", err => { broadcastState.running=false; broadcastState.error=err.code==="ENOENT"?"FFmpeg bulunamadı. Docker dağıtımını kullan.":"FFmpeg başlatılamadı."; broadcastProcess=null; });
+  child.on("exit", code => { broadcastState.running=false; if(code!==0&&!broadcastState.error)broadcastState.error="FFmpeg aktarımı sona erdi (kod "+code+"). Önce görüntü/ses kaynağını başlat."; broadcastProcess=null; });
+  res.json({ok:true,message:"FFmpeg aktarımı başlatıldı. Önce MediaMTX /omega kaynağına görüntü ve ses gönderilmelidir."});
+});
+app.post("/api/broadcast/stop", (req,res) => {
+  if (!authorized(req)) return res.status(401).json({error:"Yönetici anahtarı geçersiz veya sunucuda OMEGA_ADMIN_TOKEN tanımlı değil."});
+  if (broadcastProcess && broadcastProcess.exitCode===null) broadcastProcess.kill("SIGTERM");
+  broadcastProcess=null; broadcastState={running:false,startedAt:null,error:"",destinationConfigured:false}; res.json({ok:true});
+});
+
 app.get("/api/health", (_,res)=>res.json({ok:true,service:"iki-kafadar-ai-tv-omega"}));
 app.listen(PORT, () => console.log(`İKİ KAFADAR AI TV OMEGA hazır: http://localhost:${PORT}`));
