@@ -7,7 +7,7 @@ Bu rehber bilgisayar kullanmadan, Android telefon + SSH uygulaması + alan adı 
 - GitHub deposu kodları saklar; kendi başına Node sunucusu, MediaMTX veya FFmpeg çalıştırmaz.
 - Tam yayın zinciri için Docker destekli, sürekli açık bir VPS gerekir. Ücretsiz statik web barındırma 5 saatlik yayın için uygun değildir.
 - TikTok LIVE'ı TikTok uygulamasından sen başlatırsın. TikTok hesabında RTMP yayın anahtarı görünmüyorsa uygulama bunu üretemez.
-- Gerçekçi, konuşan 3D insan görünümü için yüz rig'i/iskelet animasyonu içeren iki ayrı GLB/GLTF model gerekir. Depodaki prosedürel karakterler geçici 3D yedektir; fotogerçekçi insan modeli değildir.
+- Goca Ali ve Küçük Veli için başlangıç rigli GLB modelleri artık depoda bulunur ve 3D sahne açılınca otomatik yüklenir. Bunlar özel yüz/kıyafet tasarımının son hâli değildir; istersen cihazından farklı GLB/GLTF modelleri de seçebilirsin.
 - AI tarafından yeni diyalog üretimi için OpenAI uyumlu bir AI API hizmeti ve sunucu anahtarı gerekir. Yerel eSpeak NG, yazılmış cümleyi seslendirir; tek başına yeni diyalog üretmez.
 
 ## 1. VPS hazırlığı
@@ -57,7 +57,7 @@ Stüdyo adresini HTTPS ile aç. Yönetici anahtarıyla giriş yap. Paneldeki haz
 ## 4. İki karakter ve ses
 
 - Goca Ali için kendi karakter görselini, Küçük Veli için ayrı görselini yükle.
-- Gerçek 3D animasyon için rig'li GLB/GLTF modellerini ayrı ayrı seç. Yalnızca fotoğraf yüklemek fotoğrafı otomatik olarak rig'li 3D insana dönüştürmez.
+- Goca Ali ve Küçük Veli'nin depodaki rigli GLB modelleri otomatik yüklenir. İstersen kendi GLB/GLTF dosyalarını ilgili karakter alanlarından seçerek değiştirebilirsin. Yalnızca fotoğraf yüklemek fotoğrafı otomatik olarak rig'li 3D insana dönüştürmez.
 - AI diyalog üretimi ve TTS farklı hizmetlerdir. AI_API_URL, AI_API_KEY ve AI_MODEL diyalog üretir. TTS_API_URL/TTS_API_KEY/TTS_MODEL ise üretilen metni sese çevirir.
 - API anahtarlarını yalnızca VPS'nin gizli .env dosyasına veya güvenli sunucu değişkenlerine yaz. Sohbete, GitHub'a ya da web sayfası koduna yazma.
 
@@ -89,4 +89,4 @@ TikTok hesabın RTMP bilgisi sunmuyorsa bu adım tamamlanamaz. OMEGA TikTok'un R
 
 ## Sonuç
 
-Bu depo, özel stüdyo panelini ve tarayıcı tabanlı medya aktarım zincirini içerir. Canlı sistemin gerçekten çalışması için VPS, iki DNS kaydı, sunucu gizli ayarları, TikTok LIVE/RTMP erişimi ve tarayıcı medya kaynağı gerekir. Fotogerçekçi rig'li karakter dosyaları ve tam bulut render işçisi bu sürümde hazır kabul edilmemelidir.
+Bu depo, özel stüdyo panelini ve tarayıcı tabanlı medya aktarım zincirini içerir. Canlı sistemin gerçekten çalışması için VPS, iki DNS kaydı, sunucu gizli ayarları, TikTok LIVE/RTMP erişimi ve tarayıcı medya kaynağı gerekir. İki başlangıç rigli GLB karakter modeli depoda hazırdır. Tam bulut render işçisi ise bu sürümde hazır değildir.
