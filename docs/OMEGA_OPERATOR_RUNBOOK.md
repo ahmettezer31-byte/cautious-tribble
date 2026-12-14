@@ -7,7 +7,7 @@ This guide describes the real operating sequence. A green panel indicator means 
 Set these values in the hosting provider's private environment-variable settings. Never commit real values to GitHub and never paste API keys, TikTok stream keys, or the studio token into chat.
 
 Required for private panel access:
-- `OMEGA_ADMIN_TOKEN`: a long random secret (at least 32 random bytes).
+- `OMEGA_ADMIN_TOKEN`: a long random secret (at least 32 characters; generate 32 random bytes with `openssl rand -hex 32`).
 - `TIKTOK_USERNAME=2kafadaralsat`: the public TikTok username to monitor.
 
 For AI dialogue, configure all three:
@@ -28,7 +28,7 @@ Optional cloud TTS:
 1. Start a public TikTok LIVE manually in the TikTok app. This project does not start a TikTok LIVE session through an official TikTok API.
 2. Open the deployed OMEGA panel over HTTPS and unlock it with the private studio token.
 3. Confirm the TikTok connection status. The current comment/gift listener uses the unofficial `tiktok-live-connector` Webcast client and can stop working if TikTok changes its protocol.
-4. Confirm the AI and TTS readiness checks. If AI is not configured, automatic AI dialogue is unavailable; do not treat status text or sample copy as real audience activity.
+4. Confirm the security, storage, AI and TTS readiness checks. The app must report a writable persistent data directory and a strong owner token. If AI is not configured, automatic AI dialogue is unavailable; do not treat status text or sample copy as real audience activity.
 5. Select the two character images or rigged GLB/GLTF models on the device.
 6. Connect the microphone/media publisher and confirm the WebRTC connection.
 7. Only if TikTok has provided RTMP server details and stream key to the account, enter them in the private panel and start the FFmpeg relay.
@@ -36,7 +36,7 @@ Optional cloud TTS:
 
 ## Privacy and safety
 
-- The studio token is stored server-side and exchanged for a short-lived HttpOnly session cookie.
+- The studio token is stored server-side, must be at least 32 characters, and is exchanged for a short-lived HttpOnly session cookie. Data snapshots are written to a temporary file and atomically renamed.
 - TikTok password, OTP, and session cookies are not requested by this app.
 - The RTMP stream key is sent only to the authenticated server endpoint and is cleared from the visible input after a successful start response.
 - Real comments, gifts, follows, and shares come from incoming Webcast events. If no event arrives, the panel must show no event.
