@@ -25,7 +25,27 @@ function loadVoices(){if(!("speechSynthesis"in window))return;voiceList=speechSy
 ["aliVoice","veliVoice"].forEach(id=>$(id).onchange=()=>{try{localStorage.setItem("omega_"+id,$(id).value)}catch{}});
 if("speechSynthesis"in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
 function loadHostImages(){for(const host of ["ali","veli"]){try{const data=localStorage.getItem("omega_"+host+"_image");if(data)$(host+"Avatar").src=data}catch{}}}
-function setupImageUpload(host){$(host+"Image").addEventListener("change",e=>{const file=e.target.files?.[0];if(!file)return;if(!file.type.startsWith("image/"))return alert("Lütfen bir görsel seç.");if(file.size>5*1024*1024)return alert("Görsel en fazla 5 MB olabilir.");const reader=new FileReader();reader.onload=()=>{try{localStorage.setItem("omega_"+host+"_image",reader.result);$(host+"Avatar").src=reader.result}catch{alert("Telefon depolama alanı yetersiz. Daha küçük bir görsel seç.")}};reader.readAsDataURL(file)})}
+function setupImageUpload(host){
+  $(host+"Image").addEventListener("change",async e=>{
+    const file=e.target.files?.[0];if(!file)return;
+    if(!file.type.startsWith("image/"))return alert("Lütfen bir görsel seç.");
+    if(file.size>12*1024*1024)return alert("Görsel en fazla 12 MB olabilir.");
+    try{
+      const bitmap=await createImageBitmap(file);
+      const scale=Math.min(1,1400/Math.max(bitmap.width,bitmap.height));
+      const canvas=document.createElement("canvas");
+      canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+      const ctx=canvas.getContext("2d");ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();
+      let data=canvas.toDataURL("image/webp",.84);
+      if(!data.startsWith("data:image/webp"))data=canvas.toDataURL("image/jpeg",.82);
+      if(data.length>2_400_000)data=canvas.toDataURL("image/jpeg",.68);
+      localStorage.setItem("omega_"+host+"_image",data);
+      $(host+"Avatar").src=data;
+      $("voiceStatus").textContent=(host==="ali"?"Goca Ali":"Küçük Veli")+" görseli telefona kaydedildi ve yayın sahnesine eklendi.";
+    }catch(error){alert("Görsel telefona kaydedilemedi. Daha küçük bir görsel dene. "+(error?.message||""))}
+    finally{e.target.value=""}
+  })
+}
 setupImageUpload("ali");setupImageUpload("veli");loadHostImages();
 function isSpeaking(){return audioSpeaking||("speechSynthesis"in window&&speechSynthesis.speaking)}
 function stopCurrentSpeech(){
@@ -231,7 +251,25 @@ function drawBroadcastScene(){
   }
   ctx.fillStyle="#6e5638";ctx.fillRect(70,520,w-140,110);
   ctx.fillStyle="#d3b17a";ctx.fillRect(70,510,w-140,16);
-  if(currentSpeakingHost){const hostX=currentSpeakingHost==="ali"?255:635;let level=0;if(activeMouthAnalyser){const samples=new Uint8Array(activeMouthAnalyser.frequencyBinCount);activeMouthAnalyser.getByteFrequencyData(samples);level=samples.reduce((a,b)=>a+b,0)/samples.length/255}const mx=hostX,my=390;ctx.fillStyle="#241512";ctx.beginPath();ctx.ellipse(mx,my,15,4+level*12,0,0,Math.PI*2);ctx.fill()}
+  if(currentSpeakingHost){
+    const hostX=currentSpeakingHost==="ali"?255:635;
+    let level=0;
+    if(activeMouthAnalyser){
+      const samples=new Uint8Array(activeMouthAnalyser.frequencyBinCount);
+      activeMouthAnalyser.getByteFrequencyData(samples);
+      level=samples.reduce((a,b)=>a+b,0)/samples.length/255;
+    }else{
+      const elapsed=Math.max(0,(Date.now()-currentSpeechStartedAt)/1000);
+      level=.18+.42*Math.abs(Math.sin(elapsed*8.1))+.22*Math.abs(Math.sin(elapsed*13.7));
+    }
+    level=Math.max(.08,Math.min(1,level));
+    const mx=hostX,my=390,open=3+level*13;
+    ctx.save();
+    ctx.fillStyle="#4b2020";ctx.strokeStyle="#2b1110";ctx.lineWidth=2;
+    ctx.beginPath();ctx.ellipse(mx,my,13,open,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#d98b86";ctx.beginPath();ctx.ellipse(mx,my+open*.34,8,Math.max(1,open*.25),0,0,Math.PI);ctx.fill();
+    ctx.restore();
+  }
   ctx.textAlign="left";ctx.fillStyle="#ff5555";ctx.beginPath();ctx.arc(82,62,12,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.font="bold 20px system-ui";ctx.fillText("YAYIN KAYNAĞI",105,70);
   ctx.restore();
 }
