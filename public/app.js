@@ -101,7 +101,10 @@ async function say(host,text,interrupt=false){
   const saved=await fetch("/api/line",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({host,text})});
   if(!saved.ok){const j=await saved.json().catch(()=>({}));$("connectionText").textContent=j.error||"Konuşma kaydedilemedi; tekrar önlendi.";return false}
   $(host==="veli"?"veliLine":"aliLine").textContent=text;
-  lastContext=(host==="veli"?"Küçük Veli":"Goca Ali")+": "+text;
+  const speakerLabel=host==="veli"?"Küçük Veli":"Goca Ali";
+  const priorTurns=String(lastContext||"").split("\n").filter(Boolean);
+  priorTurns.push(speakerLabel+": "+text);
+  lastContext=priorTurns.slice(-12).join("\n");
   const hostEl=$(host);
   setHostPose(host,/\b(güldüm|güldük|kahkaha|komik|şaka)\b/i.test(text)?"laughing":(/\b(bak|şöyle|anlatayım|dikkat|şimdi)\b/i.test(text)?"explaining":"talking"));
   try{
