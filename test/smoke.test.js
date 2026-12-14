@@ -53,7 +53,7 @@ test("server health and protected RTMP controls", async t => {
 
   const eventStreamController = new AbortController();
   const eventStreamResponse = await fetch(base + "/api/stream", { headers: privateHeaders, signal: eventStreamController.signal });
-  assert.match(eventStreamResponse.headers.get("content-type") || "", /^text\\/event-stream/, "private event stream should use SSE");
+  assert.match(eventStreamResponse.headers.get("content-type") || "", /^text\/event-stream/, "private event stream should use SSE");
   const eventStreamReader = eventStreamResponse.body.getReader();
   const firstStreamChunk = await eventStreamReader.read();
   assert.match(new TextDecoder().decode(firstStreamChunk.value), /retry: 3000/, "event stream should send reconnect guidance immediately");
