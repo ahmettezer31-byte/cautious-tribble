@@ -19,7 +19,7 @@ const load = () => {
 let db = load();
 const save = () => fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2));
 let live = null;
-let liveStatus = { connected: false, connecting: false, username: "", roomId: "", error: "", lastEventAt: null, likesReceived: 0 };
+let liveStatus = { connected: false, connecting: false, username: "", roomId: "", error: "", lastEventAt: null, likesReceived: 0, viewers: null, followsReceived: 0, sharesReceived: 0 };
 let clients = new Set();
 let speaking = false;
 let queue = [];
