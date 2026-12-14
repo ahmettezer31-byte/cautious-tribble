@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101712">
+<title>İki Kafadar AI TV | Sistem Durumu</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#101712;color:#f4f1e8}
+*{box-sizing:border-box}body{margin:0;padding:18px;background:radial-gradient(ellipse at top,#26382a,#101712 65%);min-height:100vh}
+main{max-width:900px;margin:auto}.head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(23px,5vw,34px);margin:8px 0}.sub{color:#c2cbbb;margin:0 0 18px}
+.panel{background:#17231b;border:1px solid #405744;border-radius:15px;padding:15px;margin:12px 0}
+#overall{font-weight:800;font-size:18px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.item{background:#202e24;border:1px solid #3b5140;border-radius:12px;padding:13px;min-height:104px}
+.item h2{font-size:15px;margin:0 0 8px}.state{font-weight:750;font-size:13px}.detail{font-size:12px;color:#c5d0c3;line-height:1.45;margin:7px 0 0}
+.ready{color:#9de0a7}.wait{color:#f2cd79}.bad{color:#ff9a8e}.unknown{color:#c5d0c3}
+button,a{display:inline-block;background:#b7833e;color:#17120b;border:0;border-radius:9px;padding:10px 13px;font-weight:750;text-decoration:none}
+.secondary{background:#293e2c;color:#fff;border:1px solid #657b61}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+small{color:#b8c3b6}#updated{font-size:12px;color:#b8c3b6}
+</style>
+</head>
+<body><main>
+<div class="head"><div><h1>🌾 İki Kafadar AI TV</h1><p class="sub">Gerçek sistem kontrolü. Örnek veri veya sahte izleyici kullanılmaz.</p></div><button id="refresh">Yenile</button></div>
+<section class="panel"><div id="overall">Kontrol ediliyor…</div><p id="summary" class="detail">Sunucu bileşenleri sorgulanıyor.</p><div id="updated"></div>
+<div class="actions"><a href="/yayin-sahnesi-3d.html">3D yayın sahnesi</a><a class="secondary" href="/">Ana stüdyo</a></div></section>
+<section id="checks" class="grid" aria-live="polite"></section>
+<section class="panel"><b>Önemli not</b><p class="detail">Bu sayfa yalnızca sunucunun raporladığı yapılandırma ve bağlantı durumlarını gösterir. “Hazır” yazması, TikTok'un yayını kabul ettiğini veya iki 3D karakterin gerçekten üretildiğini tek başına kanıtlamaz. Telefonsuz 7/24 yayın için otomatik bulut sahne üreticisi ayrıca gerekir.</p></section>
+</main>
+<script>
+const labels={ready:"Hazır",configured:"Yapılandırıldı, uçtan uca test bekliyor",local:"Yerel ses motoru bulundu",waiting:"Bağlantı / test bekliyor","needs-config":"Kurulum gerekiyor","not-implemented":"Henüz geliştirilmedi"};
+function css(s){return ["ready","configured","local"].includes(s)?"ready":s==="waiting"?"wait":s==="not-implemented"||s==="needs-config"?"bad":"unknown"}
+async function load(){
+ const button=document.getElementById("refresh");button.disabled=true;
+ try{
+  const response=await fetch("/api/ready",{cache:"no-store"});if(!response.ok)throw new Error("Sunucu HTTP "+response.status);
+  const data=await response.json();
+  const count=data.checks.filter(x=>["ready","configured","local"].includes(x.state)).length;
+  document.getElementById("overall").textContent=data.readyForUnattended?"Tam otomatik yayın için hazır":data.readyForLive?"Manuel yayın için yapılandırılmış":"Yayın sistemi henüz tamamlanmadı";
+  document.getElementById("summary").textContent=count+" / "+data.checks.length+" kontrol olumlu. Otomatik 7/24 yayın durumu: "+(data.readyForUnattended?"hazır":"hazır değil")+".";
+  document.getElementById("updated").textContent="Son kontrol: "+new Date(data.checkedAt).toLocaleString("tr-TR");
+  document.getElementById("checks").innerHTML=data.checks.map(x=>'<article class="item"><h2>'+escapeHtml(x.label)+'</h2><div class="state '+css(x.state)+'">'+(labels[x.state]||x.state)+'</div><p class="detail">'+escapeHtml(x.detail)+'</p></article>').join("");
+ }catch(e){document.getElementById("overall").textContent="Durum bilgisi alınamadı";document.getElementById("summary").textContent=e.message}
+ finally{button.disabled=false}
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+document.getElementById("refresh").addEventListener("click",load);load();setInterval(load,30000);
+</script></body></html>
