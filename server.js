@@ -14,9 +14,10 @@ fs.mkdirSync(DATA_DIR, { recursive: true });
 
 const load = () => {
   try { return JSON.parse(fs.readFileSync(DB_FILE, "utf8")); }
-  catch { return { lines: [], events: [], gifts: {}, sessionStartedAt: null }; }
+  catch { return { lines: [], events: [], gifts: {}, dailyGifts: {}, sessionStartedAt: null }; }
 };
 let db = load();
+db.lines ||= []; db.events ||= []; db.gifts ||= {}; db.dailyGifts ||= {};
 const save = () => fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2));
 let live = null;
 let liveStatus = { connected: false, connecting: false, username: "", roomId: "", error: "", lastEventAt: null, likesReceived: 0, viewers: null, followsReceived: 0, sharesReceived: 0 };
@@ -56,8 +57,10 @@ function recordEvent(type, data) {
   emit("event", item);
 }
 function cryptoRandom() { return randomUUID(); }
+function todayKey() { return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); }
 function topList() {
-  return Object.entries(db.gifts).sort((a,b) => b[1].diamonds-a[1].diamonds).slice(0,5).map(([name,v])=>({name,...v}));
+  const today = db.dailyGifts[todayKey()] || {};
+  return Object.entries(today).sort((a,b) => b[1].diamonds-a[1].diamonds).slice(0,5).map(([name,v])=>({name,...v}));
 }
 function cleanName(value) {
   return String(value || "izleyici").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0,40) || "izleyici";
@@ -115,6 +118,12 @@ function onGift(data) {
   db.gifts[nickname] ||= { diamonds: 0, gifts: 0 };
   db.gifts[nickname].diamonds += diamonds;
   db.gifts[nickname].gifts += count;
+  const day = todayKey();
+  db.dailyGifts[day] ||= {};
+  db.dailyGifts[day][nickname] ||= { diamonds: 0, gifts: 0 };
+  db.dailyGifts[day][nickname].diamonds += diamonds;
+  db.dailyGifts[day][nickname].gifts += count;
+  for (const key of Object.keys(db.dailyGifts)) if (key !== day) delete db.dailyGifts[key];
   recordEvent("gift", { nickname, username: cleanName(user.displayId || user.uniqueId || ""), giftName, diamonds, repeatCount: count, topSupporters: topList() });
 }
 app.post("/api/tiktok/connect", async (req, res) => {
