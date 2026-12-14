@@ -30,7 +30,7 @@ Tarayıcı TTS sesi yalnızca stüdyo cihazında duyulur. Yayın sahnesi WebRTC 
 ## Dağıtım
 `render.yaml` yalnızca Node panelini ve kalıcı diski tanımlar; MediaMTX/FFmpeg yayın zincirini kurmaz. Tam RTMP yayını için `docker-compose.yml` ile Docker destekli, sürekli çalışan VPS gerekir. Render Blueprint kullanılırsa medya sunucusu ayrıca kurulmalıdır. Ücretsiz servisler uykuya geçebilir ve 7/24 yayın için uygun değildir.
 
-## TikTok bağlantı sürekliliği
+## Tek komutla VPS kurulumu\nUbuntu/Debian VPS üzerinde `bash scripts/install-vps.sh` komutu Docker, HTTPS, kalıcı veri, gizli anahtar ve uygulama ayarlarını adım adım kurar. Android telefondan SSH uygulamasıyla sunucuya bağlanıp komutu çalıştırabilirsin. Önce iki DNS A kaydını sunucunun IPv4 adresine yönlendir.\n\n## TikTok bağlantı sürekliliği
 - Sunucu, `TIKTOK_USERNAME` için başlangıçta bağlantı kurmayı dener ve bağlantı kesilirse artan bekleme aralıklarıyla yeniden bağlanır. Bu işlem telefon tarayıcısı kapalıyken de sunucuda sürer. `TIKTOK_AUTOCONNECT=false` ile kapatılabilir. TikTok LIVE yayınının kullanıcı tarafından başlatılması gerekir.
 
 ## Güvenlik ve hazırlık\n- `OMEGA_ADMIN_TOKEN` en az 32 karakter olmalıdır.\n- Veri dosyası geçici dosyaya yazılıp atomik olarak taşınır; `OMEGA_DATA_DIR` ile kalıcı disk yolu seçilebilir.\n- `/api/ready` güvenlik, depolama, TikTok, AI, TTS, MediaMTX ve RTMP durumlarını ayrı ayrı gösterir. Yeşil uygulama sağlığı TikTok yayın kabulü anlamına gelmez.\n\n## Kontroller
