@@ -1,26 +1,69 @@
 services:
   omega:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile
     container_name: omega-app
     restart: unless-stopped
-    env_file: .env
+    env_file:
+      - .env
     environment:
-      PORT: 3000
-    ports:
-      - "3000:3000"
+      PORT: "3000"
+      MEDIAMTX_PUBLIC_URL: "https://${MEDIAMTX_HOST}"
+      TIKTOK_USERNAME: "${TIKTOK_USERNAME:-2kafadaralsat}"
     depends_on:
       - mediamtx
     volumes:
       - omega-data:/app/data
+    expose:
+      - "3000"
+    networks:
+      - omega
+
   mediamtx:
-    image: bluenviron/mediamtx:latest
+    image: bluenviron/mediamtx:1
     container_name: omega-mediamtx
     restart: unless-stopped
+    environment:
+      MTX_WEBRTCADDITIONALHOSTS: "${MEDIAMTX_HOST}"
+      MTX_WEBRTCALLOWORIGINS: "https://${OMEGA_HOST},https://${MEDIAMTX_HOST}"
     ports:
-      - "8889:8889/tcp"
       - "8189:8189/udp"
-      - "8189:8189/tcp"
+    expose:
+      - "8554"
+      - "8889"
     volumes:
       - ./mediamtx.yml:/mediamtx.yml:ro
+    networks:
+      - omega
+
+  caddy:
+    image: caddy:2
+    container_name: omega-caddy
+    restart: unless-stopped
+    environment:
+      OMEGA_HOST: "${OMEGA_HOST}"
+      MEDIAMTX_HOST: "${MEDIAMTX_HOST}"
+      ACME_EMAIL: "${ACME_EMAIL}"
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - omega
+      - mediamtx
+    networks:
+      - omega
+
 volumes:
   omega-data:
+  caddy-data:
+  caddy-config:
+
+networks:
+  omega:
+    driver: bridge
