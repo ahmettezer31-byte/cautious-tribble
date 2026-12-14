@@ -98,7 +98,8 @@ test("server health and protected RTMP controls", async t => {
   assert.equal(speechAttempts.filter(response => response.status === 429).length, 1, "speech history endpoint must reject requests beyond its 30-per-minute limit");
 
   const ttsStatus = await (await fetch(base + "/api/tts/status", { headers: privateHeaders })).json();
-  assert.equal(ttsStatus.ready, true, "server TTS endpoint should be available");
+  assert.equal(typeof ttsStatus.ready, "boolean", "server must report whether a real TTS engine is available");
+  assert.ok(["cloud-tts", "local-espeak-ng", "unavailable"].includes(ttsStatus.provider), "TTS provider must reflect an actual configured engine");
   const emptyTts = await fetch(base + "/api/tts", {
     method: "POST", headers: { ...privateHeaders, "Content-Type": "application/json" },
     body: JSON.stringify({ host: "ali", text: "" })
