@@ -100,7 +100,7 @@ function emit(type, payload) {
       clients.delete(response);
       continue;
     }
-    try { response.write(`data: ${packet}\\n\\n`); }
+    try { response.write(`data: ${packet}\n\n`); }
     catch { clients.delete(response); }
   }
 }
