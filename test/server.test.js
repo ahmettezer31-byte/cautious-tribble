@@ -2,9 +2,18 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+
+test("Caddy exposes WHIP CORS headers on authenticated media responses", async () => {
+  const config = await readFile(new URL("../Caddyfile", import.meta.url), "utf8");
+  const whip = config.split("handle @whip {")[1]?.split("\n  }")[0] || "";
+  assert.match(whip, /header Access-Control-Allow-Origin "https:\/\/\{\$OMEGA_HOST\}"/);
+  assert.match(whip, /header Access-Control-Expose-Headers "Location"/);
+  assert.match(whip, /basic_auth/);
+  assert.match(whip, /reverse_proxy mediamtx:8889/);
+});
 
 async function freePort() {
   const server = createServer();
