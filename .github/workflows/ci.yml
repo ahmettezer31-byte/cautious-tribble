@@ -18,7 +18,10 @@ jobs:
       - run: npm run check
       - run: npm test
       - name: Validate production Compose configuration
-        run: cp .env.production.example .env && docker compose config --quiet
+        run: |
+          cp .env.production.example .env
+          HASH="$(docker run --rm caddy:2 caddy hash-password --plaintext omega-ci-publisher-password)"
+          MEDIAMTX_PUBLISH_PASSWORD_HASH="$HASH" docker compose config --quiet
       - name: Validate Caddy reverse proxy configuration
         run: |
           HASH="$(docker run --rm caddy:2 caddy hash-password --plaintext omega-ci-publisher-password)"
