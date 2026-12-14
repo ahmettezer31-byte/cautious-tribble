@@ -74,8 +74,19 @@ if(canvas&&status){
   }
   const b=blinkState[name];b.phase-=dt;if(b.phase<=0&&t>=b.next){b.phase=.13;b.next=t+2.2+Math.abs(Math.sin(t*(name==="ali"?1.3:1.7)))*3.4}
   for(const h of heads[name]){
-   const offset=pose==="listening"?(name==="ali" ? -.16 : .16):(pose==="talking"||pose==="explaining" ? .035*Math.sin(t*2) : 0);
-   h.bone.rotation.y=THREE.MathUtils.damp(h.bone.rotation.y,h.base+offset,5,dt);
+   h.bone.rotation.y-=h.lastY;h.bone.rotation.x-=h.lastX;
+   const turn=pose==="listening"?(name==="ali"?.22:-.22):(pose==="talking"||pose==="explaining"?(name==="ali"?.12:-.12):0);
+   const yaw=turn+.025*Math.sin(t*1.4+(name==="ali"?0:1));
+   const pitch=pose==="listening"?.035*Math.sin(t*1.1):.018*Math.sin(t*2.1);
+   h.lastY=THREE.MathUtils.damp(h.lastY,yaw,5,dt);h.lastX=THREE.MathUtils.damp(h.lastX,pitch,5,dt);
+   h.bone.rotation.y+=h.lastY;h.bone.rotation.x+=h.lastX;
+  }
+  for(const a of arms[name]){
+   a.bone.rotation.z-=a.last;
+   const active=pose==="explaining"?.24:pose==="laughing"?.12:pose==="talking"?.075:pose==="listening"?.025:0;
+   const wave=active*(.65+.35*Math.sin(t*3.2+(a.side<0?1.4:0)));
+   a.last=THREE.MathUtils.damp(a.last,wave*a.side,7,dt);
+   a.bone.rotation.z+=a.last;
   }
  }
 
