@@ -45,3 +45,7 @@ Docker/MediaMTX/FFmpeg aktarım tasarımı ve sunucu kurulum şartları için [D
 
 ## Operatör kılavuzu
 Gerçek yayın başlatma sırası, sunucu ortam değişkenleri, güvenlik ve 7/24 çalışma sınırları için [OMEGA operatör kılavuzunu](docs/OMEGA_OPERATOR_RUNBOOK.md) oku.
+
+
+## Android telefondan kurulum
+Bilgisayar kullanmadan VPS kurulumunu Android telefondan yapmak için [Türkçe telefon kurulum rehberini](docs/ANDROID_TELEFONDAN_KURULUM.md) izle. Bu rehber ücretsiz statik hostingin neden yeterli olmadığını, VPS/DNS/SSH adımlarını, gerçek TikTok RTMP sınırlarını ve 3D/AI eksiklerini açıklar.
