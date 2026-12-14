@@ -365,8 +365,12 @@ async function connectTikTok(username) {
     emit("status", liveStatus);
     return liveStatus;
   } catch (error) {
-    if (generation !== liveGeneration) throw error;
+    if (generation !== liveGeneration) {
+      if (connection) { try { await connection.disconnect(); } catch {} }
+      throw error;
+    }
     if (live === connection) live = null;
+    if (connection) { try { await connection.disconnect(); } catch {} }
     liveStatus.connected = false;
     liveStatus.connecting = false;
     liveStatus.roomId = "";
