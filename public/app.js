@@ -191,7 +191,7 @@ async function startMediaPublisher(){
     const canvas=$("broadcastCanvas");
     mediaCanvasStream=canvas.captureStream(30);
     const combined=new MediaStream([...mediaCanvasStream.getVideoTracks(),...mediaMixDestination.stream.getAudioTracks()]);
-    mediaPc=new RTCPeerConnection({iceServers:[]});
+    mediaPc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});
     combined.getTracks().forEach(track=>mediaPc.addTrack(track,combined));
     mediaPc.onconnectionstatechange=()=>{$("mediaStatus").textContent="WebRTC medya bağlantısı: "+mediaPc.connectionState};
     const offer=await mediaPc.createOffer();
