@@ -242,11 +242,15 @@ async function autopilotTick(){
   const last=m.lastComment?" Önceki yorumu: "+String(m.lastComment).slice(0,160)+".": "";
   const gift=m.lastGift?" Daha önce gönderdiği son hediye: "+String(m.lastGift).slice(0,40)+".":"";
   const host=hostTurn==="ali"?"Goca Ali":"Küçük Veli";
-  const context="Şu anda konuşan sunucu "+host+". Olay türü: "+item.eventType+". İzleyici adı: "+item.nickname+". Gerçek yorum/olay: "+item.comment+". İsmiyle hitap et. Olayın içeriğine doğrudan cevap ver; teşekkür gerekiyorsa kısa ve samimi teşekkür et. Tekrarlanan selamlama ve kalıp cümlelerden kaçın."+returning+last+gift+" Önceki konuşma: "+lastContext;
+  const other=hostTurn==="ali"?"Küçük Veli":"Goca Ali";
+  const context="Şu anda cevap verecek sunucu "+host+". Diğer sunucu "+other+" dinliyor. Olay türü: "+item.eventType+". İzleyici adı: "+item.nickname+". Gerçek TikTok yorumu/olayı: "+item.comment+". Önce izleyicinin söylediğine doğrudan ve konuyla ilgili cevap ver; adıyla doğal hitap et. Ardından gerekiyorsa dinleyen sunucuya kısa bir soru veya pas at ki sohbet iki kişi arasında devam etsin. Hediye, takip veya paylaşım için kısa ve samimi teşekkür et. Yorum yoksa yorum varmış gibi davranma. Tek yanıtta yalnızca 1-3 kısa cümle kur. Standart Türkiye Türkçesi kullan; Ege şivesi kullanma. Goca Ali daha ağırbaşlı, pazarlıkçı ve kendinden emin; Küçük Veli daha hızlı, meraklı ve hazırcevap konuşsun. Tekrarlanan selamlama ve kalıplardan kaçın."+returning+last+gift+" Önceki konuşma: "+lastContext;
   const spoke=await askAI(hostTurn,context);if(!spoke)retryReply(item);return;
  }
  if(Date.now()-lastAutoDialogueAt<22000)return;
- await askAI(hostTurn,"Canlı yayında diğer sunucuyla doğal sohbeti sürdür. Önceki konuşma: "+lastContext+" Yeni bir konu veya espri aç; son konuşmadaki fikri, açılışı veya şakayı tekrarlama.");
+ const active=hostTurn==="ali"?"Goca Ali":"Küçük Veli";
+ const listener=hostTurn==="ali"?"Küçük Veli":"Goca Ali";
+ const dialoguePrompt="Canlı yayında iki sunuculu karşılıklı sohbeti sürdür. Şu an konuşma sırası "+active+" karakterinde; "+listener+" dinliyor. Dinleyen karakterin az önceki sözlerine doğrudan karşılık ver, ona soru sor veya esprili bir itiraz/pazarlık karşılığı üret. Tek başına uzun monolog yapma. 1-3 kısa, canlı cümle kur; gerekirse konuşmayı diğer sunucuya pasla. Goca Ali ağırbaşlı, pazarlıkçı ve kendinden emin; Küçük Veli meraklı, hızlı ve hazırcevap olsun. Konu hayvancılık, alım-satım, çiftlik işleri, yol maceraları veya canlı yayındaki gündelik sohbet olabilir. Standart Türkiye Türkçesi kullan, Ege şivesi kullanma. Son konuşmanın fikrini, kelimelerini ve şakasını tekrarlama. Önceki konuşma: "+lastContext;
+ await askAI(hostTurn,dialoguePrompt);
 }
 function monitorBargeIn(){
   if(!connected||autoPaused||aiBusy||!isSpeaking()||!currentSpeechStartedAt||interruptionAttempted)return;
