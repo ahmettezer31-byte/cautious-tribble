@@ -353,8 +353,11 @@ let broadcastProcess = null;
 let broadcastState = { running: false, startedAt: null, error: "", destinationConfigured: false };
 function authorized(req) {
   const expected = process.env.OMEGA_ADMIN_TOKEN;
-  const supplied = String(req.get("x-omega-admin-token") || "");
-  return !!expected && safeSecretEqual(supplied, expected);
+  if (!expected) return false;
+  // Prefer the authenticated HttpOnly studio session. Keep the header path
+  // only for trusted server-side automation clients that explicitly need it.
+  return safeSecretEqual(sessionSecret(req), expected) ||
+    safeSecretEqual(String(req.get("x-omega-admin-token") || ""), expected);
 }
 app.get("/api/broadcast/status", (_, res) => res.json({
   ...broadcastState,
