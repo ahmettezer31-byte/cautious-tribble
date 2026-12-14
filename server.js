@@ -417,9 +417,11 @@ app.get("/api/ready", (_, res) => {
     { id: "ai", label: "Yapay zekâ diyaloğu", state: aiConfigured ? "ready" : "needs-config", detail: aiConfigured ? "AI uç noktası ve model ayarlı." : "AI_API_URL, AI_API_KEY ve AI_MODEL sunucuda ayarlanmalı." },
     { id: "tts", label: "Seslendirme", state: cloudTtsConfigured ? "ready" : "local", detail: cloudTtsConfigured ? "Bulut seslendirme anahtarı tanımlı." : "Bulut anahtarı yok; Docker'daki yerel ses motoru kullanılmaya çalışılır." },
     { id: "media", label: "WebRTC medya sunucusu", state: mediaConfigured ? "configured" : "needs-config", detail: mediaConfigured ? "Medya sunucusu adresi tanımlı; gerçek bağlantı ayrıca denenmeli." : "MEDIAMTX_PUBLIC_URL tanımlanmalı." },
-    { id: "rtmp", label: "TikTok RTMP aktarımı", state: "manual", detail: "Yalnızca TikTok hesabında RTMP sunucu adresi ve yayın anahtarı verilirse başlatılabilir." }
+    { id: "rtmp", label: "TikTok RTMP aktarımı", state: broadcastProcess && broadcastProcess.exitCode === null ? "ready" : "waiting", detail: broadcastProcess && broadcastProcess.exitCode === null ? "FFmpeg aktarım süreci çalışıyor; TikTok tarafındaki yayın durumu ayrıca doğrulanmalı." : "Aktarım başlamadı. Gerçek RTMP adresi/anahtarı ve çalışan medya kaynağı gerekir." }
   ];
-  res.json({ ok: true, checkedAt: new Date().toISOString(), readyForLive: checks.every(c => ["ready", "configured", "local", "manual"].includes(c.state)) && liveStatus.connected, checks });
+  const broadcastRunning = !!broadcastProcess && broadcastProcess.exitCode === null;
+  const readyForLive = liveStatus.connected && broadcastRunning && checks.every(c => ["ready", "configured", "local"].includes(c.state));
+  res.json({ ok: true, checkedAt: new Date().toISOString(), readyForLive, checks });
 });
 app.get("/api/health", (_,res)=>res.json({ok:true,service:"iki-kafadar-ai-tv-omega"}));
 app.listen(PORT, () => console.log(`İKİ KAFADAR AI TV OMEGA hazır: http://localhost:${PORT}`));
