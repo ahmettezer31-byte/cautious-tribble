@@ -26,6 +26,45 @@ if(canvas&&status){
  const floor=new THREE.Mesh(new THREE.CircleGeometry(5,64),new THREE.MeshStandardMaterial({color:0x304332,roughness:.88}));
  floor.rotation.x=-Math.PI/2;floor.position.y=-1.65;floor.receiveShadow=true;scene.add(floor);
  const grid=new THREE.GridHelper(10,20,0x8b774d,0x53664a);grid.position.y=-1.63;scene.add(grid);
+
+ // Full 3D çiftlik stüdyosu: dekor, mobilya, ışık, mikrofon ve sahne elemanları.
+ const wood=new THREE.MeshStandardMaterial({color:0x69472e,roughness:.9}),wood2=new THREE.MeshStandardMaterial({color:0x9b7048,roughness:.82});
+ const wall=new THREE.MeshStandardMaterial({color:0x344a36,roughness:.95}),brass=new THREE.MeshStandardMaterial({color:0xb68a45,metalness:.55,roughness:.35});
+ const black=new THREE.MeshStandardMaterial({color:0x171b19,metalness:.25,roughness:.45}),glass=new THREE.MeshStandardMaterial({color:0x7393a0,roughness:.2,transparent:true,opacity:.42});
+ const cream=new THREE.MeshStandardMaterial({color:0xe7d6ad,roughness:.9}),green=new THREE.MeshStandardMaterial({color:0x4c6947,roughness:.95});
+ function box3(parent,mat,p,s,r=[0,0,0]){const o=new THREE.Mesh(new THREE.BoxGeometry(...s),mat);o.position.set(...p);o.rotation.set(...r);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+ function cyl3(parent,mat,p,rt,rb,h){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,20),mat);o.position.set(...p);o.castShadow=true;parent.add(o);return o}
+ function ball3(parent,mat,p,s){const o=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),mat);o.position.set(...p);o.scale.set(...s);o.castShadow=true;parent.add(o);return o}
+ // Barn wall, exposed beams and roof trusses.
+ box3(scene,wall,[0,1.45,-2.85],[16,6.2,.34]);
+ for(let x=-7.2;x<=7.21;x+=2.4)box3(scene,wood,[x,1.45,-2.62],[.18,6.1,.2]);
+ for(let y=-.95;y<=3.9;y+=1.55)box3(scene,wood2,[0,y,-2.61],[15.8,.13,.2]);
+ box3(scene,wood,[0,4.62,-2.65],[16,.22,.24]);
+ for(let x=-7;x<=7;x+=2){box3(scene,wood2,[x,4.05,-2.55],[.16,1.55,.2],[0,0,-.22]);box3(scene,wood2,[x,4.05,-2.55],[.16,1.55,.2],[0,0,.22]);}
+ // Windows with glass panes and timber crossbars.
+ for(const x of [-5.5,5.5]){box3(scene,wood,[x,1.75,-2.48],[2.1,2.45,.16]);box3(scene,glass,[x,1.75,-2.37],[1.78,2.12,.045]);box3(scene,wood2,[x,1.75,-2.28],[.09,2.25,.08]);box3(scene,wood2,[x,1.75,-2.28],[1.95,.09,.08]);box3(scene,wood2,[x,1.75,-2.23],[.07,2.15,.08],[0,0,Math.PI/2]);}
+ // 3D title plaque.
+ const sc=document.createElement("canvas");sc.width=1024;sc.height=256;const sx=sc.getContext("2d");sx.fillStyle="#18251b";sx.fillRect(0,0,1024,256);sx.strokeStyle="#c79b56";sx.lineWidth=12;sx.strokeRect(14,14,996,228);sx.fillStyle="#f3d18c";sx.font="bold 76px system-ui";sx.textAlign="center";sx.textBaseline="middle";sx.fillText("İKİ KAFADAR AI TV OMEGA",512,130);
+ const st=new THREE.CanvasTexture(sc);st.colorSpace=THREE.SRGBColorSpace;const plaque=new THREE.Mesh(new THREE.BoxGeometry(5.8,1.45,.16),new THREE.MeshStandardMaterial({map:st,emissive:0x30200b,emissiveIntensity:.35}));plaque.position.set(0,3.25,-2.35);scene.add(plaque);
+ // Side shelves, pottery and jars.
+ for(const x of [-6.5,6.5]){box3(scene,wood,[x,1.1,-2.25],[1.25,.13,.55]);box3(scene,wood,[x,2.05,-2.25],[1.25,.13,.55]);for(const z of [-2.48,-2.02])box3(scene,wood2,[x,1.58,z],[.09,1.95,.09]);for(let n=0;n<3;n++){const jm=new THREE.MeshStandardMaterial({color:[0x8b6845,0x71836c,0x9b8b69][n],roughness:.4});cyl3(scene,jm,[x-.36+n*.36,1.43,-2.23],.13,.16,.42);cyl3(scene,brass,[x-.36+n*.36,1.66,-2.23],.14,.14,.05);}}
+ // Planked timber floor.
+ for(let x=-7.5;x<=7.5;x+=.55)box3(scene,wood2,[x,-1.61,.1],[.035,.035,7.2]);
+ // Broadcast desk, front panel and supports.
+ box3(scene,wood,[0,-.64,1.03],[5.5,.82,.72]);box3(scene,wood2,[0,-.2,1.03],[5.62,.13,.78]);box3(scene,brass,[0,-.63,1.405],[5.15,.56,.045]);
+ for(const x of [-2.55,2.55])box3(scene,wood,[x,-1.15,1.03],[.2,.95,.68]);
+ // Studio microphones.
+ for(const x of [-1.58,1.58]){cyl3(scene,black,[x,-.02,.93],.07,.11,.12);cyl3(scene,brass,[x,.22,.93],.025,.025,.48);box3(scene,black,[x,.48,.93],[.14,.3,.14],[0,0,-.3*(x<0?1:-1)]);ball3(scene,black,[x,.64,.93],[.13,.17,.13]);}
+ // Two proper 3D host chairs.
+ for(const x of [-1.65,1.65]){const cm=new THREE.MeshStandardMaterial({color:x<0?0x43533d:0x394c61,roughness:.8});box3(scene,cm,[x,-.35,-.28],[1.05,1.55,.25]);box3(scene,cm,[x,-1.03,-.25],[1.12,.18,.92]);for(const dx of [-.42,.42])box3(scene,wood,[x+dx,-1.28,-.25],[.09,.62,.09]);for(const dz of [-.35,.35])box3(scene,wood,[x,-1.28,-.25+dz],[.09,.62,.09]);}
+ // Hanging warm studio lamps.
+ for(const x of [-4.1,0,4.1]){cyl3(scene,black,[x,4.05,.15],.025,.025,.75);cyl3(scene,brass,[x,3.64,.15],.22,.34,.24);const l=new THREE.PointLight(0xffc879,22,5,2);l.position.set(x,3.45,.2);scene.add(l);const shade=new THREE.Mesh(new THREE.ConeGeometry(.36,.28,24,1,true),brass);shade.position.set(x,3.58,.15);shade.rotation.x=Math.PI;scene.add(shade);}
+ // Hay bales and potted plants.
+ const hay=new THREE.MeshStandardMaterial({color:0xb59a56,roughness:1}),pot=new THREE.MeshStandardMaterial({color:0x86563a,roughness:.9});
+ for(const [x,z] of [[-6.1,.1],[6.1,.2],[-5.7,-1.25],[5.7,-1.25]]){const b=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,1.05,18),hay);b.rotation.z=Math.PI/2;b.position.set(x,-1.12,z);b.castShadow=true;scene.add(b);for(let k=0;k<5;k++)box3(scene,cream,[x-.35+k*.17,-1.12,z+.49],[.025,.82,.025]);}
+ for(const x of [-7.1,7.1]){cyl3(scene,pot,[x,-1.28,1.05],.25,.3,.55);for(let i=0;i<6;i++){const a=i*Math.PI/3;const leaf=ball3(scene,green,[x+Math.cos(a)*.25,-.75+Math.sin(i)*.06,1.05+Math.sin(a)*.25],[.12,.48,.09]);leaf.rotation.z=-Math.cos(a)*.45;}}
+ const faceFill=new THREE.DirectionalLight(0xffe5c0,1.45);faceFill.position.set(0,2.8,7);scene.add(faceFill);
+
  const loader=new GLTFLoader(),slots={ali:null,veli:null},mixers=[];
  const poseState={ali:"ready",veli:"ready"},blinkState={ali:{next:2.4,phase:0},veli:{next:3.1,phase:0}};
  const morphs={ali:[],veli:[]},heads={ali:[],veli:[]},jaws={ali:[],veli:[]},arms={ali:[],veli:[]},eyes={ali:[],veli:[]},torsos={ali:[],veli:[]},emotionState={ali:'neutral',veli:'neutral'};
@@ -169,10 +208,14 @@ if(canvas&&status){
   ball(torso,dark,[.28,-1.28,.09],[.2,.11,.34]);
   const head=new THREE.Group();head.position.set(0,.98,.015);torso.add(head);parts.head=head;
   ball(head,skin,[0,.02,0],[.43,.53,.38],32);
-  ball(head,skin,[0,-.19,.31],[.16,.12,.13]);
-  ball(head,white,[-.15,.1,.33],[.075,.052,.035]);ball(head,white,[.15,.1,.33],[.075,.052,.035]);
-  ball(head,eyeMat,[-.15,.1,.365],[.027,.035,.018]);ball(head,eyeMat,[.15,.1,.365],[.027,.035,.018]);
-  const mouth=ball(head,mouthMat,[0,-.19,.363],[.105,.018,.022]);parts.mouth=mouth;
+  ball(head,skin,[-.41,.015,0],[.095,.15,.11]);ball(head,skin,[.41,.015,0],[.095,.15,.11]);
+  ball(head,skin,[0,-.055,.365],[.105,.15,.115]);ball(head,skin,[0,-.115,.43],[.095,.085,.085]);
+  ball(head,skin,[-.19,-.16,.285],[.15,.105,.09]);ball(head,skin,[.19,-.16,.285],[.15,.105,.09]);
+  ball(head,white,[-.15,.1,.33],[.083,.06,.04]);ball(head,white,[.15,.1,.33],[.083,.06,.04]);
+  ball(head,eyeMat,[-.15,.1,.369],[.032,.04,.02]);ball(head,eyeMat,[.15,.1,.369],[.032,.04,.02]);
+  const brow=new THREE.MeshStandardMaterial({color:ali?0x34251d:0x4a3328,roughness:1});ball(head,brow,[-.15,.205,.345],[.105,.028,.04]);ball(head,brow,[.15,.205,.345],[.105,.028,.04]);
+  const mouth=ball(head,mouthMat,[0,-.245,.374],[.105,.018,.022]);parts.mouth=mouth;
+  cylinder(torso,skin,[0,.78,0],.18,.2,.32);
   if(ali){
    const hair=new THREE.MeshStandardMaterial({color:0x30231d,roughness:1});
    ball(head,hair,[0,.39,-.015],[.43,.2,.38],24);
@@ -220,8 +263,8 @@ if(canvas&&status){
   const procedural=makeFallbackCharacter(name);
   slots[name]={group:procedural.group,mixer:null,clips:[],activeAction:null,activeClip:"procedural idle",procedural};
  }
- status.textContent="İki hareketli 3D karakter hazır. Kendi rigli GLB modellerini yüklediğinde otomatik olarak değiştirilecek.";
- const diag=document.getElementById("modelDiagnostics");if(diag)diag.textContent="Goca Ali: prosedürel 3D hareket · Küçük Veli: prosedürel 3D hareket · yüz/beden animasyonu etkin";
+ status.textContent="Tam 3D çiftlik stüdyosu hazır: iki hareketli 3D sunucu, ahşap stüdyo, masa, mikrofonlar, koltuklar, ışıklar, pencereler ve çiftlik dekoru.";
+ const diag=document.getElementById("modelDiagnostics");if(diag)diag.textContent="Goca Ali ve Küçük Veli: tam gövdeli prosedürel 3D karakterler · 3D çiftlik stüdyosu, masa, mikrofon, koltuk, ışık ve dekor · konuşma, dinleme, bakış, nefes, göz kırpma ve kol animasyonları etkin";
  const modelDbName="omega-character-models";
  function openModelDb(){
   return new Promise((resolve,reject)=>{
