@@ -49,6 +49,7 @@ let liveStatus = { connected: false, connecting: false, username: "", roomId: ""
 let clients = new Set();
 const recentComments = new Map();
 const seenGiftIds = new Map();
+const seenProviderEvents = new Map();
 const requestWindows = new Map();
 function rateAllowed(key, limit, windowMs) {
   const now = Date.now();
@@ -65,6 +66,16 @@ function rateAllowed(key, limit, windowMs) {
   return true;
 }
 function pruneSeen(map, ttlMs) { const now=Date.now(); for (const [key,at] of map) if (now-at>ttlMs) map.delete(key); }
+function isDuplicateProviderEvent(data, type) {
+  const rawId = data?.msgId ?? data?.msg_id ?? data?.common?.msgId ?? data?.common?.msg_id ?? data?.eventId ?? "";
+  const id = String(rawId).trim().slice(0,160);
+  if (!id) return false;
+  pruneSeen(seenProviderEvents, 10 * 60_000);
+  const key = type + ":" + id;
+  if (seenProviderEvents.has(key)) return true;
+  seenProviderEvents.set(key, Date.now());
+  return false;
+}
 
 app.use(express.json({ limit: "1mb" }));
 app.use(express.static(path.join(__dirname, "public")));
@@ -250,6 +261,7 @@ function onChat(data) {
   recordEvent("comment", { nickname, username, comment, viewerMemory });
 }
 function onLike(data) {
+  if (isDuplicateProviderEvent(data, "like")) return;
   const count = Math.max(1, Number(data.count || data.likeCount || data.like_count || 1));
   liveStatus.likesReceived = Number(data.total || data.totalLikeCount || (Number(liveStatus.likesReceived || 0) + count));
   recordEvent("like", { nickname: cleanName(data.user?.nickname || data.user?.displayId || data.user?.uniqueId || "izleyici"), count, likesReceived: liveStatus.likesReceived });
@@ -265,12 +277,14 @@ function onAudience(data) {
   emit("status", liveStatus);
 }
 function onFollow(data) {
+  if (isDuplicateProviderEvent(data, "follow")) return;
   liveStatus.followsReceived = Number(liveStatus.followsReceived || 0) + 1;
   const nickname = cleanName(data.user?.nickname || data.user?.displayId || "izleyici");
   const viewerMemory = rememberViewer(data.user || {}, nickname, "follow");
   recordEvent("follow", { nickname, username: cleanName(data.user?.displayId || ""), followsReceived: liveStatus.followsReceived, viewerMemory });
 }
 function onShare(data) {
+  if (isDuplicateProviderEvent(data, "share")) return;
   liveStatus.sharesReceived = Number(liveStatus.sharesReceived || 0) + 1;
   const nickname = cleanName(data.user?.nickname || data.user?.displayId || "izleyici");
   const viewerMemory = rememberViewer(data.user || {}, nickname, "share");
