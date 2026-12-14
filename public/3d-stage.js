@@ -138,9 +138,33 @@ if(canvas&&status){
 
  function disposeSlot(name){const old=slots[name];if(!old)return;scene.remove(old.group);old.mixer?.stopAllAction();const mi=mixers.indexOf(old.mixer);if(mi>=0)mixers.splice(mi,1);old.group.traverse(o=>{if(o.isMesh){o.geometry?.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose()}});if(old.url)URL.revokeObjectURL(old.url);slots[name]=null;morphs[name]=[];heads[name]=[];jaws[name]=[];arms[name]=[];eyes[name]=[];emotionState[name]='neutral'}
  function fitModel(root,x){const box=new THREE.Box3().setFromObject(root);const size=box.getSize(new THREE.Vector3());const center=box.getCenter(new THREE.Vector3());const max=Math.max(size.x,size.y,size.z)||1;root.scale.setScalar(2.65/max);root.position.set(x-center.x*root.scale.x,-1.62-box.min.y*root.scale.y,0);root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.FrontSide}}})}
- async function loadModel(name,file){
+ const modelDbName="omega-character-models";
+ function openModelDb(){
+  return new Promise((resolve,reject)=>{
+   if(!("indexedDB"in window)){reject(new Error("Bu tarayıcı yerel 3D model saklamayı desteklemiyor."));return}
+   const request=indexedDB.open(modelDbName,1);
+   request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains("models"))db.createObjectStore("models")};
+   request.onsuccess=()=>resolve(request.result);
+   request.onerror=()=>reject(request.error||new Error("Model deposu açılamadı."));
+  });
+ }
+ async function saveModelFile(name,file){
+  if(!/\.glb$/i.test(file.name))return;
+  const db=await openModelDb();
+  try{await new Promise((resolve,reject)=>{const tx=db.transaction("models","readwrite");tx.objectStore("models").put({blob:file.slice(0,file.size,file.type),fileName:file.name,savedAt:Date.now()},name);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("Model kaydedilemedi."));tx.onabort=()=>reject(tx.error||new Error("Model kaydı iptal edildi."))})}
+  finally{db.close()}
+ }
+ async function readSavedModel(name){
+  const db=await openModelDb();
+  try{return await new Promise((resolve,reject)=>{const tx=db.transaction("models","readonly"),request=tx.objectStore("models").get(name);request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error||new Error("Kayıtlı model okunamadı."))})}
+  finally{db.close()}
+ }
+ async function loadModel(name,file,restore=false){
   if(!file)return;
   if(!/\.(glb|gltf)$/i.test(file.name)){status.textContent="Yalnızca .glb veya .gltf dosyası seç.";return}
+  if(!restore&&/\.glb$/i.test(file.name)){
+   try{await saveModelFile(name,file)}catch(error){status.textContent="Model açılacak ancak telefona kalıcı kaydedilemedi: "+(error?.message||"Depolama sınırı")}
+  }
   disposeSlot(name);const url=URL.createObjectURL(file);status.textContent=(name==="ali"?"Goca Ali":"Küçük Veli")+" modeli yükleniyor...";
   try{
    const gltf=await loader.loadAsync(url);const root=gltf.scene;const group=new THREE.Group();group.add(root);fitModel(root,name==="ali"?-1.65:1.65);scene.add(group);
@@ -156,6 +180,15 @@ if(canvas&&status){
  }
  document.getElementById("aliModelFile")?.addEventListener("change",e=>loadModel("ali",e.target.files?.[0]));
  document.getElementById("veliModelFile")?.addEventListener("change",e=>loadModel("veli",e.target.files?.[0]));
+ Promise.all(["ali","veli"].map(async name=>{
+  try{
+   const saved=await readSavedModel(name);
+   if(saved?.blob)await loadModel(name,new File([saved.blob],saved.fileName||name+".glb",{type:"model/gltf-binary"}),true);
+  }catch(error){status.textContent="Kayıtlı "+(name==="ali"?"Goca Ali":"Küçük Veli")+" modeli geri yüklenemedi: "+(error?.message||"Depolama hatası")}
+ })).then(()=>{
+  const loaded=Object.values(slots).filter(Boolean).length;
+  if(loaded)status.textContent=loaded+" kayıtlı 3D karakter modeli telefondan geri yüklendi.";
+ });
  const empty=document.createElement("div");empty.className="empty-model";empty.textContent="İki karakterin .GLB / .GLTF modellerini seçerek 3D sahneye yükle.";stage.append(empty);
  const clock=new THREE.Clock();
  function resizeStage(){
