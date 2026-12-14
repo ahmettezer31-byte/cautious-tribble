@@ -87,6 +87,20 @@ function onLike(data) {
   liveStatus.likesReceived = Number(data.total || data.totalLikeCount || (Number(liveStatus.likesReceived || 0) + count));
   recordEvent("like", { nickname: cleanName(data.user?.nickname || data.user?.displayId || data.user?.uniqueId || "izleyici"), count, likesReceived: liveStatus.likesReceived });
 }
+function onAudience(data) {
+  const count = Number(data.total || data.totalUser || data.memberCount || 0);
+  if (count > 0) { liveStatus.viewers = count; emit("status", liveStatus); }
+}
+function onFollow(data) {
+  liveStatus.followsReceived = Number(liveStatus.followsReceived || 0) + 1;
+  const nickname = cleanName(data.user?.nickname || data.user?.displayId || "izleyici");
+  recordEvent("follow", { nickname, username: cleanName(data.user?.displayId || ""), followsReceived: liveStatus.followsReceived });
+}
+function onShare(data) {
+  liveStatus.sharesReceived = Number(liveStatus.sharesReceived || 0) + 1;
+  const nickname = cleanName(data.user?.nickname || data.user?.displayId || "izleyici");
+  recordEvent("share", { nickname, username: cleanName(data.user?.displayId || ""), sharesReceived: liveStatus.sharesReceived });
+}
 function onGift(data) {
   const user = data.user || {};
   const nickname = cleanName(user.nickname || user.uniqueId || "izleyici");
@@ -108,12 +122,16 @@ app.post("/api/tiktok/connect", async (req, res) => {
   if (!/^[a-zA-Z0-9._]{2,24}$/.test(username)) return res.status(400).json({ error: "Geçerli bir TikTok kullanıcı adı girin." });
   try {
     if (live) { try { await live.disconnect(); } catch {} live = null; }
-    liveStatus = { connected:false, connecting:true, username, roomId:"", error:"", lastEventAt:null, likesReceived:0 };
+    liveStatus = { connected:false, connecting:true, username, roomId:"", error:"", lastEventAt:null, likesReceived:0, viewers:null, followsReceived:0, sharesReceived:0 };
     emit("status", liveStatus);
     live = new TikTokLiveConnection(username, { enableExtendedGiftInfo: true });
     live.on(WebcastEvent.CHAT, onChat);
     live.on(WebcastEvent.GIFT, onGift);
     live.on(WebcastEvent.LIKE, onLike);
+    live.on(WebcastEvent.ROOM_USER, onAudience);
+    live.on(WebcastEvent.MEMBER, onAudience);
+    live.on(WebcastEvent.FOLLOW, onFollow);
+    live.on(WebcastEvent.SHARE, onShare);
     live.on("disconnected", () => {
       liveStatus.connected = false; liveStatus.connecting = false;
       emit("status", liveStatus);
