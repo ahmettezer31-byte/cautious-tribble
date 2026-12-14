@@ -409,10 +409,14 @@ function drawBroadcastScene(){
   const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,"#526b4b");sky.addColorStop(.55,"#8e8059");sky.addColorStop(1,"#34271d");
   ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
   const omega3d=window.Omega3D;
-  if(omega3d?.getCanvas&&Object.values(omega3d.slots||{}).some(Boolean)){
+  // Always publish the live Three.js canvas, including its animated procedural
+  // fallback hosts. Requiring uploaded GLB files here silently switched the
+  // actual TikTok output to a flat 2D placeholder scene.
+  if(omega3d?.getCanvas){
+    omega3d.setCamera?.(cameraMode);
     ctx.drawImage(omega3d.getCanvas(),0,0,w,h);
     ctx.fillStyle="#f3d18c";ctx.font="bold 38px system-ui";ctx.textAlign="center";ctx.fillText("İKİ KAFADAR AI TV OMEGA",w/2,68);
-    ctx.textAlign="left";ctx.fillStyle="#ff5555";ctx.beginPath();ctx.arc(82,62,12,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.font="bold 20px system-ui";ctx.fillText("3D YAYIN KAYNAĞI",105,70);
+    ctx.textAlign="left";ctx.fillStyle="#ff5555";ctx.beginPath();ctx.arc(82,62,12,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.font="bold 20px system-ui";ctx.fillText("GERÇEK ZAMANLI 3D YAYIN",105,70);
     return;
   }
   const focus={wide:[w/2,h/2,1],ali:[255,300,1.55],veli:[635,300,1.55]}[cameraMode]||[w/2,h/2,1];
