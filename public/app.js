@@ -459,7 +459,8 @@ async function startMediaPublisher(){
   if(!navigator.mediaDevices?.getUserMedia)throw new Error("Bu tarayıcıda mikrofon erişimi yok. HTTPS bağlantısıyla aç.");
   $("mediaStart").disabled=true;$("mediaStatus").textContent="Mikrofon izni bekleniyor...";
   try{
-    mediaStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});\n    void requestStudioWakeLock();
+    mediaStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+    void requestStudioWakeLock();
     mediaAudioContext=new (window.AudioContext||window.webkitAudioContext)();await mediaAudioContext.resume();
     mediaMixDestination=mediaAudioContext.createMediaStreamDestination();
     mediaMicSource=mediaAudioContext.createMediaStreamSource(mediaStream);mediaMicSource.connect(mediaMixDestination);
@@ -506,6 +507,7 @@ async function recoverMediaPublisher(pc,message){
   $("mediaStatus").textContent=message+" Medya kaynağı temizlendi. Yeniden bağlanmak için “GÖRÜNTÜ + MİKROFONU BAĞLA” düğmesine dokun.";
 }
 async function stopMediaPublisher(){
+  await releaseStudioWakeLock();
   if(mediaDisconnectTimer){clearTimeout(mediaDisconnectTimer);mediaDisconnectTimer=0}
   stopCurrentSpeech();
   if(drawFrame)cancelAnimationFrame(drawFrame);drawFrame=0;
