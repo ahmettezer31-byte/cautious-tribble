@@ -1,5 +1,7 @@
 # Android telefondan OMEGA kurulum rehberi
 
+Ücretsiz Oracle Cloud Always Free sunucu oluşturmak için önce [Oracle Cloud ücretsiz VPS kurulum rehberini](ORACLE_CLOUD_UCRETSIZ_KURULUM.md) izle. Ardından aşağıdaki SSH kurulum adımlarına geç.
+
 Bu rehber bilgisayar kullanmadan, Android telefon + SSH uygulaması + alan adı + Ubuntu/Debian VPS ile kurulum içindir.
 
 ## Önce bilinmesi gerekenler
