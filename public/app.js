@@ -280,6 +280,7 @@ async function bootStudio(){
   refreshReadiness();setInterval(refreshReadiness,30000);
   refreshBroadcastStatus();setInterval(refreshBroadcastStatus,10000);
 }
+$("logoutStudio").onclick=async()=>{try{await fetch("/api/logout",{method:"POST",credentials:"same-origin"});}finally{window.location.reload()}};
 $("unlockStudio").onclick=async()=>{
   const token=$("adminToken").value.trim();
   if(!token){$("studioLockStatus").textContent="Stüdyo erişim anahtarını gir.";return}
