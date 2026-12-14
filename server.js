@@ -91,6 +91,7 @@ app.post("/api/session", (req, res) => {
   const token = randomBytes(32).toString("hex");
   const now = Date.now();
   for (const [key, expiry] of adminSessions) if (expiry <= now) adminSessions.delete(key);
+  adminSessions.clear(); // One owner, one active browser session at a time.
   adminSessions.set(token, now + SESSION_TTL_MS);
   res.cookie("omega_session", token, { httpOnly: true, sameSite: "strict", secure: req.secure || req.get("x-forwarded-proto") === "https", path: "/api", maxAge: SESSION_TTL_MS });
   res.set("Cache-Control", "no-store");
@@ -106,6 +107,8 @@ app.post("/api/logout", (req, res) => {
 app.use("/api", (req, res, next) => {
   if (req.path === "/health" || req.path === "/ready" || req.path === "/session" || req.path === "/logout") return next();
   if (!validAdminSession(req)) return res.status(401).json({ error: "Özel stüdyo kilitli. Tek yönetici anahtarıyla giriş yap." });
+  res.set("Cache-Control", "private, no-store");
+  res.set("Pragma", "no-cache");
   next();
 });
 app.get("/api/status", (_, res) => res.json({ ...liveStatus, eventCount: db.events.length, commentCount: db.events.filter(x=>x.type==="comment").length, giftCount: db.events.filter(x=>x.type==="gift").length, rememberedLines: db.lines.length, topSupporters: topList() }));
@@ -115,6 +118,7 @@ app.get("/api/viewers", (req, res) => {
   const ip = req.ip || req.socket.remoteAddress || "unknown";
   if (!rateAllowed("viewers:" + ip, 30, 60_000)) return res.status(429).json({ error: "İzleyici geçmişi istek sınırına ulaşıldı." });
   const viewers = Object.values(db.viewers).sort((a,b) => String(b.lastSeen).localeCompare(String(a.lastSeen))).slice(0,50);
+  res.set("Cache-Control", "private, no-store");
   res.json({ viewers });
 });
 
