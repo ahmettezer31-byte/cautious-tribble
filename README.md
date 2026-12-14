@@ -5,7 +5,7 @@ Goca Ali ve Küçük Veli için Android ve masaüstü tarayıcılarla kullanıla
 ## Mevcut özellikler
 
 - İki sunuculu Three.js 3D stüdyo sahnesi ve kamera seçenekleri.
-- Telefonda saklanan karakter görselleri ve isteğe bağlı rigli GLB/GLTF model yükleme.
+- Depoda bulunan Goca Ali ve Küçük Veli rigli GLB modellerini 3D sahneye otomatik yükleme; ayrıca telefondan özel GLB/GLTF yükleme.
 - Modelde uygun yüz rig'i varsa temel ağız, göz, baş ve kol animasyonu.
 - Gerçek TikTok LIVE Webcast olaylarını izleme. Gerçek olay yoksa sahte yorum veya hediye üretilmez.
 - Sunucu tarafı AI diyalog ve TTS bağlantı noktaları.
@@ -103,4 +103,4 @@ Gerçek insan anatomisi, rig, animasyon ve konuşma yüz şekilleri için ücret
 - Stüdyodaki Goca Ali ve Küçük Veli GLB yükleme alanları Ara'nın Oculus viseme adlarıyla uyumlu olacak şekilde güncellendi.
 - Kaynak proje MIT, MakeHuman taban karakter varlıkları CC0 1.0 lisanslıdır.
 
-Not: Bu depo Ara karakter üreticisini barındırmaz ve bu commit iki GLB karakter dosyasını otomatik üretmiş değildir. İki ayrı karakter Ara oluşturucuda hazırlanıp GLB olarak dışa aktarılmalı ve stüdyodaki ilgili alanlara yüklenmelidir.
+Not: İlk GLB modelleri GitHub Actions tarafından üretilmiş ve `public/models/` dizinine otomatik eklenmiştir. Özel görünüm için modeller daha sonra ayrıca özelleştirilebilir.
