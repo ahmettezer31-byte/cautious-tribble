@@ -35,3 +35,6 @@ Tarayıcı TTS sesi yalnızca stüdyo cihazında duyulur. Bu sürüm sesi veya g
 - `/api/health`: servis sağlık kontrolü.
 
 Bu proje henüz 7/24 yayın yapan, yayını TikTok'a gönderen tamamlanmış bir yayın otomasyonu değildir.
+
+## TikTok RTMP aktarım altyapısı
+Docker/MediaMTX/FFmpeg aktarım tasarımı ve sunucu kurulum şartları için [DEPLOY_STREAMING.md](DEPLOY_STREAMING.md) dosyasına bak. Bu yapı henüz bu depodan canlı bir sunucuya dağıtılmadı. RTMP aktarımı için Docker destekli harici sunucu, MediaMTX ses/görüntü kaynağı ve TikTok'un verdiği RTMP bilgileri gerekir.
