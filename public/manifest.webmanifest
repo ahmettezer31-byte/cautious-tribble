@@ -1,0 +1,17 @@
+{
+  "name": "İKİ KAFADAR AI TV OMEGA",
+  "short_name": "İki Kafadar",
+  "lang": "tr-TR",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#101713",
+  "theme_color": "#17231d",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
