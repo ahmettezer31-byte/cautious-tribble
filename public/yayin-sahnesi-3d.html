@@ -2,107 +2,148 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>İki Kafadar AI TV | 3D Stüdyo</title>
+<meta name="theme-color" content="#101712">
+<title>İki Kafadar AI TV | Sinematik 3D Stüdyo</title>
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#101712;color:#f5f1e8;font:15px system-ui,Arial;overflow:hidden}
+:root{color-scheme:dark;font-family:system-ui,Arial,sans-serif}*{box-sizing:border-box}
+body{margin:0;background:#101712;color:#f5f1e8;overflow:hidden}
 #stage{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
-.panel{position:fixed;z-index:2;left:12px;right:12px;top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;pointer-events:none}
-.panel>*{pointer-events:auto}.brand{font-weight:800;letter-spacing:.4px;background:#17251cdd;border:1px solid #49614d;padding:10px 13px;border-radius:12px}
-button{border:1px solid #607a62;background:#263d2b;color:#fff;padding:10px 12px;border-radius:10px;font-weight:650}
-button:active{transform:scale(.98)}button.primary{background:#b7833e;border-color:#d8a55d;color:#17120b}
-.note{position:fixed;bottom:12px;left:12px;right:12px;background:#101712d9;border:1px solid #405345;border-radius:12px;padding:10px 12px;font-size:12px;color:#d5dfd3;max-width:780px}
-#status{color:#f0c77c;margin-left:auto;font-size:12px}
-@media(max-width:600px){.panel{gap:6px}.brand{width:100%}button{font-size:12px;padding:9px}.note{font-size:11px}}
+.top{position:fixed;z-index:3;left:12px;right:12px;top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;pointer-events:none}
+.top>*{pointer-events:auto}.brand,.status,.controls,.upload{background:#142019eF;border:1px solid #52664f;border-radius:12px;padding:9px 12px}
+.brand{font-weight:800;letter-spacing:.3px}.status{margin-left:auto;color:#f0c77c;font-size:12px}
+.controls{display:flex;gap:6px;flex-wrap:wrap}
+button,.filebtn{border:1px solid #657b61;background:#293e2c;color:#fff;padding:9px 11px;border-radius:9px;font-weight:650;font-size:13px;cursor:pointer}
+button.primary{background:#b7833e;border-color:#d8a55d;color:#17120b}
+.upload{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px}
+input[type=file]{display:none}.filebtn{display:inline-block}
+.help{position:fixed;z-index:2;bottom:12px;left:12px;right:12px;max-width:850px;background:#101712eF;border:1px solid #52664f;border-radius:12px;padding:10px 12px;color:#d9e1d4;font-size:12px;line-height:1.5}
+#hint{color:#f0c77c}
+@media(max-width:720px){.top{gap:6px}.brand{width:100%}.status{margin-left:0}.upload{width:100%}.controls{width:100%}button,.filebtn{font-size:12px;padding:8px}.help{font-size:11px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
-<body><div id="stage"></div>
-<div class="panel"><div class="brand">🌾 İKİ KAFADAR AI TV · 3D ÇİFTLİK STÜDYOSU</div>
-<button id="aliTalk">Goca Ali konuşsun</button><button id="veliTalk">Küçük Veli konuşsun</button><button id="both">İkisi konuşsun</button><button id="stop">Durdur</button>
-<button class="primary" id="exportAli">Goca Ali GLB</button><button class="primary" id="exportVeli">Küçük Veli GLB</button><span id="status">3D sahne hazırlanıyor…</span></div>
-<div class="note">Bu ücretsiz prototipte karakterler 3D geometriler ve eklemli hiyerarşik rig ile oluşturulur. GLB düğmeleri karakter modellerini dışa aktarır. Bu henüz fotogerçekçi insan taraması veya profesyonel yüz rig'i değildir.</div>
+<body>
+<div id="stage"></div>
+<div class="top">
+ <div class="brand">🌾 İKİ KAFADAR AI TV · SİNEMATİK STÜDYO</div>
+ <div class="controls">
+  <button id="aliTalk">Goca Ali</button><button id="veliTalk">Küçük Veli</button><button id="both" class="primary">İkisi konuşsun</button><button id="stop">Durdur</button>
+ </div>
+ <div class="upload">
+  <label class="filebtn" for="aliFile">Goca Ali GLB yükle</label><input id="aliFile" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json">
+  <label class="filebtn" for="veliFile">Küçük Veli GLB yükle</label><input id="veliFile" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json">
+  <button id="clearModels">Modelleri kaldır</button>
+ </div>
+ <div class="status" id="status">Stüdyo hazırlanıyor…</div>
+</div>
+<div class="help">
+ <b>Gerçek karakter yükleme:</b> Bu sahne artık sahte geometrik insanları gerçek modelmiş gibi göstermiyor. Goca Ali ve Küçük Veli'nin ayrı, rigli insan GLB dosyalarını yukarıdaki düğmelerle telefondan seç. Modeller bu tarayıcıda saklanır. Konuşma düğmeleri mevcut yüz ağız şekillerini ve animasyon kliplerini tetikler.
+ <div id="hint">Henüz gerçek karakter modeli yüklenmedi. Bu nedenle sahnede karakter görünmemesi normaldir.</div>
+</div>
 <script type="module">
 import * as THREE from 'three';
-import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
-const host=document.getElementById('stage');
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9db5a0);scene.fog=new THREE.Fog(0x9db5a0,18,42);
-const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.1,100);camera.position.set(0,4.1,12.8);camera.lookAt(0,2.1,0);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xe8f3e8,0x554332,2));
-const sun=new THREE.DirectionalLight(0xffe2b5,3.1);sun.position.set(-5,9,7);sun.castShadow=true;scene.add(sun);
-const mat=(c,rough=.78)=>new THREE.MeshStandardMaterial({color:c,roughness:rough});
-const wood=mat(0x765032),darkWood=mat(0x3d2a1c),cream=mat(0xe8d8b6),green=mat(0x526d45),red=mat(0x9d4938),skin=mat(0xc98c68),skin2=mat(0xd8a27c),black=mat(0x211b18),white=mat(0xf3eee4),blue=mat(0x354f69),metal=mat(0x282c2b,.35);
-function box(parent,name,x,y,z,sx,sy,sz,m){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.name=name;o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
-function sphere(parent,name,x,y,z,sx,sy,sz,m){const o=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),m);o.name=name;o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
-function cyl(parent,name,x,y,z,r1,r2,h,m,seg=16){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),m);o.name=name;o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
-function limb(parent,name,a,b,r,m){const d=new THREE.Vector3().subVectors(b,a);const o=new THREE.Mesh(new THREE.CylinderGeometry(r*.82,r,d.length(),14),m);o.name=name;o.position.copy(a).add(b).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());o.castShadow=true;parent.add(o);return o}
-function makeHost(name,x,young=false){
- const root=new THREE.Group();root.name=name;root.position.x=x;scene.add(root);
- const rig=new THREE.Group();rig.name=name+'_RIG';root.add(rig);
- const shirt=young?blue:green,face=young?skin2:skin;
- // lower body and torso
- box(rig,'Pelvis',0,1.02,0,.86,.42,.48,blue);
- box(rig,'Torso',0,1.78,0,young?1.02:1.2,1.18,.58,shirt);
- sphere(rig,'Neck',0,2.43,0,.2,.24,.2,face);
- // head pivot
- const head=new THREE.Group();head.name='Head_JNT';head.position.set(0,2.72,0);rig.add(head);
- sphere(head,'Head',0,0,0,young?.48:.53,.59,.46,face);
- sphere(head,'Ear_L',-.48,-.02,0,.12,.19,.12,face);sphere(head,'Ear_R',.48,-.02,0,.12,.19,.12,face);
- sphere(head,'Hair',0,.42,-.04,.5,.22,.47,black);
- if(young){sphere(head,'Hair_Front',-.08,.43,.29,.35,.16,.19,black)}else{sphere(head,'Hair_Side',-.38,.25,.08,.14,.24,.28,black)}
- for(const ex of [-.18,.18]){sphere(head,'EyeWhite',ex,.09,.407,.09,.105,.06,white);sphere(head,'Pupil',ex,.08,.46,.045,.052,.04,black)}
- // brows
- for(const ex of [-.18,.18]){const brow=box(head,'Eyebrow',ex,.25,.41,.18,.045,.04,black);brow.rotation.z=ex<0?.12:-.12}
- sphere(head,'Nose',0,-.05,.47,.085,.13,.09,face);
- const mouth=sphere(head,'Mouth_Morph',0,-.29,.405,.16,.035,.035,black);mouth.userData.baseY=.035;
- // moustache only Goca Ali
- if(!young){sphere(head,'Moustache_L',-.105,-.19,.43,.16,.07,.07,black);sphere(head,'Moustache_R',.105,-.19,.43,.16,.07,.07,black)}
- // shoulders and articulated arm pivots
- const arms=[];
- for(const side of [-1,1]){
-   const shoulder=new THREE.Group();shoulder.name=side<0?'Arm_L_JNT':'Arm_R_JNT';shoulder.position.set(side*(young?.59:.68),2.22,0);rig.add(shoulder);
-   sphere(shoulder,'Shoulder',0,-.1,0,.2,.22,.2,shirt);
-   limb(shoulder,'UpperArm',new THREE.Vector3(0,-.12,0),new THREE.Vector3(side*.05,-.62,0),.13,shirt);
-   const elbow=new THREE.Group();elbow.name=side<0?'Elbow_L_JNT':'Elbow_R_JNT';elbow.position.set(side*.05,-.62,0);shoulder.add(elbow);
-   sphere(elbow,'Elbow',0,0,0,.13,.13,.13,face);
-   limb(elbow,'Forearm',new THREE.Vector3(0,0,0),new THREE.Vector3(side*.02,-.48,.02),.105,shirt);
-   const hand=sphere(elbow,'Hand',side*.02,-.52,.03,.13,.16,.12,face);
-   arms.push({shoulder,elbow,side});
- }
- // legs with hip and knee joints
- for(const side of [-1,1]){
-   const hip=new THREE.Group();hip.name=side<0?'Hip_L_JNT':'Hip_R_JNT';hip.position.set(side*.24,.88,0);rig.add(hip);
-   limb(hip,'Thigh',new THREE.Vector3(0,0,0),new THREE.Vector3(0,-.48,0),.17,blue);
-   const knee=new THREE.Group();knee.name='Knee_JNT';knee.position.set(0,-.48,0);hip.add(knee);
-   limb(knee,'Shin',new THREE.Vector3(0,0,0),new THREE.Vector3(0,-.43,0),.12,blue);
-   box(knee,'Boot',0,-.48,.12,.28,.16,.42,darkWood);
- }
- // microphone on desk
- const mic=new THREE.Group();mic.name='Microphone';mic.position.set(sideOffset(x),1.15,.05);scene.add(mic);
- cyl(mic,'MicStand',0,.22,0,.035,.035,.42,metal);sphere(mic,'MicHead',0,.48,0,.09,.15,.09,metal);
- return {root,rig,head,mouth,arms,name};
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const $=id=>document.getElementById(id);
+const host=$('stage');
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x111b17);
+scene.fog=new THREE.Fog(0x111b17,18,38);
+const camera=new THREE.PerspectiveCamera(36,innerWidth/innerHeight,.1,100);
+camera.position.set(0,4.3,13.8);camera.lookAt(0,2.05,0);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdce9e1,0x292017,2.0));
+const key=new THREE.DirectionalLight(0xffdfb3,3.2);key.position.set(-5,9,7);key.castShadow=true;key.shadow.mapSize.set(2048,2048);scene.add(key);
+const rim=new THREE.DirectionalLight(0x9bb8d2,2.0);rim.position.set(5,5,-5);scene.add(rim);
+const fill=new THREE.PointLight(0xc68d54,30,14);fill.position.set(0,4,3);scene.add(fill);
+const mat=(color,rough=.72,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(50,50),mat(0x222b25));floor.rotation.x=-Math.PI/2;floor.position.y=-.02;floor.receiveShadow=true;scene.add(floor);
+function box(parent,name,x,y,z,sx,sy,sz,material){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.name=name;m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+const wood=mat(0x65452c),trim=mat(0x9a7446),wall=mat(0x26362b),dark=mat(0x17221b),brass=mat(0xb68a4e,.35,.7);
+box(scene,'Studio_Back_Wall',0,3.5,-4,18,7,.35,wall);
+for(let x=-8;x<=8;x+=2)box(scene,'Wall_Beam',x,3.5,-3.78,.08,7,.12,wood);
+box(scene,'Desk_Top',0,1.05,.15,6.2,.22,1.5,wood);
+box(scene,'Desk_Front',0,.68,.75,6.05,.55,.16,dark);
+box(scene,'Desk_Trim',0,1.17,.16,6.2,.045,1.5,trim);
+for(const x of [-2.15,2.15]){
+ const chair=box(scene,'Presenter_Chair',x,1.12,-.55,1.05,1.65,.35,dark);chair.position.z=-.7;
+ const foot=box(scene,'Chair_Base',x,.18,-.7,.85,.12,.75,brass);
 }
-function sideOffset(x){return x<0?-.78:.78}
-const ground= new THREE.Mesh(new THREE.PlaneGeometry(60,60),mat(0x667b58));ground.rotation.x=-Math.PI/2;ground.position.y=0;ground.receiveShadow=true;scene.add(ground);
-const back=box(scene,'Barn_Back',0,3.3,-4,18,7,.35,mat(0x765d43));
-for(let x=-7;x<=7;x+=2.2){box(scene,'Barn_Beam',x,3.3,-3.78,.12,7,.16,darkWood)}
-for(let x=-6;x<=6;x+=4){box(scene,'Window',x,3.7,-3.72,1.45,1.5,.08,mat(0x9fb9a3))}
-const roof= new THREE.Mesh(new THREE.ConeGeometry(10,2.4,4),mat(0x493b30));roof.position.set(0,7.9,-4);roof.rotation.y=Math.PI/4;roof.scale.set(1,.6,.6);scene.add(roof);
-box(scene,'Broadcast_Table',0,1.08,.15,5.4,.28,1.35,wood);box(scene,'Table_Front',0,.72,.55,5.3,.5,.18,darkWood);
-const ali=makeHost('Goca_Ali',-1.65,false),veli=makeHost('Kucuk_Veli',1.65,true);
-ali.root.scale.setScalar(1.02);veli.root.scale.setScalar(.91);
-function makeSign(txt,x){const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#1b2b20';ctx.fillRect(0,0,512,128);ctx.strokeStyle='#c99b57';ctx.lineWidth=8;ctx.strokeRect(5,5,502,118);ctx.fillStyle='#fff1d6';ctx.font='bold 54px Arial';ctx.textAlign='center';ctx.fillText(txt,256,82);const tex=new THREE.CanvasTexture(c);const m=new THREE.Mesh(new THREE.PlaneGeometry(2.5,.62),new THREE.MeshBasicMaterial({map:tex,transparent:true}));m.position.set(x,4.6,-3.55);scene.add(m)}
-makeSign('GOCA ALİ',-1.7);makeSign('KÜÇÜK VELİ',1.7);
-let speaking='';let start=0;
-function talk(who){speaking=who;start=performance.now()/1000;document.getElementById('status').textContent=who==='both'?'İkisi konuşuyor':who+' konuşuyor';}
-document.getElementById('aliTalk').onclick=()=>talk('ali');document.getElementById('veliTalk').onclick=()=>talk('veli');document.getElementById('both').onclick=()=>talk('both');document.getElementById('stop').onclick=()=>{speaking='';ali.mouth.scale.y=.035;veli.mouth.scale.y=.035;document.getElementById('status').textContent='Animasyon durdu'};
-async function exportGLB(hostObj){const status=document.getElementById('status');status.textContent='GLB hazırlanıyor…';try{const exporter=new GLTFExporter();const data=await exporter.parseAsync(hostObj.root,{binary:true,onlyVisible:true});const blob=new Blob([data],{type:'model/gltf-binary'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=hostObj.name+'.glb';a.click();URL.revokeObjectURL(url);status.textContent=hostObj.name+'.glb indirildi';}catch(e){console.error(e);status.textContent='GLB dışa aktarma başarısız: '+e.message}}
-document.getElementById('exportAli').onclick=()=>exportGLB(ali);document.getElementById('exportVeli').onclick=()=>exportGLB(veli);
+function plaque(text,x){
+ const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');
+ ctx.fillStyle='#17251c';ctx.fillRect(0,0,512,128);ctx.strokeStyle='#bd945a';ctx.lineWidth=7;ctx.strokeRect(5,5,502,118);
+ ctx.fillStyle='#fff1d6';ctx.font='bold 48px system-ui';ctx.textAlign='center';ctx.fillText(text,256,82);
+ const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;
+ const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.65),new THREE.MeshBasicMaterial({map:texture}));sign.position.set(x,4.7,-3.78);scene.add(sign);
+}
+plaque('GOCA ALİ',-2.1);plaque('KÜÇÜK VELİ',2.1);
+const loader=new GLTFLoader();
+const hosts={ali:null,veli:null};let speaking='';let speechStart=0;
+const DB='ikikafadar-models-v1',STORE='models';
+function dbOpen(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB,1);req.onupgradeneeded=()=>req.result.createObjectStore(STORE);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+async function dbPut(key,blob){const db=await dbOpen();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(blob,key);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
+async function dbGet(key){const db=await dbOpen();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readonly');const req=tx.objectStore(STORE).get(key);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error)})}
+async function dbClear(){const db=await dbOpen();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).clear();tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
+function disposeObject(obj){obj.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material){for(const v of Array.isArray(n.material)?n.material:[n.material]){if(v.map)v.map.dispose();v.dispose()}}});}
+function fitModel(root,x){
+ const bounds=new THREE.Box3().setFromObject(root);const size=bounds.getSize(new THREE.Vector3());const center=bounds.getCenter(new THREE.Vector3());
+ const h=size.y||1;root.scale.setScalar(3.15/h);
+ root.position.set(x,0,0);
+ const scaledCenter=center.multiplyScalar(root.scale.x);
+ root.position.x-=scaledCenter.x;root.position.y-=scaledCenter.y;root.position.z-=scaledCenter.z;
+ // Seat presenters behind the desk and face them toward the camera.
+ root.rotation.y=Math.PI;
+}
+function morphTargets(root){
+ const list=[];
+ root.traverse(n=>{if(n.isMesh&&n.morphTargetDictionary&&n.morphTargetInfluences){for(const [name,index] of Object.entries(n.morphTargetDictionary)){if(/jawopen|mouthopen|viseme[_-]aa|viseme[_-]oh|mouth[_-]?a/i.test(name))list.push({mesh:n,index,name})}}});
+ return list;
+}
+function setStatus(message){$('status').textContent=message}
+async function loadHost(which,blob,save=true){
+ setStatus((which==='ali'?'Goca Ali':'Küçük Veli')+' modeli yükleniyor…');
+ try{
+  const buffer=await blob.arrayBuffer();
+  const gltf=await new Promise((resolve,reject)=>loader.parse(buffer,'',resolve,reject));
+  if(hosts[which]){scene.remove(hosts[which].root);if(hosts[which].mixer)hosts[which].mixer.stopAllAction();disposeObject(hosts[which].root)}
+  const root=gltf.scene;root.name=which==='ali'?'Goca_Ali_GLTF':'Kucuk_Veli_GLTF';
+  fitModel(root,which==='ali'?-2.05:2.05);
+  root.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;if(n.material){const mats=Array.isArray(n.material)?n.material:[n.material];mats.forEach(m=>{if(m.map)m.map.colorSpace=THREE.SRGBColorSpace})}}});
+  scene.add(root);
+  const mixer=gltf.animations.length?new THREE.AnimationMixer(root):null;
+  const clips=gltf.animations.map(clip=>({clip,action:mixer.clipAction(clip)}));
+  if(clips.length){const idle=clips.find(c=>/idle|stand|breath/i.test(c.clip.name))||clips[0];idle.action.play()}
+  hosts[which]={root,mixer,clips,morphs:morphTargets(root),gltf};
+  if(save)await dbPut(which,blob);
+  setStatus((which==='ali'?'Goca Ali':'Küçük Veli')+' modeli hazır');
+  updateHint();
+ }catch(error){console.error(error);setStatus('Model yüklenemedi: '+error.message);throw error}
+}
+function updateHint(){
+ const a=!!hosts.ali,v=!!hosts.veli;
+ $('hint').textContent=a&&v?'İki gerçek GLB modeli sahnede. Konuşma düğmelerini deneyebilirsin.':a?'Goca Ali yüklendi. Küçük Veli GLB dosyası bekleniyor.':v?'Küçük Veli yüklendi. Goca Ali GLB dosyası bekleniyor.':'Henüz gerçek karakter modeli yüklenmedi. Bu nedenle sahnede karakter görünmemesi normaldir.';
+}
+$('aliFile').addEventListener('change',async e=>{const f=e.target.files?.[0];if(f)try{await loadHost('ali',f)}catch{}e.target.value=''});
+$('veliFile').addEventListener('change',async e=>{const f=e.target.files?.[0];if(f)try{await loadHost('veli',f)}catch{}e.target.value=''});
+$('clearModels').onclick=async()=>{for(const key of ['ali','veli'])if(hosts[key]){scene.remove(hosts[key].root);disposeObject(hosts[key].root);hosts[key]=null}await dbClear();speaking='';setStatus('Modeller kaldırıldı');updateHint()};
+function talk(which){if((which==='ali'&&!hosts.ali)||(which==='veli'&&!hosts.veli)||(which==='both'&&(!hosts.ali||!hosts.veli))){setStatus('Önce ilgili GLB karakter modelini yükle');return}speaking=which;speechStart=performance.now()/1000;setStatus(which==='both'?'İki sunucu konuşuyor':(which==='ali'?'Goca Ali':'Küçük Veli')+' konuşuyor')}
+$('aliTalk').onclick=()=>talk('ali');$('veliTalk').onclick=()=>talk('veli');$('both').onclick=()=>talk('both');$('stop').onclick=()=>{speaking='';setStatus('Konuşma animasyonu durduruldu')};
 const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();
- for(const h of [ali,veli]){const active=speaking==='both'||(speaking==='ali'&&h===ali)||(speaking==='veli'&&h===veli);h.mouth.scale.y=active?.035+Math.abs(Math.sin(t*12))*.13:.035;h.head.rotation.y=Math.sin(t*.7+(h===ali?0:1))*.035;h.arms.forEach((a,i)=>{a.shoulder.rotation.z=active?(a.side<0?-.08:.16)+Math.sin(t*5+i)*.16:Math.sin(t*1.3+i)*.025});}
- renderer.render(scene,camera)}
+function animate(){
+ requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+ for(const key of ['ali','veli']){
+  const h=hosts[key];if(!h)continue;
+  if(h.mixer)h.mixer.update(dt);
+  const active=speaking==='both'||speaking===key;
+  for(const m of h.morphs){const n=m.name.toLowerCase();let value=0;if(active){value=/jawopen|mouthopen/i.test(n)?.25+Math.abs(Math.sin(t*10))*.5:.15+Math.max(0,Math.sin(t*8))*.45}m.mesh.morphTargetInfluences[m.index]=value}
+ }
+ renderer.render(scene,camera);
+}
 animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-document.getElementById('status').textContent='3D sahne hazır · eklemli karakter grupları etkin';
-</script></body></html>
+(async()=>{for(const key of ['ali','veli']){try{const saved=await dbGet(key);if(saved)await loadHost(key,saved,false)}catch(e){console.warn(e)}}updateHint();setStatus('Stüdyo hazır · gerçek GLB modelleri bekleniyor')})();
+</script>
+</body></html>
