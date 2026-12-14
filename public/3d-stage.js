@@ -147,6 +147,79 @@ if(canvas&&status){
 
  function disposeSlot(name){const old=slots[name];if(!old)return;scene.remove(old.group);old.mixer?.stopAllAction();const mi=mixers.indexOf(old.mixer);if(mi>=0)mixers.splice(mi,1);old.group.traverse(o=>{if(o.isMesh){o.geometry?.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose()}});if(old.url)URL.revokeObjectURL(old.url);slots[name]=null;morphs[name]=[];heads[name]=[];jaws[name]=[];arms[name]=[];eyes[name]=[];torsos[name]=[];emotionState[name]='neutral'}
  function fitModel(root,x){const box=new THREE.Box3().setFromObject(root);const size=box.getSize(new THREE.Vector3());const center=box.getCenter(new THREE.Vector3());const max=Math.max(size.x,size.y,size.z)||1;root.scale.setScalar(2.65/max);root.position.set(x-center.x*root.scale.x,-1.62-box.min.y*root.scale.y,0);root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.FrontSide}}})}
+ function makeFallbackCharacter(name){
+  const group=new THREE.Group(),parts={};
+  const ali=name==="ali";
+  const skin=new THREE.MeshStandardMaterial({color:ali?0xc98b63:0xd8a47c,roughness:.82});
+  const shirt=new THREE.MeshStandardMaterial({color:ali?0x315b42:0x294d72,roughness:.78});
+  const trousers=new THREE.MeshStandardMaterial({color:ali?0x343b43:0x51453b,roughness:.9});
+  const dark=new THREE.MeshStandardMaterial({color:0x24201d,roughness:.9});
+  const eyeMat=new THREE.MeshStandardMaterial({color:0x171412,roughness:.4});
+  const white=new THREE.MeshStandardMaterial({color:0xf2e9d9,roughness:.5});
+  const mouthMat=new THREE.MeshStandardMaterial({color:0x542a28,roughness:.8});
+  function ball(parent,mat,pos,scale,segments=24){const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,segments,16),mat);mesh.position.set(...pos);mesh.scale.set(...scale);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh}
+  function limb(parent,mat,a,b,r1,r2){const start=new THREE.Vector3(...a),end=new THREE.Vector3(...b),dir=end.clone().sub(start);const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,dir.length(),16),mat);mesh.position.copy(start).add(end).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());mesh.castShadow=true;parent.add(mesh);return mesh}
+  // Stylized, fully procedural stand-in. User GLB rig replaces this as soon as uploaded.
+  const torso=new THREE.Group();torso.position.y=.05;group.add(torso);parts.torso=torso;
+  ball(torso,shirt,[0,.05,0],[.57,.77,.34],32);
+  ball(torso,shirt,[0,.67,0],[.34,.18,.3],24);
+  limb(torso,trousers,[-.23,-.48,0],[-.28,-1.25,0],.22,.16);
+  limb(torso,trousers,[.23,-.48,0],[.28,-1.25,0],.22,.16);
+  ball(torso,dark,[-.28,-1.28,.09],[.2,.11,.34]);
+  ball(torso,dark,[.28,-1.28,.09],[.2,.11,.34]);
+  const head=new THREE.Group();head.position.set(0,.98,.015);torso.add(head);parts.head=head;
+  ball(head,skin,[0,.02,0],[.43,.53,.38],32);
+  ball(head,skin,[0,-.19,.31],[.16,.12,.13]);
+  ball(head,white,[-.15,.1,.33],[.075,.052,.035]);ball(head,white,[.15,.1,.33],[.075,.052,.035]);
+  ball(head,eyeMat,[-.15,.1,.365],[.027,.035,.018]);ball(head,eyeMat,[.15,.1,.365],[.027,.035,.018]);
+  const mouth=ball(head,mouthMat,[0,-.19,.363],[.105,.018,.022]);parts.mouth=mouth;
+  if(ali){
+   const hair=new THREE.MeshStandardMaterial({color:0x30231d,roughness:1});
+   ball(head,hair,[0,.39,-.015],[.43,.2,.38],24);
+   ball(head,hair,[-.19,.28,.18],[.16,.18,.22]);
+   ball(head,hair,[.19,.28,.18],[.16,.18,.22]);
+   ball(head,skin,[0,-.08,.35],[.22,.13,.13]);
+   ball(head,dark,[0,-.31,.34],[.24,.11,.16]);
+  }else{
+   const cap=new THREE.MeshStandardMaterial({color:0x7b3f2f,roughness:.9});
+   ball(head,cap,[0,.42,-.01],[.43,.13,.39]);
+   const brim=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.045,32),cap);brim.position.set(0,.34,.02);head.add(brim);
+  }
+  const arms=[];
+  for(const side of [-1,1]){
+   const pivot=new THREE.Group();pivot.position.set(side*.49,.55,0);torso.add(pivot);
+   limb(pivot,shirt,[0,0,0],[side*.08,-.43,0],.19,.14);
+   limb(pivot,skin,[side*.08,-.43,0],[side*.12,-.78,.04],.13,.09);
+   ball(pivot,skin,[side*.12,-.83,.05],[.12,.13,.1]);
+   arms.push({pivot,side});
+  }
+  group.position.set(ali?-1.65:1.65,-.15,0);
+  group.rotation.y=ali?.1:-.1;
+  scene.add(group);
+  return {group,torso,head,mouth,arms,phase:ali?0:1.8,ali};
+ }
+ function animateFallback(name,t,dt){
+  const slot=slots[name],p=slot?.procedural;if(!p)return;
+  const talking=["talking","explaining","laughing"].includes(poseState[name]);
+  p.torso.position.y=.05+Math.sin(t*1.7+p.phase)*.025;
+  p.torso.rotation.z=Math.sin(t*1.1+p.phase)*.018+(poseState[name]==="listening"?(p.ali?-.025:.025):0);
+  const targetYaw=poseState[name]==="listening"?(p.ali?.2:-.2):(p.ali?.08:-.08);
+  p.head.rotation.y=THREE.MathUtils.damp(p.head.rotation.y,targetYaw+.025*Math.sin(t*1.3+p.phase),5,dt);
+  p.head.rotation.x=THREE.MathUtils.damp(p.head.rotation.x,.025*Math.sin(t*2+p.phase),5,dt);
+  const vis=window.__omegaViseme?.name===name&&window.__omegaViseme.until>performance.now()?window.__omegaViseme.shape:null;
+  const open=vis==="visemeA"?.24:vis==="visemeO"?.17:vis==="visemeI"?.09:vis==="visemeM"?.015:talking?.07+Math.abs(Math.sin(t*12+p.phase))*.1:0;
+  p.mouth.scale.y=THREE.MathUtils.damp(p.mouth.scale.y,.018+open,.32,dt);
+  p.arms.forEach(({pivot,side})=>{
+   const amount=poseState[name]==="explaining"?.42:poseState[name]==="laughing"?.3:talking?.18:poseState[name]==="listening"?.035:0;
+   pivot.rotation.z=THREE.MathUtils.damp(pivot.rotation.z,side*(amount*(.7+.3*Math.sin(t*3+p.phase))),7,dt);
+   pivot.rotation.x=THREE.MathUtils.damp(pivot.rotation.x,talking?-.08:0,5,dt);
+  });
+ }
+ // Always render two 3D hosts immediately; uploaded rigged GLB files replace these stand-ins.
+ for(const name of ["ali","veli"]){
+  const procedural=makeFallbackCharacter(name);
+  slots[name]={group:procedural.group,mixer:null,clips:[],activeAction:null,activeClip:"procedural idle",procedural};
+ }
  const modelDbName="omega-character-models";
  function openModelDb(){
   return new Promise((resolve,reject)=>{
@@ -209,7 +282,7 @@ if(canvas&&status){
   const loaded=Object.values(slots).filter(Boolean).length;
   if(loaded)status.textContent=loaded+" kayıtlı 3D karakter modeli telefondan geri yüklendi.";
  });
- const empty=document.createElement("div");empty.className="empty-model";empty.textContent="İki karakterin .GLB / .GLTF modellerini seçerek 3D sahneye yükle.";stage.append(empty);
+ const empty=document.createElement("div");empty.className="empty-model";empty.textContent="3D sahne hazır: Goca Ali ve Küçük Veli hareketli prosedürel karakterlerle gösteriliyor. Kendi rigli GLB modellerin yüklendiğinde otomatik değiştirilir.";stage.append(empty);
  const clock=new THREE.Clock();
  function resizeStage(){
   const width=Math.max(1,Math.floor(stage.clientWidth||canvas.clientWidth||960));
@@ -229,7 +302,7 @@ if(canvas&&status){
  });
  canvas.addEventListener("webglcontextrestored",()=>{status.textContent="3D grafik bağlantısı geri geldi. Sahne yeniden çiziliyor.";resizeStage()});
  resizeStage();
- function animate(){requestAnimationFrame(animate);if(document.hidden)return;const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;mixers.forEach(m=>m.update(dt));animateFace("ali",t,dt);animateFace("veli",t,dt);camera.position.lerp(cameraTarget,1-Math.exp(-dt*3.5));cameraLook.lerp(lookTargets[cameraMode3d],1-Math.exp(-dt*3.5));camera.lookAt(cameraLook);renderer.render(scene,camera)}
+ function animate(){requestAnimationFrame(animate);if(document.hidden)return;const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;mixers.forEach(m=>m.update(dt));animateFallback("ali",t,dt);animateFallback("veli",t,dt);animateFace("ali",t,dt);animateFace("veli",t,dt);camera.position.lerp(cameraTarget,1-Math.exp(-dt*3.5));cameraLook.lerp(lookTargets[cameraMode3d],1-Math.exp(-dt*3.5));camera.lookAt(cameraLook);renderer.render(scene,camera)}
  animate();
  window.Omega3D={renderer,scene,slots,getCanvas:()=>canvas,hasModel:name=>!!slots[name],setHostPose,setSpeechProgress,poseState,morphs,jaws,arms,setCamera,resize:resizeStage};
  }
