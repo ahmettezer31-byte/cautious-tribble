@@ -125,6 +125,6 @@ async function stopMediaPublisher(){
   if($("mediaStatus"))$("mediaStatus").textContent="Medya kaynağı kapatıldı.";
   drawBroadcastScene();
 }
-$("mediaStart").onclick=startMediaPublisher;
+$("mediaStart").onclick=()=>startMediaPublisher().catch(error=>{$("mediaStatus").textContent=error.message||"Medya kaynağı başlatılamadı."});
 $("mediaStop").onclick=stopMediaPublisher;
 drawBroadcastScene();
