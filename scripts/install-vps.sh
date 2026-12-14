@@ -16,8 +16,9 @@ fi
 
 echo "=== İKİ KAFADAR AI TV OMEGA / VPS KURULUMU ==="
 apt-get update
+apt-get install -y ca-certificates curl git openssl
 if ! command -v docker >/dev/null 2>&1; then
-  apt-get install -y ca-certificates curl git openssl docker.io
+  apt-get install -y docker.io
 fi
 systemctl enable --now docker
 if ! docker compose version >/dev/null 2>&1; then
@@ -54,7 +55,13 @@ if [[ ! "$TIKTOK_USERNAME" =~ ^[A-Za-z0-9._]{2,24}$ ]]; then
   exit 1
 fi
 
-OMEGA_ADMIN_TOKEN="$(openssl rand -hex 32)"
+OMEGA_ADMIN_TOKEN=""
+if [[ -f .env ]]; then
+  OMEGA_ADMIN_TOKEN="$(sed -n 's/^OMEGA_ADMIN_TOKEN=//p' .env | head -n 1)"
+fi
+if [[ ! "$OMEGA_ADMIN_TOKEN" =~ ^[a-fA-F0-9]{64}$ ]]; then
+  OMEGA_ADMIN_TOKEN="$(openssl rand -hex 32)"
+fi
 echo
 echo "AI sohbeti için OpenAI uyumlu Chat Completions API bilgileri."
 echo "Bu alanlar boş bırakılırsa AI diyaloğu devre dışı kalır; yerel Türkçe TTS çalışmaya devam eder."
