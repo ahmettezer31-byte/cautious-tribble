@@ -102,13 +102,13 @@ function onGift(data) {
   recordEvent("gift", { nickname, username: cleanName(user.uniqueId || ""), giftName, diamonds, repeatCount: Number(data.repeatCount || 1), topSupporters: topList() });
 }
 app.post("/api/tiktok/connect", async (req, res) => {
-  const username = String(req.body.username || "").trim().replace(/^@/, "");
+  const username = String(req.body.username || process.env.TIKTOK_USERNAME || "2kafadaralsat").trim().replace(/^@/, "");
   if (!/^[a-zA-Z0-9._]{2,24}$/.test(username)) return res.status(400).json({ error: "Geçerli bir TikTok kullanıcı adı girin." });
   try {
     if (live) { try { await live.disconnect(); } catch {} live = null; }
     liveStatus = { connected:false, connecting:true, username, roomId:"", error:"", lastEventAt:null, likesReceived:0 };
     emit("status", liveStatus);
-    live = new TikTokLiveConnection(username);
+    live = new TikTokLiveConnection(username, { enableExtendedGiftInfo: true });
     live.on(WebcastEvent.CHAT, onChat);
     live.on(WebcastEvent.GIFT, onGift);
     live.on(WebcastEvent.LIKE, onLike);
