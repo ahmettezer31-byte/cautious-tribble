@@ -112,6 +112,13 @@ function drawBroadcastScene(){
   const ctx=canvas.getContext("2d"),w=canvas.width,h=canvas.height;
   const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,"#526b4b");sky.addColorStop(.55,"#8e8059");sky.addColorStop(1,"#34271d");
   ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+  const omega3d=window.Omega3D;
+  if(omega3d?.getCanvas&&Object.values(omega3d.slots||{}).some(Boolean)){
+    ctx.drawImage(omega3d.getCanvas(),0,0,w,h);
+    ctx.fillStyle="#f3d18c";ctx.font="bold 38px system-ui";ctx.textAlign="center";ctx.fillText("İKİ KAFADAR AI TV OMEGA",w/2,68);
+    ctx.textAlign="left";ctx.fillStyle="#ff5555";ctx.beginPath();ctx.arc(82,62,12,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.font="bold 20px system-ui";ctx.fillText("3D YAYIN KAYNAĞI",105,70);
+    return;
+  }
   const focus={wide:[w/2,h/2,1],ali:[255,300,1.55],veli:[635,300,1.55],guest:[975,370,1.75]}[cameraMode]||[w/2,h/2,1];
   ctx.save();ctx.translate(w/2,h/2);ctx.scale(focus[2],focus[2]);ctx.translate(-focus[0],-focus[1]);
   // Depth layers: studio wall, timber floor and perspective stage.
