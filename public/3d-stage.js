@@ -215,6 +215,25 @@ if(canvas&&status){
   ball(head,eyeMat,[-.15,.1,.369],[.032,.04,.02]);ball(head,eyeMat,[.15,.1,.369],[.032,.04,.02]);
   const brow=new THREE.MeshStandardMaterial({color:ali?0x34251d:0x4a3328,roughness:1});ball(head,brow,[-.15,.205,.345],[.105,.028,.04]);ball(head,brow,[.15,.205,.345],[.105,.028,.04]);
   const mouth=ball(head,mouthMat,[0,-.245,.374],[.105,.018,.022]);parts.mouth=mouth;
+  // Additional free procedural facial detail: nose bridge, nostrils, ears,
+  // eye highlights and brows make the fallback hosts read more clearly in 3D.
+  ball(head,skin,[0,.015,.405],[.075,.115,.105]);
+  ball(head,skin,[-.045,-.035,.485],[.052,.04,.052]);
+  ball(head,skin,[.045,-.035,.485],[.052,.04,.052]);
+  ball(head,eyeMat,[-.164,.112,.392],[.012,.014,.008]);
+  ball(head,eyeMat,[.136,.112,.392],[.012,.014,.008]);
+  const earInner=new THREE.MeshStandardMaterial({color:0x9d6252,roughness:.9});
+  ball(head,earInner,[-.438,.018,.072],[.025,.075,.035]);
+  ball(head,earInner,[.438,.018,.072],[.025,.075,.035]);
+  // Shirt collar, front placket, buttons and chest pocket.
+  const collar=new THREE.MeshStandardMaterial({color:ali?0xd7d1b8:0xc9d7e4,roughness:.85});
+  ball(torso,collar,[-.14,.62,.275],[.16,.12,.075]);
+  ball(torso,collar,[.14,.62,.275],[.16,.12,.075]);
+  box3(torso,collar,[0,.12,.337],[.055,.62,.025]);
+  const buttonMat=new THREE.MeshStandardMaterial({color:0xd9bd83,metalness:.25,roughness:.45});
+  for(const y of [.32,.12,-.08,-.28])ball(torso,buttonMat,[0,y,.36],[.025,.025,.012],12);
+  box3(torso,shirt,[.32,.13,.29],[.24,.28,.035]);
+  box3(torso,buttonMat,[.32,.13,.315],[.19,.025,.012]);
   cyl3(torso,skin,[0,.78,0],.18,.2,.32);
   if(ali){
    const hair=new THREE.MeshStandardMaterial({color:0x30231d,roughness:1});
@@ -223,10 +242,20 @@ if(canvas&&status){
    ball(head,hair,[.19,.28,.18],[.16,.18,.22]);
    ball(head,skin,[0,-.08,.35],[.22,.13,.13]);
    ball(head,dark,[0,-.31,.34],[.24,.11,.16]);
+   // Distinct older-host moustache and short beard texture.
+   ball(head,dark,[-.115,-.205,.405],[.14,.065,.075]);
+   ball(head,dark,[.115,-.205,.405],[.14,.065,.075]);
+   ball(head,dark,[0,-.39,.315],[.23,.12,.13]);
+   const greyHair=new THREE.MeshStandardMaterial({color:0x887d70,roughness:1});
+   for(let n=0;n<5;n++)ball(head,greyHair,[-.24+n*.12,.25,.31],[.025,.025,.018],10);
   }else{
    const cap=new THREE.MeshStandardMaterial({color:0x7b3f2f,roughness:.9});
    ball(head,cap,[0,.42,-.01],[.43,.13,.39]);
    const brim=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.045,32),cap);brim.position.set(0,.34,.02);head.add(brim);
+   // Cap seam and front badge distinguish Küçük Veli.
+   const seam=new THREE.MeshStandardMaterial({color:0xb87558,roughness:.8});
+   ball(head,seam,[0,.445,.34],[.095,.055,.025],16);
+   ball(head,buttonMat,[0,.445,.367],[.035,.035,.012],12);
   }
   const arms=[];
   for(const side of [-1,1]){
@@ -234,8 +263,20 @@ if(canvas&&status){
    limb(pivot,shirt,[0,0,0],[side*.08,-.43,0],.19,.14);
    limb(pivot,skin,[side*.08,-.43,0],[side*.12,-.78,.04],.13,.09);
    ball(pivot,skin,[side*.12,-.83,.05],[.12,.13,.1]);
+   // Palm, thumb and fingers give the gesturing hands a readable silhouette.
+   for(let finger=0;finger<4;finger++){
+    const fx=side*.12+(finger-1.5)*.045;
+    limb(pivot,skin,[fx,-.88,.065],[fx+side*.012,-.97,.075],.022,.016);
+   }
+   ball(pivot,skin,[side*.19,-.87,.08],[.045,.07,.04]);
    arms.push({pivot,side});
   }
+  // Trouser belt, belt buckle and shoe toe caps.
+  const belt=new THREE.MeshStandardMaterial({color:0x29231e,roughness:.8});
+  box3(torso,belt,[0,-.43,.025],[.48,.085,.38]);
+  box3(torso,buttonMat,[0,-.43,.225],[.11,.075,.025]);
+  ball(torso,dark,[-.28,-1.3,.27],[.19,.095,.22]);
+  ball(torso,dark,[.28,-1.3,.27],[.19,.095,.22]);
   group.position.set(ali?-1.65:1.65,-.15,0);
   group.rotation.y=ali?.1:-.1;
   scene.add(group);
