@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id);
 const comments=$("comments"),gifts=$("gifts");
-let cameraMode="wide", studioLightsOn=true, source=null, connected=false, hostTurn="ali", voiceList=[], mediaAudioContext=null, mediaMixDestination=null, mediaMicSource=null, activeMouthAnalyser=null, currentSpeakingHost="", currentSpeechAudio=null, currentSpeechUrl="", audioSpeaking=false, lastContext="Yayın yeni başladı. İzleyicilere hoş geldiniz deyin.", replyQueue=[], aiBusy=false, autoTimer=null, reconnectTimer=null, autoPaused=false;
+let cameraMode="wide", studioLightsOn=true, gestureCycle=0, source=null, connected=false, hostTurn="ali", voiceList=[], mediaAudioContext=null, mediaMixDestination=null, mediaMicSource=null, activeMouthAnalyser=null, currentSpeakingHost="", currentSpeechAudio=null, currentSpeechUrl="", audioSpeaking=false, lastContext="Yayın yeni başladı. İzleyicilere hoş geldiniz deyin.", replyQueue=[], aiBusy=false, autoTimer=null, reconnectTimer=null, autoPaused=false;
 const savedUsername=()=>{try{return localStorage.getItem("omega_tiktok_autoconnect_disabled")==="1"?"":(localStorage.getItem("omega_tiktok_username")||"2kafadaralsat")}catch{return "2kafadaralsat"}};
 function addFeed(el,html){const empty=el.querySelector(".empty");if(empty)empty.remove();const d=document.createElement("div");d.className="event";d.innerHTML=html;el.prepend(d);while(el.children.length>60)el.lastChild.remove()}
 function setStatus(s){connected=!!s.connected;if($("likeCount"))$("likeCount").textContent=String(s.likesReceived||0);if($("commentCount"))$("commentCount").textContent=String(s.commentCount||0);if($("giftCount"))$("giftCount").textContent=String(s.giftCount||0);if($("viewerCount"))$("viewerCount").textContent=s.viewers==null?"—":String(s.viewers);if($("followCount"))$("followCount").textContent=String(s.followsReceived||0);if($("shareCount"))$("shareCount").textContent=String(s.sharesReceived||0);const badge=$("liveBadge");badge.textContent=connected?"● TİKTOK CANLI YAYIN BAĞLI":s.connecting?"● BAĞLANIYOR":"● TİKTOK BAĞLI DEĞİL";badge.className="badge "+(connected?"on":"off");$("connectionText").textContent=connected?"@"+s.username+" hesabının LIVE yayını izleniyor. Gerçek olaylar bekleniyor.":s.error?"Bağlantı hatası: "+s.error:"Bağlantı yok. Gerçek veri alınmıyor.";if(connected&&!autoTimer&&!autoPaused){startAutopilot();$("autoToggle").textContent="OTOPİLOTU DURAKLAT"}if(!connected&&autoTimer){clearInterval(autoTimer);autoTimer=null}if(!connected)$("autoToggle").textContent="OTOPİLOTU DEVAM ETTİR"}
@@ -18,8 +18,10 @@ function stopCurrentSpeech(){
   if(currentSpeechAudio){currentSpeechAudio.pause();currentSpeechAudio.src="";currentSpeechAudio=null}
   if(currentSpeechUrl){URL.revokeObjectURL(currentSpeechUrl);currentSpeechUrl=""}
   audioSpeaking=false;currentSpeakingHost="";activeMouthAnalyser=null;
-  document.querySelectorAll(".host").forEach(x=>x.classList.remove("talking"));
+  clearHostPoses();
 }
+function setHostPose(host,pose){const el=$(host),other=$(host==="ali"?"veli":"ali");if(!el||!other)return;el.classList.remove("talking","listening","laughing","explaining");other.classList.remove("talking","listening","laughing","explaining");el.classList.add(pose);other.classList.add("listening");const labels={talking:"KONUŞUYOR",listening:"DİNLİYOR",laughing:"GÜLÜYOR",explaining:"ANLATIYOR"};const activeLabel=pose==="talking"?(gestureCycle++%3===0?"ANLATIYOR":"KONUŞUYOR"):labels[pose]||"KONUŞUYOR";$(host+"Pose").textContent=activeLabel;$(other.id+"Pose").textContent="DİNLİYOR"}
+function clearHostPoses(){for(const host of ["ali","veli"]){const el=$(host);el.classList.remove("talking","listening","laughing","explaining");$(host+"Pose").textContent="HAZIR"}}
 async function say(host,text){
   if(isSpeaking())return false;
   const saved=await fetch("/api/line",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({host,text})});
@@ -27,7 +29,7 @@ async function say(host,text){
   $(host==="veli"?"veliLine":"aliLine").textContent=text;
   lastContext=(host==="veli"?"Küçük Veli":"Goca Ali")+": "+text;
   const hostEl=$(host);
-  hostEl.classList.add("talking");
+  setHostPose(host,/\b(güldüm|güldük|kahkaha|komik|şaka)\b/i.test(text)?"laughing":(/\b(bak|şöyle|anlatayım|dikkat|şimdi)\b/i.test(text)?"explaining":"talking"));
   try{
     const response=await fetch("/api/tts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({host,text})});
     if(!response.ok){const j=await response.json().catch(()=>({}));throw new Error(j.error||"Ses üretilemedi.")}
@@ -45,12 +47,12 @@ async function say(host,text){
     await audio.play();
     await new Promise((resolve,reject)=>{audio.onended=()=>{cleanupAudioGraph();resolve()};audio.onerror=()=>{cleanupAudioGraph();reject(new Error("Ses dosyası oynatılamadı."))}});
     audio.pause();audio.src="";URL.revokeObjectURL(url);currentSpeechUrl="";
-    currentSpeechAudio=null;audioSpeaking=false;currentSpeakingHost="";activeMouthAnalyser=null;hostEl.classList.remove("talking");
+    currentSpeechAudio=null;audioSpeaking=false;currentSpeakingHost="";activeMouthAnalyser=null;clearHostPoses();
     return true;
   }catch(error){
     if(currentSpeechAudio){currentSpeechAudio.pause();currentSpeechAudio.src="";currentSpeechAudio=null}
     if(currentSpeechUrl){URL.revokeObjectURL(currentSpeechUrl);currentSpeechUrl=""}
-    audioSpeaking=false;currentSpeakingHost="";activeMouthAnalyser=null;hostEl.classList.remove("talking");
+    audioSpeaking=false;currentSpeakingHost="";activeMouthAnalyser=null;clearHostPoses();
     if(mediaPc&&mediaPc.connectionState==="connected"){
       $("voiceStatus").textContent="Yayın sesine TTS eklenemedi: "+error.message;
       return false;
@@ -61,7 +63,7 @@ async function say(host,text){
     const voices=voiceList.length?voiceList:speechSynthesis.getVoices();const tr=voices.filter(v=>(v.lang||"").toLowerCase().startsWith("tr"));
     const selected=$(host==="veli"?"veliVoice":"aliVoice")?.value;const fallback=tr.length?tr:voices;
     const chosen=selected?fallback.find(v=>v.name===selected):fallback[host==="ali"?0:Math.min(1,fallback.length-1)];if(chosen)utterance.voice=chosen;
-    utterance.onend=utterance.onerror=()=>hostEl.classList.remove("talking");speechSynthesis.speak(utterance);return true;
+    utterance.onend=utterance.onerror=()=>clearHostPoses();speechSynthesis.speak(utterance);return true;
   }
 }
 async function askAI(host,context){if(aiBusy||isSpeaking())return false;aiBusy=true;try{const r=await fetch("/api/ai/line",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({host,context})});const j=await r.json();if(!r.ok)throw new Error(j.error||"AI sohbeti kullanılamıyor.");const spoke=await say(host,j.text);if(spoke)hostTurn=host==="ali"?"veli":"ali";return spoke}catch(e){$("connectionText").textContent="Otomatik AI sohbeti beklemede: "+e.message;return false}finally{aiBusy=false}}
@@ -127,7 +129,7 @@ function drawBroadcastScene(){
     ctx.fillStyle="#171f18";ctx.fillRect(x-15,y-15,iw+30,ih+30);
     ctx.fillStyle="#d6ae6d";ctx.fillRect(x-9,y-9,iw+18,ih+18);
     ctx.fillStyle="#24352a";ctx.fillRect(x,y,iw,ih);
-    if(img&&img.complete&&img.naturalWidth){const scale=Math.max(iw/img.naturalWidth,ih/img.naturalHeight),sw=iw/scale,sh=ih/scale,sx=(img.naturalWidth-sw)/2,sy=(img.naturalHeight-sh)/2;ctx.drawImage(img,sx,sy,sw,sh,x,y,iw,ih)}
+    if(img&&img.complete&&img.naturalWidth){const scale=Math.max(iw/img.naturalWidth,ih/img.naturalHeight),sw=iw/scale,sh=ih/scale,sx=(img.naturalWidth-sw)/2,sy=(img.naturalHeight-sh)/2;const active=currentSpeakingHost===(host.id==="aliAvatar"?"ali":"veli"),bob=active?Math.sin(performance.now()/115)*5:Math.sin(performance.now()/620)*1.5;ctx.save();ctx.translate(x+iw/2,y+ih/2+bob);ctx.rotate(active?Math.sin(performance.now()/210)*.012:0);ctx.drawImage(img,sx,sy,sw,sh,-iw/2,-ih/2,iw,ih);ctx.restore();if(active){ctx.font="42px system-ui";ctx.textAlign="center";ctx.fillText("✋",x+iw-22,y+ih-10+Math.sin(performance.now()/160)*7)}}
     else{ctx.fillStyle="#fff";ctx.font="bold 30px system-ui";ctx.fillText(host.label,x+iw/2,y+145)}
     ctx.fillStyle="#fff";ctx.font="bold 26px system-ui";ctx.fillText(host.label,x+iw/2,470);
     ctx.fillStyle="#fff";ctx.fillRect(x-18,105,iw+36,38);ctx.fillStyle="#233329";ctx.font="18px system-ui";ctx.fillText(String(host.line).slice(0,54),x+iw/2,131);
