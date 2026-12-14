@@ -102,5 +102,10 @@ test("server health and protected RTMP controls", async t => {
     body: JSON.stringify({ host: "ali", text: "" })
   });
   assert.equal(emptyTts.status, 400, "empty speech text must be rejected");
+  const logout = await fetch(base + "/api/logout", { method: "POST", headers: privateHeaders });
+  assert.equal(logout.status, 200, "admin must be able to close the private session");
+  const afterLogout = await fetch(base + "/api/status", { headers: privateHeaders });
+  assert.equal(afterLogout.status, 401, "logged-out session must immediately lose private API access");
+  assert.equal(cookie.includes("test-only-secret"), false, "session cookie must not contain the admin password");
 
 });
