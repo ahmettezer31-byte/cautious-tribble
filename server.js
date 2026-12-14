@@ -98,12 +98,26 @@ function emit(type, payload) {
   for (const response of clients) response.write(`data: ${packet}\n\n`);
 }
 app.get("/api/stream", (req, res) => {
-  res.setHeader("Content-Type", "text/event-stream");
-  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+  res.setHeader("Cache-Control", "no-cache, no-transform");
   res.setHeader("Connection", "keep-alive");
-  res.write("retry: 3000\n\n");
+  res.setHeader("X-Accel-Buffering", "no");
+  res.flushHeaders?.();
+  res.write("retry: 3000\\n\\n");
   clients.add(res);
-  req.on("close", () => clients.delete(res));
+  const heartbeat = setInterval(() => {
+    if (res.destroyed || res.writableEnded) {
+      clearInterval(heartbeat);
+      clients.delete(res);
+      return;
+    }
+    try { res.write(": heartbeat\\n\\n"); }
+    catch { clearInterval(heartbeat); clients.delete(res); }
+  }, 20_000);
+  req.on("close", () => {
+    clearInterval(heartbeat);
+    clients.delete(res);
+  });
 });
 
 function recordEvent(type, data) {
