@@ -33,10 +33,25 @@ test("server health and protected RTMP controls", async t => {
   assert.equal(readiness.checks.find(item => item.id === "tiktok").state, "waiting");
   assert.equal(readiness.checks.find(item => item.id === "ai").state, "needs-config");
   assert.equal(JSON.stringify(readiness).includes("test-only-secret"), false, "readiness response must never expose admin secrets");
-  const viewerHistory = await (await fetch(base + "/api/viewers")).json();
+  const lockedStatus = await fetch(base + "/api/status");
+  assert.equal(lockedStatus.status, 401, "private API must reject unauthenticated access");
+  const badLogin = await fetch(base + "/api/session", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token: "wrong-secret" })
+  });
+  assert.equal(badLogin.status, 401, "wrong studio secret must be rejected");
+  const login = await fetch(base + "/api/session", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token: "test-only-secret" })
+  });
+  assert.equal(login.status, 200, "correct studio secret should create a session");
+  const cookie = String(login.headers.get("set-cookie") || "").split(";")[0];
+  assert.match(cookie, /^omega_session=/, "session cookie should be issued");
+  const privateHeaders = { Cookie: cookie };
+  const viewerHistory = await (await fetch(base + "/api/viewers", { headers: privateHeaders })).json();
   assert.deepEqual(viewerHistory.viewers, [], "viewer history starts empty and must not invent viewers");
 
-  const status = await (await fetch(base + "/api/broadcast/status")).json();
+  const status = await (await fetch(base + "/api/broadcast/status", { headers: privateHeaders })).json();
   assert.equal(status.running, false);
   const denied = await fetch(base + "/api/broadcast/start", {
     method: "POST", headers: { "Content-Type": "application/json" },
@@ -51,21 +66,21 @@ test("server health and protected RTMP controls", async t => {
   assert.equal(invalid.status, 400, "only RTMP/RTMPS destinations should be accepted");
 
   const connectAttempts = await Promise.all(Array.from({ length: 4 }, () => fetch(base + "/api/tiktok/connect", {
-    method: "POST", headers: { "Content-Type": "application/json" },
+    method: "POST", headers: { ...privateHeaders, "Content-Type": "application/json" },
     body: JSON.stringify({ username: "x" })
   })));
   assert.deepEqual(connectAttempts.map(response => response.status), [400, 400, 400, 429], "TikTok connection attempts must be rate limited");
 
   const speechAttempts = await Promise.all(Array.from({ length: 31 }, (_, index) => fetch(base + "/api/line", {
-    method: "POST", headers: { "Content-Type": "application/json" },
+    method: "POST", headers: { ...privateHeaders, "Content-Type": "application/json" },
     body: JSON.stringify({ host: "ali", text: "Otomatik güvenlik kontrolü benzersiz konuşma satırı numara " + index + " zaman " + Date.now() })
   })));
   assert.equal(speechAttempts.filter(response => response.status === 429).length, 1, "speech history endpoint must reject requests beyond its 30-per-minute limit");
 
-  const ttsStatus = await (await fetch(base + "/api/tts/status")).json();
+  const ttsStatus = await (await fetch(base + "/api/tts/status", { headers: privateHeaders })).json();
   assert.equal(ttsStatus.ready, true, "server TTS endpoint should be available");
   const emptyTts = await fetch(base + "/api/tts", {
-    method: "POST", headers: { "Content-Type": "application/json" },
+    method: "POST", headers: { ...privateHeaders, "Content-Type": "application/json" },
     body: JSON.stringify({ host: "ali", text: "" })
   });
   assert.equal(emptyTts.status, 400, "empty speech text must be rejected");
