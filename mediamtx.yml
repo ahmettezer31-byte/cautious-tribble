@@ -6,7 +6,7 @@ hls: false
 webrtc: true
 webrtcAddress: :8889
 webrtcEncryption: false
-webrtcAllowOrigins: ["*"]
+webrtcAllowOrigins: ["https://studio.example.com"]
 webrtcLocalUDPAddress: :8189
 webrtcLocalTCPAddress: :8189
 webrtcIPsFromInterfaces: true
