@@ -413,7 +413,6 @@ function drawBroadcastScene(){
   // fallback hosts. Requiring uploaded GLB files here silently switched the
   // actual TikTok output to a flat 2D placeholder scene.
   if(omega3d?.getCanvas){
-    omega3d.setCamera?.(cameraMode);
     ctx.drawImage(omega3d.getCanvas(),0,0,w,h);
     ctx.fillStyle="#f3d18c";ctx.font="bold 38px system-ui";ctx.textAlign="center";ctx.fillText("İKİ KAFADAR AI TV OMEGA",w/2,68);
     ctx.textAlign="left";ctx.fillStyle="#ff5555";ctx.beginPath();ctx.arc(82,62,12,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.font="bold 20px system-ui";ctx.fillText("GERÇEK ZAMANLI 3D YAYIN",105,70);
@@ -466,7 +465,7 @@ function drawBroadcastScene(){
   ctx.restore();
 }
 
-document.querySelectorAll(".camera-choice").forEach(button=>button.addEventListener("click",()=>{cameraMode=button.dataset.camera;document.querySelectorAll(".camera-choice").forEach(x=>x.classList.toggle("active",x===button));const labels={wide:"Genel stüdyo planı",ali:"Goca Ali yakın planı",veli:"Küçük Veli yakın planı"};$("cameraStatus").textContent=labels[cameraMode]+" seçildi. Seçim yayın görüntüsüne uygulanır.";drawBroadcastScene()}));
+document.querySelectorAll(".camera-choice").forEach(button=>button.addEventListener("click",()=>{cameraMode=button.dataset.camera;window.Omega3D?.setCamera?.(cameraMode);document.querySelectorAll(".camera-choice").forEach(x=>x.classList.toggle("active",x===button));const labels={wide:"Genel stüdyo planı",ali:"Goca Ali yakın planı",veli:"Küçük Veli yakın planı"};$("cameraStatus").textContent=labels[cameraMode]+" seçildi. Seçim yayın görüntüsüne uygulanır.";drawBroadcastScene()}));
 $("studioLights").onclick=()=>{studioLightsOn=!studioLightsOn;$("studioLights").textContent=studioLightsOn?"IŞIKLARI KAPAT":"IŞIKLARI AÇ";$("cameraStatus").textContent=studioLightsOn?"Stüdyo ışıkları açık.":"Stüdyo ışıkları kapalı.";drawBroadcastScene()};
 function waitIce(pc){
   if(pc.iceGatheringState==="complete")return Promise.resolve();
