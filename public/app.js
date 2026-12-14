@@ -20,8 +20,8 @@ function stopCurrentSpeech(){
   audioSpeaking=false;currentSpeakingHost="";activeMouthAnalyser=null;
   clearHostPoses();
 }
-function setHostPose(host,pose){const el=$(host),other=$(host==="ali"?"veli":"ali");if(!el||!other)return;el.classList.remove("talking","listening","laughing","explaining");other.classList.remove("talking","listening","laughing","explaining");el.classList.add(pose);other.classList.add("listening");const labels={talking:"KONUŞUYOR",listening:"DİNLİYOR",laughing:"GÜLÜYOR",explaining:"ANLATIYOR"};const activeLabel=pose==="talking"?(gestureCycle++%3===0?"ANLATIYOR":"KONUŞUYOR"):labels[pose]||"KONUŞUYOR";$(host+"Pose").textContent=activeLabel;$(other.id+"Pose").textContent="DİNLİYOR"}
-function clearHostPoses(){for(const host of ["ali","veli"]){const el=$(host);el.classList.remove("talking","listening","laughing","explaining");$(host+"Pose").textContent="HAZIR"}}
+function setHostPose(host,pose){window.Omega3D?.setHostPose?.(host,pose);const el=$(host),other=$(host==="ali"?"veli":"ali");if(!el||!other)return;el.classList.remove("talking","listening","laughing","explaining");other.classList.remove("talking","listening","laughing","explaining");el.classList.add(pose);other.classList.add("listening");const labels={talking:"KONUŞUYOR",listening:"DİNLİYOR",laughing:"GÜLÜYOR",explaining:"ANLATIYOR"};const activeLabel=pose==="talking"?(gestureCycle++%3===0?"ANLATIYOR":"KONUŞUYOR"):labels[pose]||"KONUŞUYOR";$(host+"Pose").textContent=activeLabel;$(other.id+"Pose").textContent="DİNLİYOR"}
+function clearHostPoses(){window.Omega3D?.setHostPose?.("ali","ready");window.Omega3D?.setHostPose?.("veli","ready");for(const host of ["ali","veli"]){const el=$(host);el.classList.remove("talking","listening","laughing","explaining");$(host+"Pose").textContent="HAZIR"}}
 async function say(host,text){
   if(isSpeaking())return false;
   const saved=await fetch("/api/line",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({host,text})});
