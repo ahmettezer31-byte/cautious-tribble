@@ -8,6 +8,8 @@ import { spawn } from "node:child_process";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
+// One trusted reverse-proxy hop (Render/Nginx) so rate limits use the visitor IP.
+app.set("trust proxy", 1);
 const PORT = process.env.PORT || 3000;
 const DATA_DIR = path.join(__dirname, "data");
 const DB_FILE = path.join(DATA_DIR, "history.json");
@@ -25,6 +27,21 @@ let liveStatus = { connected: false, connecting: false, username: "", roomId: ""
 let clients = new Set();
 const recentComments = new Map();
 const seenGiftIds = new Map();
+const requestWindows = new Map();
+function rateAllowed(key, limit, windowMs) {
+  const now = Date.now();
+  let entry = requestWindows.get(key);
+  if (!entry || now - entry.startedAt >= windowMs) {
+    entry = { startedAt: now, count: 0 };
+    requestWindows.set(key, entry);
+  }
+  if (entry.count >= limit) return false;
+  entry.count++;
+  if (requestWindows.size > 5000) {
+    for (const [k, v] of requestWindows) if (now - v.startedAt >= windowMs) requestWindows.delete(k);
+  }
+  return true;
+}
 function pruneSeen(map, ttlMs) { const now=Date.now(); for (const [key,at] of map) if (now-at>ttlMs) map.delete(key); }
 
 app.use(express.json({ limit: "1mb" }));
@@ -181,6 +198,8 @@ function similarity(a,b) {
   return Math.max(containment, wordScore*0.55+bigramScore*0.45);
 }
 app.post("/api/ai/line", async (req,res) => {
+  const ip = req.ip || req.socket.remoteAddress || "unknown";
+  if (!rateAllowed("ai:" + ip, 8, 60_000)) return res.status(429).json({ error: "AI sohbet isteği sınırına ulaşıldı. Bir dakika sonra yeniden dene." });
   const host = req.body.host === "veli" ? "Küçük Veli" : "Goca Ali";
   const context = String(req.body.context || "").slice(0,1000);
   if (!process.env.AI_API_URL || !process.env.AI_API_KEY || !process.env.AI_MODEL) return res.status(503).json({error:"Yapay zekâ sohbet servisi henüz yapılandırılmadı. Sunucuya AI_API_URL, AI_API_KEY ve AI_MODEL eklenmeli."});
@@ -208,6 +227,8 @@ app.get("/api/tts/status", (_, res) => res.json({
   model: process.env.TTS_MODEL || "gpt-4o-mini-tts"
 }));
 app.post("/api/tts", async (req, res) => {
+  const ip = req.ip || req.socket.remoteAddress || "unknown";
+  if (!rateAllowed("tts:" + ip, 20, 60_000)) return res.status(429).json({ error: "Ses üretim isteği sınırına ulaşıldı. Bir dakika sonra yeniden dene." });
   const host = req.body.host === "veli" ? "veli" : "ali";
   const input = String(req.body.text || "").trim().slice(0, 900);
   if (!input) return res.status(400).json({ error: "Seslendirilecek metin boş." });
