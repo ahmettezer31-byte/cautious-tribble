@@ -33,6 +33,9 @@ test("server health and protected RTMP controls", async t => {
   assert.equal(readiness.checks.find(item => item.id === "tiktok").state, "waiting");
   assert.equal(readiness.checks.find(item => item.id === "ai").state, "needs-config");
   assert.equal(JSON.stringify(readiness).includes("test-only-secret"), false, "readiness response must never expose admin secrets");
+  const viewerHistory = await (await fetch(base + "/api/viewers")).json();
+  assert.deepEqual(viewerHistory.viewers, [], "viewer history starts empty and must not invent viewers");
+
   const status = await (await fetch(base + "/api/broadcast/status")).json();
   assert.equal(status.running, false);
   const denied = await fetch(base + "/api/broadcast/start", {
