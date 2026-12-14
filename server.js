@@ -135,6 +135,8 @@ function onGift(data) {
   recordEvent("gift", { nickname, username: cleanName(user.displayId || user.uniqueId || ""), giftName, diamonds, repeatCount: count, topSupporters: topList() });
 }
 app.post("/api/tiktok/connect", async (req, res) => {
+  const ip = req.ip || req.socket.remoteAddress || "unknown";
+  if (!rateAllowed("tiktok-connect:" + ip, 3, 60_000)) return res.status(429).json({ error: "TikTok bağlantı denemesi sınırına ulaşıldı. Bir dakika sonra yeniden dene." });
   const username = String(req.body.username || process.env.TIKTOK_USERNAME || "2kafadaralsat").trim().replace(/^@/, "");
   if (!/^[a-zA-Z0-9._]{2,24}$/.test(username)) return res.status(400).json({ error: "Geçerli bir TikTok kullanıcı adı girin." });
   try {
@@ -167,7 +169,9 @@ app.post("/api/tiktok/connect", async (req, res) => {
     res.status(502).json({ error:"TikTok LIVE bağlantısı kurulamadı. Hesabın herkese açık canlı yayında olduğundan emin ol ve kullanıcı adını kontrol et.", detail:liveStatus.error });
   }
 });
-app.post("/api/tiktok/disconnect", async (_, res) => {
+app.post("/api/tiktok/disconnect", async (req, res) => {
+  const ip = req.ip || req.socket.remoteAddress || "unknown";
+  if (!rateAllowed("tiktok-disconnect:" + ip, 10, 60_000)) return res.status(429).json({ error: "Bağlantı kesme isteği sınırına ulaşıldı. Bir dakika sonra yeniden dene." });
   try { if (live) await live.disconnect(); } catch {}
   live = null;
   liveStatus = { connected:false, connecting:false, username:"", roomId:"", error:"", lastEventAt:null, likesReceived:0, viewers:null, followsReceived:0, sharesReceived:0 };
