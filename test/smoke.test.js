@@ -29,7 +29,9 @@ test("server health and protected RTMP controls", async t => {
   const readiness = await readinessResponse.json();
   assert.equal(readiness.ok, true);
   assert.equal(readiness.readyForLive, false, "LIVE must not be marked ready before TikTok connects");
-  assert.deepEqual(readiness.checks.map(item => item.id), ["server", "security", "storage", "tiktok", "ai", "tts", "media", "rtmp"]);
+  assert.deepEqual(readiness.checks.map(item => item.id), ["server", "security", "storage", "tiktok", "ai", "tts", "media", "rtmp", "cloud-render"]);
+  assert.equal(readiness.readyForUnattended, false, "unattended mode must stay unavailable until cloud rendering exists");
+  assert.equal(readiness.checks.find(item => item.id === "cloud-render").state, "not-implemented");
   assert.equal(readiness.checks.find(item => item.id === "tiktok").state, "waiting");
   assert.equal(readiness.checks.find(item => item.id === "ai").state, "needs-config");
   assert.equal(JSON.stringify(readiness).includes("test-only-secret-omega-key-32-chars-minimum"), false, "readiness response must never expose admin secrets");
