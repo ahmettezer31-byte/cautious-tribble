@@ -1,29 +1,37 @@
 # İKİ KAFADAR AI TV OMEGA
 
-İki sunuculu TikTok LIVE izleme ve stüdyo paneli.
+Goca Ali ve Küçük Veli için TikTok LIVE olaylarını izleyen mobil uyumlu stüdyo paneli.
 
-## Çalıştırma
-
+## Yerel çalıştırma
 - Node.js 20 veya üstü gerekir.
 - `npm install`
 - `npm start`
 - Tarayıcıdan `http://localhost:3000`
 
-## TikTok bağlantısı
+## TikTok
+Varsayılan hesap `@2kafadaralsat`. Bağlantı yalnızca hesabın o anda herkese açık LIVE yayınına bağlanmayı dener. TikTok uygulamasından yayını kullanıcının başlatması gerekir. Kullanıcı adı dışında parola, OTP veya oturum çerezi istenmez.
 
-Panel varsayılan olarak `@2kafadaralsat` hesabını arar. İstersen kullanıcı adını değiştirip BAĞLAN'a bas. Bağlantı, hesabın o anda açık olan LIVE yayınına bağlanmayı dener. Kullanıcı adı dışında parola veya oturum çerezi istemez. Sayfa ilk açıldığında bu kullanıcı adıyla otomatik bağlantı denenir; panelde KES düğmesine basarsan otomatik bağlanma o tarayıcıda kapatılır.
+Bu proje resmî TikTok LIVE API'sini kullanmaz. `tiktok-live-connector` resmî olmayan bir Webcast istemcisidir; TikTok protokol değişikliklerinde bozulabilir. Gerçek olay yoksa panel sahte yorum veya hediye üretmez. İzleyici sayısı yalnızca bağlantıdan gelen ROOM_USER verisi varsa gösterilir.
 
-**Önemli sınırlar**
-- Bu proje TikTok'un resmî LIVE yorum/hediye API'sini kullanmaz. `tiktok-live-connector` adlı resmî olmayan Webcast istemcisini kullanır. TikTok protokol değişikliklerinde çalışmayabilir veya bağlantı reddedilebilir.
-- TikTok hesabında canlı yayın açma işlemini bu uygulama otomatik yapamaz. Kullanıcı canlı yayını TikTok uygulamasından başlatmalıdır. Herkese açık, garantili bir otomatik yayın başlatma yetkisi yoktur.
-- Gerçek yorum, hediye, beğeni, takip, paylaşım ve izleyici sayısı olayları yalnızca bağlantı başarılıysa gösterilir. Sahte yorum/hediye eklenmez. TikTok connector 2.6 modern payload alanları kullanılır.
-- Karakterler şu an basit sahne temsilleridir. Mevcut karakter görselleri, gerçek 3D rig ve dudak senkronizasyonu henüz projeye eklenmemiştir.
-- Tarayıcı konuşması cihazın Türkçe seslerine bağlıdır ve şu an yalnızca stüdyo cihazında duyulur; TikTok yayınına ses/görüntü aktarımı yapılmaz. İki ayrı profesyonel ses ve gerçek 3D dudak senkronizasyonu henüz eklenmemiştir.
+## Karakter görselleri
+Stüdyo ekranındaki Goca Ali ve Küçük Veli görsel seçicilerini kullanarak telefondan iki ayrı fotoğraf yükleyebilirsin. Görseller yalnızca o tarayıcının yerel depolamasında saklanır; sunucuya yüklenmez.
 
-## Gerçek AI sohbeti
+## AI sohbeti
+Sunucu ortam değişkenleri:
+- `AI_API_URL`: OpenAI uyumlu sohbet tamamlama endpoint'i
+- `AI_API_KEY`: sunucu tarafında gizli API anahtarı
+- `AI_MODEL`: sağlayıcı model adı
 
-Sunucu ortamına `AI_API_URL`, `AI_API_KEY` ve `AI_MODEL` değişkenleri eklenmeden AI sohbet uç noktası çalışmaz. Anahtarı asla tarayıcı koduna veya GitHub deposuna yazmayın.
+Anahtarı GitHub'a, HTML'e veya tarayıcı koduna yazma. Bu alanlar olmadan otomatik AI replikleri çalışmaz.
 
-## Güvenlik ve dağıtım
+## Yayın sesi ve görüntüsü
+Tarayıcı TTS sesi yalnızca stüdyo cihazında duyulur. Bu sürüm sesi veya görüntüyü TikTok'a yayınlamaz; 3D karakter rig'i, gerçek dudak senkronizasyonu ve TikTok'a yayın aktarımı henüz uygulanmış değildir. TikTok'un genel erişime açık API'si bu uygulamaya LIVE başlatma yetkisi sağlamaz.
 
-Bu başlangıç sürümünde yönetici girişi henüz eklenmemiştir. Herkese açık sunucuya parola koruması, HTTPS, oran sınırlama ve güvenli oturum eklemeden yayınlamayın. `data/history.json` yorumları ve konuşma geçmişini sunucuda saklar; dağıtımdan önce saklama politikasını gözden geçirin.
+## Dağıtım
+`render.yaml` Render için ücretli Starter servis ve kalıcı disk tanımı içerir. Render hesabında Blueprint oluşturup AI ortam değişkenlerini kendi panelinde gizli olarak girmek gerekir. Bu işlem ChatGPT/GitHub deposundan kullanıcının hesabı adına tamamlanamaz. Ücretsiz servisler uykuya geçebilir ve 7/24 yayın için uygun değildir.
+
+## Kontroller
+- `npm run check`: JavaScript sözdizimi kontrolü.
+- `/api/health`: servis sağlık kontrolü.
+
+Bu proje henüz 7/24 yayın yapan, yayını TikTok'a gönderen tamamlanmış bir yayın otomasyonu değildir.
