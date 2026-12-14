@@ -145,11 +145,34 @@ function refreshReadiness(){
     const target=$("readinessChecks");if(target)target.textContent="Hazırlık bilgisi alınamadı. Sunucu bağlantısını kontrol et.";
   });
 }
-listen();
-fetch("/api/tts/status").then(r=>r.json()).then(s=>{$("voiceStatus").textContent=s.provider==="local-espeak-ng"?"Sunucu Türkçe ses motoru hazır. Ali ve Veli ayrı tonlarda konuşur; yayın sesi WebRTC ses kanalına eklenir.":"Bulut TTS motoru hazır: "+s.model}).catch(()=>{$("voiceStatus").textContent="Ses motoru durumu alınamadı."});
-fetch("/api/status").then(r=>r.json()).then(async s=>{setStatus(s);renderTop(s.topSupporters||[]);if(!s.connected&&savedUsername())await connect(savedUsername())}).catch(()=>{if(savedUsername())connect(savedUsername())});
-fetch("/api/events").then(r=>r.json()).then(items=>items.reverse().forEach(renderEvent)).catch(()=>{});
-refreshReadiness();setInterval(refreshReadiness,30000);
+let studioBooted=false;
+async function bootStudio(){
+  if(studioBooted)return;
+  studioBooted=true;
+  $("studioLockStatus").textContent="Özel stüdyo oturumu açıldı. Bağlantılar yükleniyor...";
+  $("studioLock").classList.add("unlocked");
+  listen();
+  fetch("/api/tts/status").then(r=>r.json()).then(s=>{$("voiceStatus").textContent=s.provider==="local-espeak-ng"?"Sunucu Türkçe ses motoru hazır. Ali ve Veli ayrı tonlarda konuşur; yayın sesi WebRTC ses kanalına eklenir.":"Bulut TTS motoru hazır: "+s.model}).catch(()=>{$("voiceStatus").textContent="Ses motoru durumu alınamadı."});
+  fetch("/api/status").then(r=>r.json()).then(async s=>{setStatus(s);renderTop(s.topSupporters||[]);if(!s.connected&&savedUsername())await connect(savedUsername())}).catch(()=>{});
+  fetch("/api/events").then(r=>r.json()).then(items=>items.reverse().forEach(renderEvent)).catch(()=>{});
+  refreshReadiness();setInterval(refreshReadiness,30000);
+  refreshBroadcastStatus();setInterval(refreshBroadcastStatus,10000);
+}
+$("unlockStudio").onclick=async()=>{
+  const token=$("adminToken").value.trim();
+  if(!token){$("studioLockStatus").textContent="Stüdyo erişim anahtarını gir.";return}
+  $("unlockStudio").disabled=true;
+  $("studioLockStatus").textContent="Anahtar doğrulanıyor...";
+  try{
+    const response=await fetch("/api/session",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({token})});
+    const result=await response.json();
+    if(!response.ok)throw new Error(result.error||"Giriş yapılamadı.");
+    $("studioLockStatus").textContent="Giriş başarılı. Özel stüdyo açılıyor...";
+    await bootStudio();
+  }catch(error){$("studioLockStatus").textContent=error.message}
+  finally{$("unlockStudio").disabled=false}
+};
+fetch("/api/status",{credentials:"same-origin"}).then(r=>{if(r.ok)return bootStudio();$("studioLockStatus").textContent="Stüdyo kilitli. Sunucuda tanımlı OMEGA_ADMIN_TOKEN anahtarını gir."}).catch(()=>{$("studioLockStatus").textContent="Sunucuya ulaşılamadı. Dağıtımın çalıştığını kontrol et."});
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
 async function refreshBroadcastStatus(){
   try{
@@ -170,7 +193,6 @@ $("stopBroadcast").onclick=async()=>{
   const token=$("adminToken").value;if(!token)return alert("Yönetici anahtarını gir.");
   try{const r=await fetch("/api/broadcast/stop",{method:"POST",headers:{"x-omega-admin-token":token}});const j=await r.json();if(!r.ok)throw new Error(j.error);$("broadcastStatus").textContent="RTMP aktarımı durduruldu."}catch(e){$("broadcastStatus").textContent=e.message}
 };
-refreshBroadcastStatus();setInterval(refreshBroadcastStatus,10000);
 
 let mediaPc=null, mediaStream=null, mediaCanvasStream=null, mediaResourceUrl="", drawFrame=0;
 function drawBroadcastScene(){
