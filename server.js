@@ -636,6 +636,9 @@ app.get("/api/ready", (_, res) => {
   const cloudTtsConfigured = !!(process.env.TTS_API_KEY || process.env.OPENAI_API_KEY);
   const localTtsConfigured = !cloudTtsConfigured && hasLocalTts();
   const ffmpegAvailable = hasFfmpeg();
+  const starterModelsPresent = ["Goca_Ali.glb", "K_k_Veli.glb"].every(file => {
+    try { return fs.statSync(path.join(__dirname, "public", "models", file)).isFile(); } catch { return false; }
+  });
   const mediaConfigured = !!(process.env.MEDIAMTX_PUBLIC_URL && process.env.MEDIAMTX_PUBLISH_USER && process.env.MEDIAMTX_PUBLISH_PASSWORD);
   let storageReady = false;
   try { fs.accessSync(DATA_DIR, fs.constants.R_OK | fs.constants.W_OK); storageReady = true; } catch {}
@@ -648,7 +651,7 @@ app.get("/api/ready", (_, res) => {
     { id: "tiktok", label: "TikTok LIVE olay bağlantısı", state: liveStatus.connected ? "ready" : liveStatus.connecting ? "waiting" : "waiting", detail: liveStatus.connected ? "Webcast bağlantısı kuruldu; olaylar geldikçe doğrulanır." : liveStatus.connecting ? "Gerçek LIVE bağlantısı deneniyor." : "TikTok'ta herkese açık LIVE başlatılmalı ve bağlantı kurulmalı." },
     { id: "ai", label: "Yapay zekâ diyaloğu", state: aiConfigured ? "ready" : "needs-config", detail: aiConfigured ? "AI uç noktası, model ve sunucu anahtarı ayarlı." : "AI_API_URL, AI_API_KEY ve AI_MODEL sunucuda ayarlanmalı." },
     { id: "tts", label: "Türkçe seslendirme", state: cloudTtsConfigured ? "ready" : localTtsConfigured ? "local" : "needs-config", detail: cloudTtsConfigured ? "Bulut TTS anahtarı tanımlı." : localTtsConfigured ? "Sunucuda yerel eSpeak NG motoru bulundu." : "Bulut TTS anahtarı veya sunucuda espeak-ng kurulumu gerekli." },
-    { id: "3d-models", label: "Goca Ali ve Küçük Veli gerçekçi 3D modelleri", state: "not-implemented", detail: "Şu anda hareketli prosedürel geçici modeller kullanılıyor. Rigli, yüz animasyonlu sinematik GLB karakter dosyaları henüz projeye yüklenmedi." },
+    { id: "3d-models", label: "Goca Ali ve Küçük Veli rigli 3D başlangıç modelleri", state: starterModelsPresent ? "configured" : "needs-config", detail: starterModelsPresent ? "İki GLB dosyası sunucu paketinde mevcut; tarayıcıda gerçek model yüklemesi ayrıca doğrulanmalı. Bunlar özel son görünüm tasarımları değildir." : "public/models/Goca_Ali.glb ve public/models/K_k_Veli.glb dosyaları bulunamadı." },
     { id: "media", label: "WebRTC medya sunucusu", state: mediaConfigured ? "configured" : "needs-config", detail: mediaConfigured ? "MediaMTX adresi ve yayıncı kimliği tanımlı; gerçek WebRTC bağlantısı ayrıca denenmeli." : "MediaMTX adresi, MEDIAMTX_PUBLISH_USER ve MEDIAMTX_PUBLISH_PASSWORD tanımlanmalı." },
     { id: "rtmp", label: "TikTok RTMP aktarımı", state: broadcastRunning ? "ready" : ffmpegAvailable ? "waiting" : "needs-config", detail: broadcastRunning ? "FFmpeg çalışıyor; TikTok ekranından yayın kabulü ayrıca doğrulanmalı." : !ffmpegAvailable ? "Sunucuda FFmpeg bulunamadı; RTMP aktarımı çalışamaz." : (broadcastState.error || "Medya kaynağı ve TikTok RTMP bilgileri bekleniyor.") },
     { id: "cloud-render", label: "Telefonsuz otomatik bulut sahnesi", state: "not-implemented", detail: "Beş saatlik oturum hedefi için telefon tarayıcısı ve WebRTC medya kaynağı gerekir. Telefonsuz otomatik yayın işçisi bu sürümde bulunmuyor." }
