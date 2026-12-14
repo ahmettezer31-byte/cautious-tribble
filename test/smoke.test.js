@@ -57,7 +57,7 @@ test("server health and protected RTMP controls", async t => {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ host: "ali", text: "Otomatik güvenlik kontrolü benzersiz konuşma satırı numara " + index + " zaman " + Date.now() })
   })));
-  assert.equal(speechAttempts[30].status, 429, "speech history endpoint must be rate limited");
+  assert.equal(speechAttempts.filter(response => response.status === 429).length, 1, "speech history endpoint must reject requests beyond its 30-per-minute limit");
 
   const ttsStatus = await (await fetch(base + "/api/tts/status")).json();
   assert.equal(ttsStatus.ready, true, "server TTS endpoint should be available");
