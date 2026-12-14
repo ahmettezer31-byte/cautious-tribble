@@ -45,7 +45,8 @@ async function say(host,text,interrupt=false){
       node.connect(analyser);analyser.connect(mediaAudioContext.destination);analyser.connect(mediaMixDestination);
       cleanupAudioGraph=()=>{try{node.disconnect();analyser.disconnect()}catch{}activeMouthAnalyser=null};
     }
-    audio.ontimeupdate=()=>{if(audio.duration>0)window.Omega3D?.setSpeechProgress?.(host,text,audio.currentTime/audio.duration)};\n    await audio.play();
+    audio.ontimeupdate=()=>{if(audio.duration>0)window.Omega3D?.setSpeechProgress?.(host,text,audio.currentTime/audio.duration)};
+    await audio.play();
     await new Promise((resolve,reject)=>{audio.onended=()=>{cleanupAudioGraph();resolve()};audio.onpause=()=>{if(audio.currentTime<audio.duration){cleanupAudioGraph();resolve()}};audio.onerror=()=>{cleanupAudioGraph();reject(new Error("Ses dosyası oynatılamadı."))}});
     if(currentSpeechAudio!==audio)return false;
     audio.pause();audio.src="";URL.revokeObjectURL(url);currentSpeechUrl="";
