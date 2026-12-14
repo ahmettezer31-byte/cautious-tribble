@@ -1,0 +1,158 @@
+import express from "express";
+import { TikTokLiveConnection, WebcastEvent } from "tiktok-live-connector";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const app = express();
+const PORT = process.env.PORT || 3000;
+const DATA_DIR = path.join(__dirname, "data");
+const DB_FILE = path.join(DATA_DIR, "history.json");
+fs.mkdirSync(DATA_DIR, { recursive: true });
+
+const load = () => {
+  try { return JSON.parse(fs.readFileSync(DB_FILE, "utf8")); }
+  catch { return { lines: [], events: [], gifts: {}, sessionStartedAt: null }; }
+};
+let db = load();
+const save = () => fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2));
+let live = null;
+let liveStatus = { connected: false, connecting: false, username: "", roomId: "", error: "", lastEventAt: null };
+let clients = new Set();
+let speaking = false;
+let queue = [];
+let dailyTop = {};
+
+app.use(express.json({ limit: "1mb" }));
+app.use(express.static(path.join(__dirname, "public")));
+app.get("/api/status", (_, res) => res.json({ ...liveStatus, eventCount: db.events.length, rememberedLines: db.lines.length, topSupporters: topList() }));
+app.get("/api/events", (_, res) => res.json(db.events.slice(-100).reverse()));
+app.get("/api/history", (_, res) => res.json({ lines: db.lines.slice(-100), sessionStartedAt: db.sessionStartedAt }));
+
+function emit(type, payload) {
+  const packet = JSON.stringify({ type, payload, at: new Date().toISOString() });
+  for (const response of clients) response.write(`data: ${packet}\n\n`);
+}
+app.get("/api/stream", (req, res) => {
+  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Connection", "keep-alive");
+  res.write("retry: 3000\n\n");
+  clients.add(res);
+  req.on("close", () => clients.delete(res));
+});
+
+function recordEvent(type, data) {
+  const item = { id: cryptoRandom(), type, at: new Date().toISOString(), ...data };
+  db.events.push(item);
+  if (db.events.length > 2000) db.events = db.events.slice(-2000);
+  save();
+  liveStatus.lastEventAt = item.at;
+  emit("event", item);
+}
+function cryptoRandom() { return Math.random().toString(36).slice(2) + Date.now().toString(36); }
+function topList() {
+  return Object.entries(db.gifts).sort((a,b) => b[1].diamonds-a[1].diamonds).slice(0,5).map(([name,v])=>({name,...v}));
+}
+function cleanName(value) {
+  return String(value || "izleyici").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0,40) || "izleyici";
+}
+function giftDiamonds(gift) {
+  const count = Number(gift.repeatCount || 1);
+  const diamond = Number(gift.diamondCount || gift.diamond_count || 0);
+  return Math.max(0, diamond * count);
+}
+function onChat(data) {
+  const user = data.user || {};
+  const nickname = cleanName(user.nickname || user.uniqueId || data.nickname);
+  const username = cleanName(user.uniqueId || "");
+  const comment = String(data.comment || "").slice(0,500);
+  if (!comment) return;
+  recordEvent("comment", { nickname, username, comment });
+  queue.push({ nickname, username, comment });
+  if (queue.length > 30) queue.shift();
+}
+function onGift(data) {
+  const user = data.user || {};
+  const nickname = cleanName(user.nickname || user.uniqueId || "izleyici");
+  const giftName = cleanName(data.giftName || data.giftDetails?.giftName || "hediye");
+  const diamonds = giftDiamonds(data);
+  const streakEnd = data.giftType !== 1 || data.repeatEnd === 1;
+  if (!streakEnd) return;
+  db.gifts[nickname] ||= { diamonds: 0, gifts: 0 };
+  db.gifts[nickname].diamonds += diamonds;
+  db.gifts[nickname].gifts += Number(data.repeatCount || 1);
+  recordEvent("gift", { nickname, username: cleanName(user.uniqueId || ""), giftName, diamonds, repeatCount: Number(data.repeatCount || 1), topSupporters: topList() });
+}
+app.post("/api/tiktok/connect", async (req, res) => {
+  const username = String(req.body.username || "").trim().replace(/^@/, "");
+  if (!/^[a-zA-Z0-9._]{2,24}$/.test(username)) return res.status(400).json({ error: "Geçerli bir TikTok kullanıcı adı girin." });
+  try {
+    if (live) { try { await live.disconnect(); } catch {} live = null; }
+    liveStatus = { connected:false, connecting:true, username, roomId:"", error:"", lastEventAt:null };
+    emit("status", liveStatus);
+    live = new TikTokLiveConnection(username);
+    live.on(WebcastEvent.CHAT, onChat);
+    live.on(WebcastEvent.GIFT, onGift);
+    live.on("disconnected", () => {
+      liveStatus.connected = false; liveStatus.connecting = false;
+      emit("status", liveStatus);
+    });
+    await live.connect();
+    liveStatus.connected = true;
+    liveStatus.connecting = false;
+    liveStatus.roomId = String(live.roomId || "");
+    if (!db.sessionStartedAt) db.sessionStartedAt = new Date().toISOString();
+    save();
+    emit("status", liveStatus);
+    res.json({ ok:true, status:liveStatus });
+  } catch (error) {
+    liveStatus.connected = false; liveStatus.connecting = false;
+    liveStatus.error = String(error?.message || error).slice(0,300);
+    emit("status", liveStatus);
+    res.status(502).json({ error:"TikTok LIVE bağlantısı kurulamadı. Hesabın herkese açık canlı yayında olduğundan emin ol ve kullanıcı adını kontrol et.", detail:liveStatus.error });
+  }
+});
+app.post("/api/tiktok/disconnect", async (_, res) => {
+  try { if (live) await live.disconnect(); } catch {}
+  live = null;
+  liveStatus = { connected:false, connecting:false, username:"", roomId:"", error:"", lastEventAt:null };
+  emit("status", liveStatus);
+  res.json({ ok:true });
+});
+app.post("/api/line", (req,res) => {
+  const text = String(req.body.text || "").trim().slice(0,500);
+  const host = req.body.host === "veli" ? "Küçük Veli" : "Goca Ali";
+  if (!text) return res.status(400).json({error:"Konuşma boş olamaz."});
+  const normalized = normalize(text);
+  const duplicate = db.lines.slice(-250).some(x => similarity(normalized, normalize(x.text)) > 0.72);
+  if (duplicate) return res.status(409).json({error:"Bu cümle geçmiş konuşmalara çok benziyor. Yeni bir cümle üret."});
+  db.lines.push({host,text,at:new Date().toISOString()});
+  if (db.lines.length > 5000) db.lines = db.lines.slice(-5000);
+  save(); emit("line",{host,text}); res.json({ok:true});
+});
+function normalize(s) { return s.toLocaleLowerCase("tr").replace(/[^\p{L}\p{N} ]/gu," ").split(/\s+/).filter(Boolean); }
+function similarity(a,b) {
+  const A = new Set(a), B = new Set(b); if (!A.size || !B.size) return 0;
+  let n=0; for (const w of A) if (B.has(w)) n++;
+  return n/(A.size+B.size-n);
+}
+app.post("/api/ai/line", async (req,res) => {
+  const host = req.body.host === "veli" ? "Küçük Veli" : "Goca Ali";
+  const context = String(req.body.context || "").slice(0,1000);
+  if (!process.env.AI_API_URL || !process.env.AI_API_KEY || !process.env.AI_MODEL) return res.status(503).json({error:"Yapay zekâ sohbet servisi henüz yapılandırılmadı. Sunucuya AI_API_URL, AI_API_KEY ve AI_MODEL eklenmeli."});
+  try {
+    const recent = db.lines.slice(-30).map(x=>x.host+": "+x.text).join("\n");
+    const prompt = `Sen İKİ KAFADAR AI TV'de Türkçe konuşan ${host}'sun. Doğal, kısa, canlı yayın sohbeti yap. Diğer sunucuya cevap ver, yeni konu açabilirsin. Aynı espriyi, soruyu veya anlamı tekrar etme. Ege şivesi kullanma. İzleyici yorumu uydurma. Sadece söyleyeceğin cümleyi yaz.\nBağlam: ${context}\nSon konuşmalar:\n${recent}`;
+    const r = await fetch(process.env.AI_API_URL, {method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+process.env.AI_API_KEY},body:JSON.stringify({model:process.env.AI_MODEL,messages:[{role:"user",content:prompt}],temperature:0.9})});
+    if (!r.ok) throw new Error("AI sağlayıcısı HTTP "+r.status);
+    const j = await r.json(); const line = j.choices?.[0]?.message?.content?.trim();
+    if (!line) throw new Error("AI yanıtı boş döndü.");
+    const norm=normalize(line);
+    if (db.lines.slice(-250).some(x=>similarity(norm,normalize(x.text))>0.72)) return res.status(409).json({error:"Tekrar riski algılandı. Yeni cümle iste."});
+    res.json({host,text:line});
+  } catch(e) { res.status(502).json({error:String(e.message||e)}); }
+});
+app.get("/api/health", (_,res)=>res.json({ok:true,service:"iki-kafadar-ai-tv-omega"}));
+app.listen(PORT, () => console.log(`İKİ KAFADAR AI TV OMEGA hazır: http://localhost:${PORT}`));
