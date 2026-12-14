@@ -34,6 +34,13 @@ Optional cloud TTS:
 7. Only if TikTok has provided RTMP server details and stream key to the account, enter them in the private panel and start the FFmpeg relay.
 8. Verify the broadcast in TikTok itself. A running FFmpeg process is not proof that TikTok accepted or displayed the stream.
 
+## LIVE event continuity and duplicate protection
+
+- The authenticated SSE stream assigns IDs to retained provider events. When the browser reconnects, the server replays events after the last received ID.
+- If a reconnect cursor has expired from the bounded event history, the server sends the latest retained window (up to 100 events) rather than silently returning an empty replay.
+- The browser ignores event IDs it has already processed in the current page session. The server also deduplicates provider follow/share/like IDs where TikTok supplies a stable message ID; comments use a short duplicate-text window and gifts use provider message IDs when available.
+- Provider events without a stable ID are not suppressed by guessed identity. This avoids silently dropping legitimate repeated actions.
+
 ## Privacy and safety
 
 - The studio token is stored server-side, must be at least 32 characters, and is exchanged for a short-lived HttpOnly session cookie. Data snapshots are written to a temporary file and atomically renamed.
