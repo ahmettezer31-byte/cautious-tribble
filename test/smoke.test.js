@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 test("server health and protected RTMP controls", async t => {
   const port = 43187;
   const child = spawn(process.execPath, ["server.js"], {
-    env: { ...process.env, PORT: String(port), OMEGA_ADMIN_TOKEN: "test-only-secret-omega-key-32-chars-minimum" },
+    env: { ...process.env, PORT: String(port), OMEGA_ADMIN_TOKEN: "test-only-secret-omega-key-32-chars-minimum", TIKTOK_AUTOCONNECT: "false", MEDIAMTX_PUBLIC_URL: "https://media.test", MEDIAMTX_PUBLISH_USER: "test-publisher", MEDIAMTX_PUBLISH_PASSWORD: "test-publish-secret" },
     stdio: ["ignore", "ignore", "pipe"]
   });
   let stderr = "";
@@ -35,6 +35,8 @@ test("server health and protected RTMP controls", async t => {
   assert.equal(JSON.stringify(readiness).includes("test-only-secret-omega-key-32-chars-minimum"), false, "readiness response must never expose admin secrets");
   const lockedStatus = await fetch(base + "/api/status");
   assert.equal(lockedStatus.status, 401, "private API must reject unauthenticated access");
+  const lockedMediaCredentials = await fetch(base + "/api/media/credentials");
+  assert.equal(lockedMediaCredentials.status, 401, "publisher credentials must never be public");
   const badLogin = await fetch(base + "/api/session", {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ token: "wrong-secret" })
