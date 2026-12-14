@@ -1,7 +1,7 @@
 import express from "express";
 import { TikTokLiveConnection, WebcastEvent } from "tiktok-live-connector";
 import fs from "node:fs";
-import { randomUUID, timingSafeEqual } from "node:crypto";
+import { randomUUID, randomBytes, timingSafeEqual } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
@@ -67,11 +67,20 @@ function safeSecretEqual(a, b) {
   const right = Buffer.from(String(b || ""));
   return left.length > 0 && left.length === right.length && timingSafeEqual(left, right);
 }
-function sessionSecret(req) {
+const adminSessions = new Map();
+const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
+function sessionToken(req) {
   const raw = String(req.headers.cookie || "");
   const pair = raw.split(";").map(part => part.trim()).find(part => part.startsWith("omega_session="));
   if (!pair) return "";
   try { return decodeURIComponent(pair.slice("omega_session=".length)); } catch { return ""; }
+}
+function validAdminSession(req) {
+  const token = sessionToken(req);
+  const expiresAt = adminSessions.get(token);
+  if (!token || !expiresAt) return false;
+  if (expiresAt <= Date.now()) { adminSessions.delete(token); return false; }
+  return true;
 }
 app.post("/api/session", (req, res) => {
   const ip = req.ip || req.socket.remoteAddress || "unknown";
@@ -79,21 +88,24 @@ app.post("/api/session", (req, res) => {
   const expected = process.env.OMEGA_ADMIN_TOKEN;
   if (!expected) return res.status(503).json({ error: "Sunucuda OMEGA_ADMIN_TOKEN tanımlı değil." });
   if (!safeSecretEqual(req.body.token, expected)) return res.status(401).json({ error: "Stüdyo anahtarı hatalı." });
-  res.cookie("omega_session", expected, {
-    httpOnly: true,
-    sameSite: "strict",
-    secure: req.secure || req.get("x-forwarded-proto") === "https",
-    path: "/api",
-    maxAge: 8 * 60 * 60 * 1000
-  });
-  res.json({ ok: true, expiresIn: 8 * 60 * 60 });
+  const token = randomBytes(32).toString("hex");
+  const now = Date.now();
+  for (const [key, expiry] of adminSessions) if (expiry <= now) adminSessions.delete(key);
+  adminSessions.set(token, now + SESSION_TTL_MS);
+  res.cookie("omega_session", token, { httpOnly: true, sameSite: "strict", secure: req.secure || req.get("x-forwarded-proto") === "https", path: "/api", maxAge: SESSION_TTL_MS });
+  res.set("Cache-Control", "no-store");
+  res.json({ ok: true, expiresIn: SESSION_TTL_MS / 1000 });
+});
+app.post("/api/logout", (req, res) => {
+  const token = sessionToken(req);
+  if (token) adminSessions.delete(token);
+  res.clearCookie("omega_session", { httpOnly: true, sameSite: "strict", secure: req.secure || req.get("x-forwarded-proto") === "https", path: "/api" });
+  res.set("Cache-Control", "no-store");
+  res.json({ ok: true });
 });
 app.use("/api", (req, res, next) => {
-  if (req.path === "/health" || req.path === "/ready" || req.path === "/session") return next();
-  const expected = process.env.OMEGA_ADMIN_TOKEN;
-  if (!expected || !safeSecretEqual(sessionSecret(req), expected)) {
-    return res.status(401).json({ error: "Özel stüdyo kilitli. OMEGA_ADMIN_TOKEN ile giriş yap." });
-  }
+  if (req.path === "/health" || req.path === "/ready" || req.path === "/session" || req.path === "/logout") return next();
+  if (!validAdminSession(req)) return res.status(401).json({ error: "Özel stüdyo kilitli. Tek yönetici anahtarıyla giriş yap." });
   next();
 });
 app.get("/api/status", (_, res) => res.json({ ...liveStatus, eventCount: db.events.length, commentCount: db.events.filter(x=>x.type==="comment").length, giftCount: db.events.filter(x=>x.type==="gift").length, rememberedLines: db.lines.length, topSupporters: topList() }));
