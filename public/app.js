@@ -31,3 +31,22 @@ listen();
 fetch("/api/status").then(r=>r.json()).then(async s=>{setStatus(s);renderTop(s.topSupporters||[]);if(!s.connected&&savedUsername())await connect(savedUsername())}).catch(()=>{if(savedUsername())connect(savedUsername())});
 fetch("/api/events").then(r=>r.json()).then(items=>items.reverse().forEach(renderEvent)).catch(()=>{});
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
+async function refreshBroadcastStatus(){
+  try{
+    const r=await fetch("/api/broadcast/status");const s=await r.json();
+    $("broadcastStatus").textContent=s.running?"FFmpeg RTMP aktarımı çalışıyor.":(s.error||"RTMP aktarımı kapalı.");
+    $("ingestLink").textContent=s.ingestUrl?"Medya kaynağı yayın sayfası: "+s.ingestUrl:"MediaMTX adresi sunucuya MEDIAMTX_PUBLIC_URL olarak tanımlanmalı.";
+    if(s.ingestUrl){$("ingestLink").innerHTML='Medya kaynağı yayın sayfası: <a target="_blank" rel="noopener" href="'+esc(s.ingestUrl)+'">'+esc(s.ingestUrl)+'</a>'}
+  }catch{$("broadcastStatus").textContent="Yayın sunucusu durumu alınamadı."}
+}
+$("startBroadcast").onclick=async()=>{
+  const token=$("adminToken").value,serverUrl=$("rtmpServer").value.trim(),streamKey=$("rtmpKey").value.trim();
+  if(!token||!serverUrl||!streamKey)return alert("Yönetici anahtarı, TikTok RTMP adresi ve yayın anahtarını gir.");
+  $("startBroadcast").disabled=true;$("broadcastStatus").textContent="RTMP aktarımı başlatılıyor...";
+  try{const r=await fetch("/api/broadcast/start",{method:"POST",headers:{"Content-Type":"application/json","x-omega-admin-token":token},body:JSON.stringify({serverUrl,streamKey})});const j=await r.json();if(!r.ok)throw new Error(j.error||"Aktarım başlatılamadı.");$("broadcastStatus").textContent=j.message;$("rtmpKey").value="";await refreshBroadcastStatus()}catch(e){$("broadcastStatus").textContent=e.message}finally{$("startBroadcast").disabled=false}
+};
+$("stopBroadcast").onclick=async()=>{
+  const token=$("adminToken").value;if(!token)return alert("Yönetici anahtarını gir.");
+  try{const r=await fetch("/api/broadcast/stop",{method:"POST",headers:{"x-omega-admin-token":token}});const j=await r.json();if(!r.ok)throw new Error(j.error);$("broadcastStatus").textContent="RTMP aktarımı durduruldu."}catch(e){$("broadcastStatus").textContent=e.message}
+};
+refreshBroadcastStatus();setInterval(refreshBroadcastStatus,10000);
