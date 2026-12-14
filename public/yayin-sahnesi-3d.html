@@ -37,8 +37,8 @@ input[type=file]{display:none}.filebtn{display:inline-block}
  <div class="status" id="status">Stüdyo hazırlanıyor…</div>
 </div>
 <div class="help">
- <b>Gerçek karakter yükleme:</b> Bu sahne artık sahte geometrik insanları gerçek modelmiş gibi göstermiyor. Goca Ali ve Küçük Veli'nin ayrı, rigli insan GLB dosyalarını yukarıdaki düğmelerle telefondan seç. Modeller bu tarayıcıda saklanır. Konuşma düğmeleri mevcut yüz ağız şekillerini ve animasyon kliplerini tetikler.
- <div id="hint">Henüz gerçek karakter modeli yüklenmedi. Bu nedenle sahnede karakter görünmemesi normaldir.</div>
+ <b>Gerçek karakter yükleme:</b> Goca Ali ve Küçük Veli'nin ayrı rigli GLB modelleri artık sunucudan otomatik yüklenir. İstersen yukarıdaki düğmelerle kendi GLB dosyalarını seçip değiştirebilirsin. Konuşma düğmeleri modelde bulunan ağız şekillerini ve animasyon kliplerini tetikler.
+ <div id="hint">Goca Ali ve Küçük Veli modelleri sunucudan otomatik yükleniyor. Yüklenemezse telefondan GLB seçebilirsin.</div>
 </div>
 <script type="module">
 import * as THREE from 'three';
@@ -144,6 +144,21 @@ function animate(){
 }
 animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-(async()=>{for(const key of ['ali','veli']){try{const saved=await dbGet(key);if(saved)await loadHost(key,saved,false)}catch(e){console.warn(e)}}updateHint();setStatus('Stüdyo hazır · gerçek GLB modelleri bekleniyor')})();
+(async()=>{
+ const bundled=[['ali','/models/Goca_Ali.glb'],['veli','/models/K_k_Veli.glb']];
+ for(const [key,url] of bundled){
+  try{
+   const response=await fetch(url,{cache:'no-cache'});
+   if(!response.ok)throw new Error('Sunucu modeli HTTP '+response.status);
+   await loadHost(key,await response.blob(),false);
+  }catch(remoteError){
+   console.warn(key+' yerleşik model yüklenemedi; telefondaki kayıt deneniyor.',remoteError);
+   try{const saved=await dbGet(key);if(saved)await loadHost(key,saved,false)}catch(localError){console.warn(key+' yerel model de yüklenemedi.',localError)}
+  }
+ }
+ updateHint();
+ const loaded=Number(!!hosts.ali)+Number(!!hosts.veli);
+ setStatus(loaded===2?'İki rigli GLB karakter buluttan yüklendi':loaded===1?'Bir karakter yüklendi · diğer model bekleniyor':'3D stüdyo hazır · karakter modeli bulunamadı');
+})();
 </script>
 </body></html>
