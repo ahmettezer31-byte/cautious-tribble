@@ -11,7 +11,7 @@
 
 ## TikTok bağlantısı
 
-Panelde kendi herkese açık TikTok kullanıcı adını girip BAĞLAN'a bas. Bağlantı, hesabın o anda açık olan LIVE yayınına bağlanmayı dener. Kullanıcı adı dışında parola veya oturum çerezi istemez.
+Panel varsayılan olarak `@2kafadaralsat` hesabını arar. İstersen kullanıcı adını değiştirip BAĞLAN'a bas. Bağlantı, hesabın o anda açık olan LIVE yayınına bağlanmayı dener. Kullanıcı adı dışında parola veya oturum çerezi istemez. Sayfa ilk açıldığında bu kullanıcı adıyla otomatik bağlantı denenir; panelde KES düğmesine basarsan otomatik bağlanma o tarayıcıda kapatılır.
 
 **Önemli sınırlar**
 - Bu proje TikTok'un resmî LIVE yorum/hediye API'sini kullanmaz. `tiktok-live-connector` adlı resmî olmayan Webcast istemcisini kullanır. TikTok protokol değişikliklerinde çalışmayabilir veya bağlantı reddedilebilir.
