@@ -87,10 +87,10 @@ function onGift(data) {
   const nickname = cleanName(user.nickname || user.uniqueId || "izleyici");
   const giftName = cleanName(data.giftName || data.giftDetails?.giftName || "hediye");
   const diamonds = giftDiamonds(data);
-  const giftEventId = String(data.msgId || data.msg_id || data.common?.msgId || "");
-  if (giftEventId) { pruneSeen(seenGiftIds, 10*60_000); if (seenGiftIds.has(giftEventId)) return; seenGiftIds.set(giftEventId, Date.now()); }
   const streakEnd = data.giftType !== 1 || data.repeatEnd === 1;
   if (!streakEnd) return;
+  const giftEventId = String(data.msgId || data.msg_id || data.common?.msgId || "");
+  if (giftEventId) { pruneSeen(seenGiftIds, 10*60_000); if (seenGiftIds.has(giftEventId)) return; seenGiftIds.set(giftEventId, Date.now()); }
   db.gifts[nickname] ||= { diamonds: 0, gifts: 0 };
   db.gifts[nickname].diamonds += diamonds;
   db.gifts[nickname].gifts += Number(data.repeatCount || 1);
