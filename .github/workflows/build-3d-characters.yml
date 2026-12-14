@@ -41,8 +41,8 @@ jobs:
 
       - name: Goca Ali ve Küçük Veli GLB modellerini üret
         run: |
-          npx -y ara3d@0.9.0 export --params characters/goca-ali.json --formats glb --detail "${{ inputs.detail }}" --animations idle,walk,run --out build/3d
-          npx -y ara3d@0.9.0 export --params characters/kucuk-veli.json --formats glb --detail "${{ inputs.detail }}" --animations idle,walk,run --out build/3d
+          npx -y ara3d@0.9.0 export --params characters/goca-ali.json --formats glb --detail "${{ inputs.detail || 'high' }}" --animations idle,walk,run --out build/3d
+          npx -y ara3d@0.9.0 export --params characters/kucuk-veli.json --formats glb --detail "${{ inputs.detail || 'high' }}" --animations idle,walk,run --out build/3d
 
       - name: GLB modellerini indirilebilir paket olarak hazırla
         run: |
