@@ -40,7 +40,7 @@ test("private studio health, readiness, login, and logout", { timeout: 20000 }, 
   }));
   const child = spawn(process.execPath, ["server.js"], {
     cwd: process.cwd(),
-    env: { ...process.env, PORT: String(port), OMEGA_ADMIN_TOKEN: token, OMEGA_DATA_DIR: dataDir },
+    env: { ...process.env, PORT: String(port), OMEGA_ADMIN_TOKEN: token, OMEGA_DATA_DIR: dataDir, TIKTOK_AUTOCONNECT: "false", MEDIAMTX_PUBLISH_USER: "", MEDIAMTX_PUBLISH_PASSWORD: "" },
     stdio: ["ignore", "ignore", "pipe"]
   });
   let stderr = "";
@@ -68,6 +68,7 @@ test("private studio health, readiness, login, and logout", { timeout: 20000 }, 
   const health = await fetch(base + "/api/health");
   assert.equal(health.status, 200);
   assert.equal((await health.json()).ok, true);
+  assert.equal(health.headers.get("x-content-type-options"), "nosniff");
 
   const readiness = await fetch(base + "/api/ready");
   const ready = await readiness.json();
@@ -81,6 +82,10 @@ test("private studio health, readiness, login, and logout", { timeout: 20000 }, 
 
   const locked = await fetch(base + "/api/status");
   assert.equal(locked.status, 401, "private APIs must reject anonymous requests");
+  const lockedStream = await fetch(base + "/api/stream");
+  assert.equal(lockedStream.status, 401, "the live event stream must reject anonymous requests");
+  const lockedMediaCredentials = await fetch(base + "/api/media/credentials");
+  assert.equal(lockedMediaCredentials.status, 401, "media publishing credentials must reject anonymous requests");
 
   const login = await fetch(base + "/api/session", {
     method: "POST",
@@ -93,7 +98,10 @@ test("private studio health, readiness, login, and logout", { timeout: 20000 }, 
 
   const unlocked = await fetch(base + "/api/status", { headers: { Cookie: cookie } });
   assert.equal(unlocked.status, 200);
+  assert.equal(unlocked.headers.get("cache-control"), "private, no-store");
   assert.equal((await unlocked.json()).connected, false);
+  const unavailableMediaCredentials = await fetch(base + "/api/media/credentials", { headers: { Cookie: cookie } });
+  assert.equal(unavailableMediaCredentials.status, 503, "media credentials must remain unavailable until configured");
 
   const replayAbort = new AbortController();
   const replayResponse = await fetch(base + "/api/stream", {
