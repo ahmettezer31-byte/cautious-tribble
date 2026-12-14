@@ -23,6 +23,7 @@ let db = load();
 db.lines ||= []; db.events ||= []; db.gifts ||= {}; db.dailyGifts ||= {}; db.viewers ||= {};
 const save = () => fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2));
 let live = null;
+let liveGeneration = 0;
 let liveStatus = { connected: false, connecting: false, username: "", roomId: "", error: "", lastEventAt: null, likesReceived: 0, viewers: null, followsReceived: 0, sharesReceived: 0 };
 let clients = new Set();
 const recentComments = new Map();
@@ -229,31 +230,49 @@ app.post("/api/tiktok/connect", async (req, res) => {
   if (!rateAllowed("tiktok-connect:" + ip, 3, 60_000)) return res.status(429).json({ error: "TikTok bağlantı denemesi sınırına ulaşıldı. Bir dakika sonra yeniden dene." });
   const username = String(req.body.username || process.env.TIKTOK_USERNAME || "2kafadaralsat").trim().replace(/^@/, "");
   if (!/^[a-zA-Z0-9._]{2,24}$/.test(username)) return res.status(400).json({ error: "Geçerli bir TikTok kullanıcı adı girin." });
+  const generation = ++liveGeneration;
+  let connection = null;
   try {
-    if (live) { try { await live.disconnect(); } catch {} live = null; }
+    const previous = live;
+    live = null;
+    if (previous) { try { await previous.disconnect(); } catch {} }
+    if (generation !== liveGeneration) return res.status(409).json({ error:"Daha yeni bir TikTok bağlantı isteği başlatıldı." });
     liveStatus = { connected:false, connecting:true, username, roomId:"", error:"", lastEventAt:null, likesReceived:0, viewers:null, followsReceived:0, sharesReceived:0 };
     emit("status", liveStatus);
-    live = new TikTokLiveConnection(username, { enableExtendedGiftInfo: true });
-    live.on(WebcastEvent.CHAT, onChat);
-    live.on(WebcastEvent.GIFT, onGift);
-    live.on(WebcastEvent.LIKE, onLike);
-    live.on(WebcastEvent.ROOM_USER, onAudience);
-    live.on(WebcastEvent.FOLLOW, onFollow);
-    live.on(WebcastEvent.SHARE, onShare);
-    live.on("disconnected", () => {
-      liveStatus.connected = false; liveStatus.connecting = false;
+    connection = new TikTokLiveConnection(username, { enableExtendedGiftInfo: true });
+    live = connection;
+    connection.on(WebcastEvent.CHAT, onChat);
+    connection.on(WebcastEvent.GIFT, onGift);
+    connection.on(WebcastEvent.LIKE, onLike);
+    connection.on(WebcastEvent.ROOM_USER, onAudience);
+    connection.on(WebcastEvent.FOLLOW, onFollow);
+    connection.on(WebcastEvent.SHARE, onShare);
+    connection.on("disconnected", () => {
+      if (generation !== liveGeneration || live !== connection) return;
+      liveStatus.connected = false;
+      liveStatus.connecting = false;
+      liveStatus.roomId = "";
+      liveStatus.error = "TikTok LIVE bağlantısı kesildi. Yeniden bağlanma denenebilir.";
       emit("status", liveStatus);
     });
-    await live.connect();
+    await connection.connect();
+    if (generation !== liveGeneration || live !== connection) {
+      try { await connection.disconnect(); } catch {}
+      return res.status(409).json({ error:"TikTok bağlantı isteği yenilendi; eski bağlantı kapatıldı." });
+    }
     liveStatus.connected = true;
     liveStatus.connecting = false;
-    liveStatus.roomId = String(live.roomId || "");
+    liveStatus.error = "";
+    liveStatus.roomId = String(connection.roomId || "");
     if (!db.sessionStartedAt) db.sessionStartedAt = new Date().toISOString();
     save();
     emit("status", liveStatus);
     res.json({ ok:true, status:liveStatus });
   } catch (error) {
+    if (generation !== liveGeneration) return res.status(409).json({ error:"TikTok bağlantı isteği yenilendi." });
+    if (live === connection) live = null;
     liveStatus.connected = false; liveStatus.connecting = false;
+    liveStatus.roomId = "";
     liveStatus.error = String(error?.message || error).slice(0,300);
     emit("status", liveStatus);
     res.status(502).json({ error:"TikTok LIVE bağlantısı kurulamadı. Hesabın herkese açık canlı yayında olduğundan emin ol ve kullanıcı adını kontrol et.", detail:liveStatus.error });
@@ -262,8 +281,10 @@ app.post("/api/tiktok/connect", async (req, res) => {
 app.post("/api/tiktok/disconnect", async (req, res) => {
   const ip = req.ip || req.socket.remoteAddress || "unknown";
   if (!rateAllowed("tiktok-disconnect:" + ip, 10, 60_000)) return res.status(429).json({ error: "Bağlantı kesme isteği sınırına ulaşıldı. Bir dakika sonra yeniden dene." });
-  try { if (live) await live.disconnect(); } catch {}
+  ++liveGeneration;
+  const previous = live;
   live = null;
+  try { if (previous) await previous.disconnect(); } catch {}
   liveStatus = { connected:false, connecting:false, username:"", roomId:"", error:"", lastEventAt:null, likesReceived:0, viewers:null, followsReceived:0, sharesReceived:0 };
   emit("status", liveStatus);
   res.json({ ok:true });
