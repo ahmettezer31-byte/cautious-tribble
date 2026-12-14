@@ -48,7 +48,7 @@ openssl rand -hex 32
 - `MEDIAMTX_HOST`: gerçek `media` alan adın
 - `ACME_EMAIL`: sertifika bildirimleri için e-posta adresin
 - `TIKTOK_USERNAME`: `2kafadaralsat`
-- `MEDIAMTX_PUBLISH_USER` ve `MEDIAMTX_PUBLISH_PASSWORD`: uzun, rastgele yayın kimlik bilgileri
+- `MEDIAMTX_PUBLISH_USER`: örneğin `omega_publisher`\n- `MEDIAMTX_PUBLISH_PASSWORD`: uzun, rastgele yayın parolası. Sunucuda `openssl rand -hex 24` ile üret.\n- `MEDIAMTX_PUBLISH_PASSWORD_HASH`: aynı parolanın Caddy bcrypt özeti. Şu komutla üret ve çıktıyı bu değişkene yaz: `docker run --rm caddy:2 caddy hash-password --plaintext 'URETTIGIN_PAROLA'`. Parolayı komut geçmişinde bırakmamaya dikkat et.
 
 AI diyaloğu için uyumlu bir AI API sağlayıcısının adresi, model adı ve API anahtarı gerekir. Bunlar yoksa otomatik yeni AI diyaloğu çalışmaz. Anahtarları GitHub'a veya sohbet mesajına koyma.
 
