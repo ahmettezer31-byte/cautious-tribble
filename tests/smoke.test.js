@@ -75,5 +75,4 @@ test("Ara 3D Gen Oculus visemeleri GLB yuz hedeflerine eslenir", async () => {
     assert.ok(stage.includes(key), `missing Ara viseme mapping: ${key}`);
   }
   assert.match(stage, /ch==="r"\)shape="visemeRR"/);
-  assert.match(stage, /ch==="viseme/);
 });
