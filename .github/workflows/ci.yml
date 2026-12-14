@@ -13,6 +13,8 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - name: Validate VPS installer syntax
+        run: bash -n scripts/install-vps.sh
       - run: npm run check
       - run: npm test
       - name: Validate production Compose configuration
