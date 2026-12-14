@@ -2,6 +2,19 @@ const $=id=>document.getElementById(id);
 const comments=$("comments"),gifts=$("gifts");
 let cameraMode="wide", studioLightsOn=true, gestureCycle=0, source=null, connected=false, hostTurn="ali", voiceList=[], mediaAudioContext=null, mediaMixDestination=null, mediaMicSource=null, activeMouthAnalyser=null, currentSpeakingHost="", currentSpeechAudio=null, currentSpeechUrl="", audioSpeaking=false, lastContext="Yayın yeni başladı. İzleyicilere hoş geldiniz deyin.", replyQueue=[], aiBusy=false, autoTimer=null, reconnectTimer=null, autoPaused=false, bargeTimer=null, currentSpeechStartedAt=0, interruptionAttempted=false;
 const savedUsername=()=>{try{return localStorage.getItem("omega_tiktok_autoconnect_disabled")==="1"?"":(localStorage.getItem("omega_tiktok_username")||"2kafadaralsat")}catch{return "2kafadaralsat"}};
+const queuedReplyKeys=new Map();
+function enqueueReply(item,priority=false){
+  const nickname=String(item.nickname||"izleyici").slice(0,40);
+  const comment=String(item.comment||"").slice(0,500);
+  const key=(nickname+"|"+comment).toLocaleLowerCase("tr");
+  const now=Date.now();
+  for(const [k,at] of queuedReplyKeys)if(now-at>120000)queuedReplyKeys.delete(k);
+  if(queuedReplyKeys.has(key))return;
+  queuedReplyKeys.set(key,now);
+  const entry={nickname,comment};
+  if(priority)replyQueue.unshift(entry);else replyQueue.push(entry);
+  while(replyQueue.length>30){const dropped=replyQueue.pop();queuedReplyKeys.delete((dropped.nickname+"|"+dropped.comment).toLocaleLowerCase("tr"));}
+}
 function addFeed(el,html){const empty=el.querySelector(".empty");if(empty)empty.remove();const d=document.createElement("div");d.className="event";d.innerHTML=html;el.prepend(d);while(el.children.length>60)el.lastChild.remove()}
 function setStatus(s){connected=!!s.connected;if($("likeCount"))$("likeCount").textContent=String(s.likesReceived||0);if($("commentCount"))$("commentCount").textContent=String(s.commentCount||0);if($("giftCount"))$("giftCount").textContent=String(s.giftCount||0);if($("viewerCount"))$("viewerCount").textContent=s.viewers==null?"—":String(s.viewers);if($("followCount"))$("followCount").textContent=String(s.followsReceived||0);if($("shareCount"))$("shareCount").textContent=String(s.sharesReceived||0);const badge=$("liveBadge");badge.textContent=connected?"● TİKTOK CANLI YAYIN BAĞLI":s.connecting?"● BAĞLANIYOR":"● TİKTOK BAĞLI DEĞİL";badge.className="badge "+(connected?"on":"off");$("connectionText").textContent=connected?"@"+s.username+" hesabının LIVE yayını izleniyor. Gerçek olaylar bekleniyor.":s.error?"Bağlantı hatası: "+s.error:"Bağlantı yok. Gerçek veri alınmıyor.";if(connected&&!autoTimer&&!autoPaused){startAutopilot();$("autoToggle").textContent="OTOPİLOTU DURAKLAT"}if(!connected&&autoTimer){clearInterval(autoTimer);autoTimer=null}if(!connected&&bargeTimer){clearInterval(bargeTimer);bargeTimer=null}if(!connected)$("autoToggle").textContent="OTOPİLOTU DEVAM ETTİR"}
 let reconnectAttempt=0;
@@ -73,7 +86,26 @@ async function say(host,text,interrupt=false){
   }
 }
 async function askAI(host,context,interrupt=false){if(aiBusy||(isSpeaking()&&!interrupt))return false;aiBusy=true;try{const r=await fetch("/api/ai/line",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({host,context})});const j=await r.json();if(!r.ok)throw new Error(j.error||"AI sohbeti kullanılamıyor.");const spoke=await say(host,j.text,interrupt);if(spoke)hostTurn=host==="ali"?"veli":"ali";return spoke}catch(e){$("connectionText").textContent="Otomatik AI sohbeti beklemede: "+e.message;return false}finally{aiBusy=false}}
-function renderEvent(e){if(e.type==="like"){$("likeCount").textContent=String(e.likesReceived||0);return}if(e.type==="follow"){addFeed(comments,"➕ <b>"+esc(e.nickname)+"</b> takip etti.<small>Gerçek TikTok takip olayı</small>");replyQueue.unshift({nickname:e.nickname,comment:"Gerçekten takip etti. Kısa ve samimi teşekkür et."});return}if(e.type==="share"){addFeed(comments,"↗️ <b>"+esc(e.nickname)+"</b> yayını paylaştı.<small>Gerçek TikTok paylaşım olayı</small>");replyQueue.unshift({nickname:e.nickname,comment:"Yayını paylaştı. Kısa ve samimi teşekkür et."});return}if(e.type==="comment"){addFeed(comments,"<b>"+esc(e.nickname)+"</b>: "+esc(e.comment)+"<small>Gerçek TikTok yorumu</small>");replyQueue.push({nickname:e.nickname,comment:e.comment});if(replyQueue.length>15)replyQueue.shift()}if(e.type==="gift"){addFeed(gifts,"🎁 <b>"+esc(e.nickname)+"</b> · "+esc(e.giftName)+" ×"+e.repeatCount+"<small>"+e.diamonds+" elmas · Gerçek TikTok hediyesi</small>");renderTop(e.topSupporters||[]);replyQueue.unshift({nickname:e.nickname,comment:"Gerçek hediye gönderdi: "+e.giftName+". İçten ve farklı bir teşekkür et."})}}
+function renderEvent(e){
+  if(e.type==="like"){$("likeCount").textContent=String(e.likesReceived||0);return}
+  if(e.type==="follow"){
+    addFeed(comments,"➕ <b>"+esc(e.nickname)+"</b> takip etti.<small>Gerçek TikTok takip olayı</small>");
+    enqueueReply({nickname:e.nickname,comment:"Gerçekten takip etti. Kısa ve samimi teşekkür et."},true);return;
+  }
+  if(e.type==="share"){
+    addFeed(comments,"↗️ <b>"+esc(e.nickname)+"</b> yayını paylaştı.<small>Gerçek TikTok paylaşım olayı</small>");
+    enqueueReply({nickname:e.nickname,comment:"Yayını paylaştı. Kısa ve samimi teşekkür et."},true);return;
+  }
+  if(e.type==="comment"){
+    addFeed(comments,"<b>"+esc(e.nickname)+"</b>: "+esc(e.comment)+"<small>Gerçek TikTok yorumu</small>");
+    enqueueReply({nickname:e.nickname,comment:e.comment});
+  }
+  if(e.type==="gift"){
+    addFeed(gifts,"🎁 <b>"+esc(e.nickname)+"</b> · "+esc(e.giftName)+" ×"+e.repeatCount+"<small>"+e.diamonds+" elmas · Gerçek TikTok hediyesi</small>");
+    renderTop(e.topSupporters||[]);
+    enqueueReply({nickname:e.nickname,comment:"Gerçek hediye gönderdi: "+e.giftName+". İçten ve farklı bir teşekkür et."},true);
+  }
+}
 function renderTop(items){const el=$("leaderboard");if(!items.length)return;el.innerHTML=items.map((x,i)=>'<div class="event">🏆 '+(i+1)+'. <b>'+esc(x.name)+'</b><small>'+x.diamonds+' elmas · '+x.gifts+' hediye</small></div>').join("")}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 async function autopilotTick(){if(!connected||autoPaused||aiBusy||isSpeaking())return;if(replyQueue.length){const item=replyQueue.shift();await askAI(hostTurn,"İzleyici adı: "+item.nickname+". Gerçek yorum/olay: "+item.comment+". İsmiyle hitap et, kısa ve doğal cevap ver. Önceki konuşma: "+lastContext);return}await askAI(hostTurn,"Canlı yayında diğer sunucuyla doğal sohbeti sürdür. Önceki konuşma: "+lastContext+" Yeni bir konu veya espri aç, aynı şeyi tekrarlama.")}
