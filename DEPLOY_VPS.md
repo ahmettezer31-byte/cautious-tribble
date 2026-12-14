@@ -1,0 +1,38 @@
+# OMEGA VPS deployment
+
+This project needs a continuously running Docker VPS. GitHub alone cannot host the Node process, WebRTC media relay, UDP traffic or FFmpeg encoder.
+
+## Requirements
+- Linux VPS with Docker Engine and Docker Compose plugin.
+- Two DNS names (for example studio.example.com and media.example.com), both A records pointing to the VPS IPv4.
+- Firewall: TCP 80 and 443, UDP 443 and UDP 8189.
+- TikTok account with LIVE access. TikTok RTMP server/key are available only when TikTok offers them to that account.
+
+## Deploy
+1. Clone the repository on the VPS and enter its directory:
+   `git clone https://github.com/ahmettezer31-byte/cautious-tribble.git && cd cautious-tribble`
+2. Copy `.env.production.example` to `.env`.
+3. Edit `.env`: set OMEGA_HOST, MEDIAMTX_HOST and ACME_EMAIL to your real DNS names/email.
+4. Generate a private admin token on the VPS with `openssl rand -hex 32`. Put it in OMEGA_ADMIN_TOKEN in `.env`. Never paste it into chat or commit it.
+5. Optionally set AI_API_URL, AI_API_KEY and AI_MODEL on the VPS. Without these values the app cannot generate new AI dialogue. The built-in espeak-ng voice only reads supplied text.
+6. Start the stack: `docker compose up -d --build`.
+7. Check services: `docker compose ps`; logs: `docker compose logs -f omega mediamtx caddy`.
+8. Open `https://OMEGA_HOST` on the Android phone.
+9. Start TikTok LIVE yourself in the TikTok app. In OMEGA, connect to the public LIVE username and verify that actual comments/events arrive.
+10. Tap “Görüntü + Mikrofonu Bağla” and grant microphone permission. Keep the browser page active while using this mobile WebRTC source.
+11. If TikTok provides RTMP credentials to your account, enter the RTMP server, stream key and OMEGA_ADMIN_TOKEN in the panel, then start forwarding.
+
+## Limitations that must remain clear
+- The service does not create or start a TikTok LIVE. The account owner starts it in TikTok.
+- TikTok comment/gift ingestion currently uses an unofficial LIVE Webcast connector and can stop working if TikTok changes its service.
+- RTMP credentials are account/region/eligibility dependent and are not guaranteed.
+- AI dialogue requires a compatible AI API endpoint and secret configured privately on the VPS.
+- The app currently uses selected image assets and a 2D/visual mouth indicator. It does not ship ready-to-use cinematic 3D character models or full facial viseme lip-sync.
+- The phone browser must stay active and connected for its WebRTC camera/microphone source. This is not yet a device-free, unattended 24/7 broadcast.
+- Validate WebRTC source, server audio and TikTok RTMP forwarding separately before relying on a public broadcast.
+
+## Security
+- Never commit `.env`; keep it only on the VPS.
+- Do not share TikTok stream keys or OMEGA_ADMIN_TOKEN.
+- Keep RTSP port 8554 private inside the Docker network.
+- Keep only the documented public ports open in the VPS firewall.
