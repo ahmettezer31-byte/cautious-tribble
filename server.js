@@ -5,6 +5,7 @@ import { randomUUID, randomBytes, timingSafeEqual } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
+import { createProviderEventDeduper } from "./lib/provider-events.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -49,7 +50,7 @@ let liveStatus = { connected: false, connecting: false, username: "", roomId: ""
 let clients = new Set();
 const recentComments = new Map();
 const seenGiftIds = new Map();
-const seenProviderEvents = new Map();
+const isDuplicateProviderEvent = createProviderEventDeduper();
 const requestWindows = new Map();
 function rateAllowed(key, limit, windowMs) {
   const now = Date.now();
@@ -66,16 +67,7 @@ function rateAllowed(key, limit, windowMs) {
   return true;
 }
 function pruneSeen(map, ttlMs) { const now=Date.now(); for (const [key,at] of map) if (now-at>ttlMs) map.delete(key); }
-function isDuplicateProviderEvent(data, type) {
-  const rawId = data?.msgId ?? data?.msg_id ?? data?.common?.msgId ?? data?.common?.msg_id ?? data?.eventId ?? "";
-  const id = String(rawId).trim().slice(0,160);
-  if (!id) return false;
-  pruneSeen(seenProviderEvents, 10 * 60_000);
-  const key = type + ":" + id;
-  if (seenProviderEvents.has(key)) return true;
-  seenProviderEvents.set(key, Date.now());
-  return false;
-}
+
 
 app.use(express.json({ limit: "1mb" }));
 app.use(express.static(path.join(__dirname, "public")));
