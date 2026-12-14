@@ -1,4 +1,5 @@
 {
+  
   "$schema": "https://ara3dgen.com/schemas/character.v1.json",
   "kind": "ara-character",
   "version": 1,
