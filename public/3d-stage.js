@@ -28,7 +28,7 @@ if(canvas&&status){
  const grid=new THREE.GridHelper(10,20,0x8b774d,0x53664a);grid.position.y=-1.63;scene.add(grid);
  const loader=new GLTFLoader(),slots={ali:null,veli:null},mixers=[];
  const poseState={ali:"ready",veli:"ready"},blinkState={ali:{next:2.4,phase:0},veli:{next:3.1,phase:0}};
- const morphs={ali:[],veli:[]},heads={ali:[],veli:[]},jaws={ali:[],veli:[]},arms={ali:[],veli:[]},eyes={ali:[],veli:[]},emotionState={ali:'neutral',veli:'neutral'};
+ const morphs={ali:[],veli:[]},heads={ali:[],veli:[]},jaws={ali:[],veli:[]},arms={ali:[],veli:[]},eyes={ali:[],veli:[]},torsos={ali:[],veli:[]},emotionState={ali:'neutral',veli:'neutral'};
  const clipPatterns={ready:/idle|stand|breath|wait|rest|neutral|bekle|dur/i,talking:/talk|speak|conversation|chat|talking|konus/i,listening:/listen|hear|attention|dinle/i,laughing:/laugh|smile|joy|happy|kahkaha|gül/i,explaining:/explain|gesture|point|present|wave|anlat|el/i};
  function chooseClip(slot,pose){
   if(!slot?.mixer||!slot.clips?.length)return;
@@ -43,9 +43,10 @@ if(canvas&&status){
   slot.activeAction=next;slot.activeClip=clip.name;
  }
  function scanRig(name,root){
-  morphs[name]=[];heads[name]=[];jaws[name]=[];arms[name]=[];eyes[name]=[];
+  morphs[name]=[];heads[name]=[];jaws[name]=[];arms[name]=[];eyes[name]=[];torsos[name]=[];
   root.traverse(o=>{
    if(o.isBone&&/(head|neck|kafa|boyun)/i.test(o.name))heads[name].push({bone:o,baseY:o.rotation.y,baseX:o.rotation.x,lastY:0,lastX:0});
+   if(o.isBone&&/(spine|chest|torso|ribcage|abdomen|waist|omurga|gogus|göğüs|bel)/i.test(o.name)&&!/(hand|finger)/i.test(o.name))torsos[name].push({bone:o,lastX:0,lastY:0,phase:name==="ali"?0:1.7});
    if(o.isBone&&/(jaw|mandible|lowerjaw|çene|cene)/i.test(o.name))jaws[name].push({bone:o,baseX:o.rotation.x,last:0});
    if(o.isBone&&/(eye|eyeball|goz)/i.test(o.name))eyes[name].push({bone:o,lastY:0,lastX:0,side:/(left|\.l|_l|sol)/i.test(o.name)?-1:1});
    if(o.isBone&&/(shoulder|upperarm|lowerarm|forearm|elbow|hand|kol|dirsek|bilek)/i.test(o.name)&&!/(thumb|finger|index|middle|ring|pinky)/i.test(o.name))arms[name].push({bone:o,side:/(left|\.l|_l|\.L|_L|sol)/i.test(o.name)?-1:1,last:0});
@@ -127,6 +128,14 @@ if(canvas&&status){
    e.lastX=THREE.MathUtils.damp(e.lastX,emotionState[name]==="surprised"?-0.08:0,8,dt);
    e.bone.rotation.y+=e.lastY;e.bone.rotation.x+=e.lastX;
   }
+  for(const torso of torsos[name]){
+   torso.bone.rotation.x-=torso.lastX;torso.bone.rotation.y-=torso.lastY;
+   const breath=Math.sin(t*1.65+torso.phase)*.012;
+   const speechSway=talking?Math.sin(t*1.15+torso.phase)*.012:0;
+   torso.lastX=THREE.MathUtils.damp(torso.lastX,breath+(pose==="listening"?-.006:0),3.5,dt);
+   torso.lastY=THREE.MathUtils.damp(torso.lastY,speechSway,3,dt);
+   torso.bone.rotation.x+=torso.lastX;torso.bone.rotation.y+=torso.lastY;
+  }
   for(const a of arms[name]){
    a.bone.rotation.z-=a.last;
    const active=pose==="explaining"?.24:pose==="laughing"?.12:pose==="talking"?.075:pose==="listening"?.025:0;
@@ -136,7 +145,7 @@ if(canvas&&status){
   }
  }
 
- function disposeSlot(name){const old=slots[name];if(!old)return;scene.remove(old.group);old.mixer?.stopAllAction();const mi=mixers.indexOf(old.mixer);if(mi>=0)mixers.splice(mi,1);old.group.traverse(o=>{if(o.isMesh){o.geometry?.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose()}});if(old.url)URL.revokeObjectURL(old.url);slots[name]=null;morphs[name]=[];heads[name]=[];jaws[name]=[];arms[name]=[];eyes[name]=[];emotionState[name]='neutral'}
+ function disposeSlot(name){const old=slots[name];if(!old)return;scene.remove(old.group);old.mixer?.stopAllAction();const mi=mixers.indexOf(old.mixer);if(mi>=0)mixers.splice(mi,1);old.group.traverse(o=>{if(o.isMesh){o.geometry?.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose()}});if(old.url)URL.revokeObjectURL(old.url);slots[name]=null;morphs[name]=[];heads[name]=[];jaws[name]=[];arms[name]=[];eyes[name]=[];torsos[name]=[];emotionState[name]='neutral'}
  function fitModel(root,x){const box=new THREE.Box3().setFromObject(root);const size=box.getSize(new THREE.Vector3());const center=box.getCenter(new THREE.Vector3());const max=Math.max(size.x,size.y,size.z)||1;root.scale.setScalar(2.65/max);root.position.set(x-center.x*root.scale.x,-1.62-box.min.y*root.scale.y,0);root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.FrontSide}}})}
  const modelDbName="omega-character-models";
  function openModelDb(){
