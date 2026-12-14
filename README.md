@@ -25,7 +25,7 @@ Sunucu ortam değişkenleri:
 Anahtarı GitHub'a, HTML'e veya tarayıcı koduna yazma. Bu alanlar olmadan otomatik AI replikleri çalışmaz.
 
 ## Yayın sesi ve görüntüsü
-Tarayıcı TTS sesi yalnızca stüdyo cihazında duyulur. Bu sürüm sesi veya görüntüyü TikTok'a yayınlamaz; 3D karakter rig'i, gerçek dudak senkronizasyonu ve TikTok'a yayın aktarımı henüz uygulanmış değildir. TikTok'un genel erişime açık API'si bu uygulamaya LIVE başlatma yetkisi sağlamaz.
+Tarayıcı TTS sesi yalnızca stüdyo cihazında duyulur. Yayın sahnesi WebRTC ile MediaMTX'e ses/görüntü gönderebilir; sunucu FFmpeg ile TikTok RTMP adresine aktarım yapabilir. 3D modellerde viseme morph target'ları veya uygun çene kemiği varsa temel konuşma animasyonu desteklenir. Kaliteli yüz sonucu model rig'ine bağlıdır. TikTok'un genel erişime açık API'si bu uygulamaya LIVE başlatma yetkisi sağlamaz.
 
 ## Dağıtım
 `render.yaml` Render için ücretli Starter servis ve kalıcı disk tanımı içerir. Render hesabında Blueprint oluşturup AI ortam değişkenlerini kendi panelinde gizli olarak girmek gerekir. Bu işlem ChatGPT/GitHub deposundan kullanıcının hesabı adına tamamlanamaz. Ücretsiz servisler uykuya geçebilir ve 7/24 yayın için uygun değildir.
@@ -34,7 +34,7 @@ Tarayıcı TTS sesi yalnızca stüdyo cihazında duyulur. Bu sürüm sesi veya g
 - `npm run check`: JavaScript sözdizimi kontrolü.
 - `/api/health`: servis sağlık kontrolü.
 
-Bu proje henüz 7/24 yayın yapan, yayını TikTok'a gönderen tamamlanmış bir yayın otomasyonu değildir.
+Bu proje tek başına 7/24 yayın garantisi vermez. Sürekli çalışan VPS, MediaMTX/FFmpeg, geçerli TikTok RTMP erişimi, AI sağlayıcı ayarları ve telefonun tarayıcı oturumunun/medya kaynağının çalışır durumda olması gerekir.
 
 ## TikTok RTMP aktarım altyapısı
 Docker/MediaMTX/FFmpeg aktarım tasarımı ve sunucu kurulum şartları için [DEPLOY_STREAMING.md](DEPLOY_STREAMING.md) dosyasına bak. Bu yapı henüz bu depodan canlı bir sunucuya dağıtılmadı. RTMP aktarımı için Docker destekli harici sunucu, MediaMTX ses/görüntü kaynağı ve TikTok'un verdiği RTMP bilgileri gerekir.
