@@ -214,8 +214,11 @@ function monitorBargeIn(){
   if(Date.now()-currentSpeechStartedAt<14000)return;
   // Normal comments wait for the current sentence to finish. Only priority live events may gently interrupt.
   if(!replyQueue.some(item=>item.priority&&["gift","follow","share"].includes(item.eventType)))return;
-  const queued=takeNextReply();
-  if(!queued||!queued.priority||!["gift","follow","share"].includes(queued.eventType))return;
+  const priorityIndex=replyQueue.findIndex(item=>item.priority&&["gift","follow","share"].includes(item.eventType));
+  if(priorityIndex<0)return;
+  const queued=replyQueue.splice(priorityIndex,1)[0];
+  queuedReplyKeys.delete((queued.nickname+"|"+queued.comment).toLocaleLowerCase("tr"));
+  priorityReplyStreak++;
   interruptionAttempted=true;
   const interruptedHost=currentSpeakingHost;
   const nextHost=interruptedHost==="ali"?"veli":"ali";
