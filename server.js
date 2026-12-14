@@ -96,6 +96,7 @@ app.post("/api/session", (req, res) => {
   if (!rateAllowed("session:" + ip, 5, 5 * 60_000)) return res.status(429).json({ error: "Çok fazla anahtar denemesi. Birkaç dakika sonra yeniden dene." });
   const expected = process.env.OMEGA_ADMIN_TOKEN;
   if (!expected) return res.status(503).json({ error: "Sunucuda OMEGA_ADMIN_TOKEN tanımlı değil." });
+  if (expected.length < 32) return res.status(503).json({ error: "Güvenlik için OMEGA_ADMIN_TOKEN en az 32 karakter olmalı." });
   if (!safeSecretEqual(req.body.token, expected)) return res.status(401).json({ error: "Stüdyo anahtarı hatalı." });
   const token = randomBytes(32).toString("hex");
   const now = Date.now();
