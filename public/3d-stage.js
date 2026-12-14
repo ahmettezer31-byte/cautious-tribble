@@ -58,8 +58,8 @@ if(canvas&&status){
  function setHostPose(name,pose){
   if(!slots[name])return;poseState[name]=pose||"ready";chooseClip(slots[name],poseState[name]);
   const other=name==="ali"?"veli":"ali";
-  if(pose!=="ready"&&pose!=="listening")poseState[other]="listening";
-  else if(pose==="ready")poseState[other]="ready";
+  if(pose!=="ready"&&pose!=="listening"){poseState[other]="listening";chooseClip(slots[other],"listening")}
+  else if(pose==="ready"){poseState[other]="ready";chooseClip(slots[other],"ready")}
  }
  function animateFace(name,t,dt){
   const pose=poseState[name],talking=["talking","explaining","laughing"].includes(pose);
