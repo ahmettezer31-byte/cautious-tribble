@@ -71,7 +71,7 @@ test("otopilot iki sunucunun sıra almasını ve gerçek yorumlara bağlamsal ya
 
 test("Ara 3D Gen Oculus visemeleri GLB yuz hedeflerine eslenir", async () => {
   const stage = await readFile(new URL("../public/3d-stage.js", import.meta.url), "utf8");
-  for (const key of ["visemepp", "visemeff", "visemeth", "visemedd", "visemekk", "visemech", "visemess", "visemenn", "visemerr", "visemeaa", "visemee"]) {
+  for (const key of ["visemepp", "visemeff", "visemeth", "visemedd", "visemekk", "visemech", "visemess", "visemenn", "visemerr", "visemeaa", "visemee", "visemeu"]) {
     assert.ok(stage.includes(key), `missing Ara viseme mapping: ${key}`);
   }
   assert.match(stage, /ch==="r"\)shape="visemeRR"/);
