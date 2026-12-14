@@ -247,7 +247,8 @@ function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
 async function autopilotTick(){
  if(!connected||autoPaused||aiBusy||isSpeaking()||Date.now()<nextAutoAttemptAt)return;
  if(replyQueue.length){
-  const item=takeNextReply();if(!item)return;
+  const item=takeNextReply();
+  if(item){
   const m=item.viewerMemory||{};
   const returning=m.returning?" Bu izleyici daha önce de geldi; "+m.comments+" yorum, "+m.gifts+" hediye, "+m.diamonds+" elmas, "+(m.follows||0)+" takip ve "+(m.shares||0)+" paylaşım geçmişi var. Onu tanıdığını doğal ve ölçülü biçimde hissettir; geçmiş bilgileri peş peşe sayma.":"";
   const last=m.lastComment?" Önceki yorumu: "+String(m.lastComment).slice(0,160)+".": "";
@@ -256,6 +257,7 @@ async function autopilotTick(){
   const other=hostTurn==="ali"?"Küçük Veli":"Goca Ali";
   const context="Şu anda cevap verecek sunucu "+host+". Diğer sunucu "+other+" dinliyor. Olay türü: "+item.eventType+". İzleyici adı: "+item.nickname+". Gerçek TikTok yorumu/olayı: "+item.comment+". Önce izleyicinin söylediğine doğrudan ve konuyla ilgili cevap ver; adıyla doğal hitap et. Ardından gerekiyorsa dinleyen sunucuya kısa bir soru veya pas at ki sohbet iki kişi arasında devam etsin. Hediye, takip veya paylaşım için kısa ve samimi teşekkür et. Yorum yoksa yorum varmış gibi davranma. Tek yanıtta yalnızca 1-3 kısa cümle kur. Standart Türkiye Türkçesi kullan; Ege şivesi kullanma. Goca Ali daha ağırbaşlı, pazarlıkçı ve kendinden emin; Küçük Veli daha hızlı, meraklı ve hazırcevap konuşsun. Tekrarlanan selamlama ve kalıplardan kaçın."+returning+last+gift+" Önceki konuşma: "+lastContext;
   const spoke=await askAI(hostTurn,context);if(!spoke)retryReply(item);return;
+  }
  }
  if(Date.now()-lastAutoDialogueAt<22000)return;
  const active=hostTurn==="ali"?"Goca Ali":"Küçük Veli";
