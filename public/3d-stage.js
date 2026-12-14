@@ -89,7 +89,8 @@ if(canvas&&status){
   const pose=poseState[name],talking=["talking","explaining","laughing"].includes(pose),vis=window.__omegaViseme?.name===name&&window.__omegaViseme.until>performance.now()?window.__omegaViseme.shape:null;
   for(const m of morphs[name]){
    const current=m.mesh.morphTargetInfluences[m.index]||0;let target=0;
-   if(m.kind==="mouth"&&talking)target=vis?0:(pose==="laughing"?.22:.12+Math.max(0,Math.sin(t*13+(name==="ali"?0:1.4)))*.58);\n   if(m.kind===vis)target=vis==="visemeM"?.08:vis==="visemeF"?.16:vis==="visemeI"?.24:vis==="visemeO"?.38:.72;
+   if(m.kind==="mouth"&&talking)target=vis?0:(pose==="laughing"?.22:.12+Math.max(0,Math.sin(t*13+(name==="ali"?0:1.4)))*.58);
+   if(m.kind===vis)target=vis==="visemeM"?.08:vis==="visemeF"?.16:vis==="visemeI"?.24:vis==="visemeO"?.38:.72;
    if(m.kind==="smile")target=emotionState[name]==="happy"?.68:(pose==="laughing"?.8:pose==="explaining"?.22:0);
    if(m.kind==="sad")target=emotionState[name]==="sad"?.55:0;
    if(m.kind==="angry")target=emotionState[name]==="angry"?.7:0;
