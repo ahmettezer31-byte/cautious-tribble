@@ -22,6 +22,7 @@ This project needs a continuously running Docker VPS. GitHub alone cannot host t
 9. Start TikTok LIVE yourself in the TikTok app. In OMEGA, connect to the public LIVE username and verify that actual comments/events arrive.
 10. Tap “Görüntü + Mikrofonu Bağla” and grant microphone permission. Keep the browser page active while using this mobile WebRTC source.
 11. If TikTok provides RTMP credentials to your account, enter the RTMP server, stream key and OMEGA_ADMIN_TOKEN in the panel, then start forwarding.
+12. The Android WebRTC publisher uses a public STUN service for NAT discovery. Keep UDP/TCP 8189 reachable on the VPS. Some restrictive mobile networks may still require a TURN relay; this repository does not currently provision one, so test from the actual mobile connection.
 
 ## Limitations that must remain clear
 - The service does not create or start a TikTok LIVE. The account owner starts it in TikTok.
