@@ -634,12 +634,13 @@ app.get("/api/ready", (_, res) => {
   const mediaConfigured = !!(process.env.MEDIAMTX_PUBLIC_URL && process.env.MEDIAMTX_PUBLISH_USER && process.env.MEDIAMTX_PUBLISH_PASSWORD);
   let storageReady = false;
   try { fs.accessSync(DATA_DIR, fs.constants.R_OK | fs.constants.W_OK); storageReady = true; } catch {}
+  const storagePersistent = process.env.OMEGA_STORAGE_PERSISTENT === "true";
   const adminConfigured = String(process.env.OMEGA_ADMIN_TOKEN || "").length >= 32;
   const broadcastRunning = !!broadcastProcess && broadcastProcess.exitCode === null;
   const checks = [
     { id: "server", label: "Uygulama sunucusu", state: "ready", detail: "API yanıt veriyor." },
     { id: "security", label: "Özel hesap güvenliği", state: adminConfigured ? "ready" : "needs-config", detail: adminConfigured ? "Uzun yönetici anahtarı tanımlı." : "OMEGA_ADMIN_TOKEN en az 32 karakter olmalı." },
-    { id: "storage", label: "Kalıcı veri alanı", state: storageReady ? "ready" : "needs-config", detail: storageReady ? "Veri alanı okunabilir ve yazılabilir." : "Veri klasörü yazılamıyor; kalıcı disk ayarını kontrol et." },
+    { id: "storage", label: "Kalıcı veri alanı", state: storageReady && storagePersistent ? "ready" : "needs-config", detail: storageReady && storagePersistent ? "Yazılabilir kalıcı veri alanı işaretlenmiş." : "Veri klasörü yazılabilir olsa da kalıcılığı doğrulanmadı. Render kalıcı disk veya harici veritabanı kurup OMEGA_STORAGE_PERSISTENT=true ayarlanmalı; aksi hâlde yeniden başlatmada hafıza kaybolabilir." },
     { id: "tiktok", label: "TikTok LIVE resmî yorum/hediye bağlantısı", state: "unsupported", detail: "Genel kullanıma açık resmî LIVE yorum/hediye akışı belgelenmiyor. Üçüncü taraf Webcast bağlantısı kullanılmıyor; TikTok tarafından yetkili erişim verilene kadar gerçek yorum ve hediye alınamaz." },
     { id: "ai", label: "Yapay zekâ diyaloğu", state: aiConfigured ? "ready" : "needs-config", detail: aiConfigured ? "AI uç noktası, model ve sunucu anahtarı ayarlı." : "AI_API_URL, AI_API_KEY ve AI_MODEL sunucuda ayarlanmalı." },
     { id: "tts", label: "Türkçe seslendirme", state: cloudTtsConfigured ? "ready" : localTtsConfigured ? "local" : "needs-config", detail: cloudTtsConfigured ? "Bulut TTS anahtarı tanımlı." : localTtsConfigured ? "Sunucuda yerel eSpeak NG motoru bulundu." : "Bulut TTS anahtarı veya sunucuda espeak-ng kurulumu gerekli." },
