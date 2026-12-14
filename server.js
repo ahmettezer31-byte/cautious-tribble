@@ -180,8 +180,14 @@ function onLike(data) {
   recordEvent("like", { nickname: cleanName(data.user?.nickname || data.user?.displayId || data.user?.uniqueId || "izleyici"), count, likesReceived: liveStatus.likesReceived });
 }
 function onAudience(data) {
-  const count = Number(data.total || data.totalUser || data.memberCount || 0);
-  if (count > 0) { liveStatus.viewers = count; emit("status", liveStatus); }
+  const rawCount = data.total ?? data.totalUser ?? data.memberCount ?? data.viewerCount ?? data.viewer_count;
+  if (rawCount === undefined || rawCount === null || rawCount === "") return;
+  const count = Number(rawCount);
+  if (!Number.isFinite(count) || count < 0) return;
+  // Zero is a valid live-room count. Do not leave an old audience number on screen.
+  liveStatus.viewers = Math.floor(count);
+  liveStatus.lastEventAt = new Date().toISOString();
+  emit("status", liveStatus);
 }
 function onFollow(data) {
   liveStatus.followsReceived = Number(liveStatus.followsReceived || 0) + 1;
