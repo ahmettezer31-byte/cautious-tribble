@@ -47,6 +47,12 @@ test("server health and protected RTMP controls", async t => {
   });
   assert.equal(invalid.status, 400, "only RTMP/RTMPS destinations should be accepted");
 
+  const connectAttempts = await Promise.all(Array.from({ length: 4 }, () => fetch(base + "/api/tiktok/connect", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username: "x" })
+  })));
+  assert.deepEqual(connectAttempts.map(response => response.status), [400, 400, 400, 429], "TikTok connection attempts must be rate limited");
+
   const ttsStatus = await (await fetch(base + "/api/tts/status")).json();
   assert.equal(ttsStatus.ready, true, "server TTS endpoint should be available");
   const emptyTts = await fetch(base + "/api/tts", {
