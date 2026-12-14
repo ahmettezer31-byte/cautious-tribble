@@ -16,6 +16,8 @@ function enqueueReply(item,priority=false){
   while(replyQueue.length>30){const dropped=replyQueue.pop();queuedReplyKeys.delete((dropped.nickname+"|"+dropped.comment).toLocaleLowerCase("tr"));}
 }
 let priorityReplyStreak=0;
+const lastViewerReplyAt=new Map();
+const VIEWER_REPLY_COOLDOWN_MS=30000;
 function takeNextReply(){
   const now=Date.now();
   for(let i=replyQueue.length-1;i>=0;i--){
@@ -25,13 +27,23 @@ function takeNextReply(){
       queuedReplyKeys.delete((queued.nickname+"|"+queued.comment).toLocaleLowerCase("tr"));
     }
   }
-  if(!replyQueue.length)return null;
-  const normalIndex=replyQueue.findIndex(item=>!item.priority);
-  const useNormal=normalIndex>=0&&(priorityReplyStreak>=3||!replyQueue[0].priority);
-  const item=replyQueue.splice(useNormal?normalIndex:0,1)[0];
-  priorityReplyStreak=item.priority?priorityReplyStreak+1:0;
-  queuedReplyKeys.delete((item.nickname+"|"+item.comment).toLocaleLowerCase("tr"));
-  return item;
+  for(const [key,at] of lastViewerReplyAt)if(now-at>10*60*1000)lastViewerReplyAt.delete(key);
+  let scans=replyQueue.length;
+  while(scans-->0&&replyQueue.length){
+    const normalIndex=replyQueue.findIndex(item=>!item.priority);
+    const useNormal=normalIndex>=0&&(priorityReplyStreak>=3||!replyQueue[0].priority);
+    const item=replyQueue.splice(useNormal?normalIndex:0,1)[0];
+    const viewerKey=item.nickname.toLocaleLowerCase("tr");
+    if(!item.priority&&(now-(lastViewerReplyAt.get(viewerKey)||0)<VIEWER_REPLY_COOLDOWN_MS)){
+      replyQueue.push(item);
+      continue;
+    }
+    priorityReplyStreak=item.priority?priorityReplyStreak+1:0;
+    queuedReplyKeys.delete((item.nickname+"|"+item.comment).toLocaleLowerCase("tr"));
+    if(!item.priority)lastViewerReplyAt.set(viewerKey,now);
+    return item;
+  }
+  return null;
 }
 function addFeed(el,html){const empty=el.querySelector(".empty");if(empty)empty.remove();const d=document.createElement("div");d.className="event";d.innerHTML=html;el.prepend(d);while(el.children.length>60)el.lastChild.remove()}
 let latestLiveStatus={connected:false,lastEventAt:null};
