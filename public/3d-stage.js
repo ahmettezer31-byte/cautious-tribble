@@ -26,6 +26,19 @@ if(canvas&&status){
  const loader=new GLTFLoader(),slots={ali:null,veli:null},mixers=[];
  const poseState={ali:"ready",veli:"ready"},blinkState={ali:{next:2.4,phase:0},veli:{next:3.1,phase:0}};
  const morphs={ali:[],veli:[]},heads={ali:[],veli:[]};
+ const clipPatterns={ready:/idle|stand|breath|wait|rest|neutral|bekle|dur/i,talking:/talk|speak|conversation|chat|talking|konus/i,listening:/listen|hear|attention|dinle/i,laughing:/laugh|smile|joy|happy|kahkaha|gül/i,explaining:/explain|gesture|point|present|wave|anlat|el/i};
+ function chooseClip(slot,pose){
+  if(!slot?.mixer||!slot.clips?.length)return;
+  const pattern=clipPatterns[pose]||clipPatterns.ready;
+  let clip=slot.clips.find(c=>pattern.test(c.name));
+  if(!clip&&pose!=="ready")clip=slot.clips.find(c=>clipPatterns.ready.test(c.name));
+  if(!clip)clip=slot.clips[0];
+  const next=slot.mixer.clipAction(clip);
+  if(slot.activeAction===next)return;
+  next.reset().setLoop(THREE.LoopRepeat,Infinity).fadeIn(.22).play();
+  if(slot.activeAction)slot.activeAction.fadeOut(.22);
+  slot.activeAction=next;slot.activeClip=clip.name;
+ }
  function scanRig(name,root){
   morphs[name]=[];heads[name]=[];
   root.traverse(o=>{
@@ -43,7 +56,7 @@ if(canvas&&status){
   });
  }
  function setHostPose(name,pose){
-  if(!slots[name])return;poseState[name]=pose||"ready";
+  if(!slots[name])return;poseState[name]=pose||"ready";chooseClip(slots[name],poseState[name]);
   const other=name==="ali"?"veli":"ali";
   if(pose!=="ready"&&pose!=="listening")poseState[other]="listening";
   else if(pose==="ready")poseState[other]="ready";
@@ -78,6 +91,7 @@ if(canvas&&status){
    root.rotation.y=(name==="ali" ? .12 : -.12);
    const diag=document.getElementById("modelDiagnostics");if(diag){const lines=["Goca Ali","Küçük Veli"].map((label,i)=>{const key=i===0?"ali":"veli",v=slots[key];return label+": "+(v?(v.clips.length+" animasyon, "+morphs[key].filter(m=>m.kind==="mouth").length+" ağız, "+morphs[key].filter(m=>m.kind==="blink").length+" göz hedefi, "+heads[key].length+" baş kemiği"):"henüz yüklenmedi")});diag.textContent=lines.join(" · ")}
    const names=Object.entries(slots).filter(([,v])=>v).map(([k])=>k==="ali"?"Goca Ali":"Küçük Veli");
+   const diag2=document.getElementById("modelDiagnostics");if(diag2){const lines=["ali","veli"].map(key=>{const v=slots[key];return (key==="ali"?"Goca Ali":"Küçük Veli")+": "+(v?(v.clips.length+" animasyon, "+(v.activeClip||"klip yok")+" aktif, "+morphs[key].filter(m=>m.kind==="mouth").length+" ağız, "+morphs[key].filter(m=>m.kind==="blink").length+" göz, "+heads[key].length+" baş kemiği"):"henüz yüklenmedi")});diag2.textContent=lines.join(" · ")}
    status.textContent=names.join(" ve ")+" 3D modeli yüklendi. "+(gltf.animations?.length?gltf.animations.length+" animasyon klibi bulundu.":"Animasyon klibi bulunamadı; model sabit durabilir.");
    const empty=stage.querySelector(".empty-model");if(empty)empty.remove();
   }catch(err){URL.revokeObjectURL(url);status.textContent="Model açılamadı: "+(err?.message||"Dosya biçimini kontrol et.") }
