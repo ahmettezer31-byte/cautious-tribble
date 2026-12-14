@@ -180,7 +180,20 @@ function renderEvent(e){
 }
 function renderTop(items){const el=$("leaderboard");if(!items.length)return;el.innerHTML=items.map((x,i)=>'<div class="event">🏆 '+(i+1)+'. <b>'+esc(x.name)+'</b><small>'+x.diamonds+' elmas · '+x.gifts+' hediye</small></div>').join("")}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-async function autopilotTick(){if(!connected||autoPaused||aiBusy||isSpeaking())return;if(replyQueue.length){const item=takeNextReply();const m=item.viewerMemory;const memory=m?.returning?" Bu izleyici daha önce de geldi: "+m.comments+" yorum, "+m.gifts+" hediye, "+m.diamonds+" elmas.":"";const last=m?.lastComment?" Önceki yorumu: "+m.lastComment+".":"";await askAI(hostTurn,"İzleyici adı: "+item.nickname+". Gerçek yorum/olay: "+item.comment+". İsmiyle hitap et, kısa ve doğal cevap ver."+memory+last+" Önceki konuşma: "+lastContext);return}await askAI(hostTurn,"Canlı yayında diğer sunucuyla doğal sohbeti sürdür. Önceki konuşma: "+lastContext+" Yeni bir konu veya espri aç, aynı şeyi tekrarlama.")}
+async function autopilotTick(){
+ if(!connected||autoPaused||aiBusy||isSpeaking())return;
+ if(replyQueue.length){
+  const item=takeNextReply();if(!item)return;
+  const m=item.viewerMemory||{};
+  const returning=m.returning?" Bu izleyici daha önce de geldi; "+m.comments+" yorum, "+m.gifts+" hediye, "+m.diamonds+" elmas, "+(m.follows||0)+" takip ve "+(m.shares||0)+" paylaşım geçmişi var. Onu tanıdığını doğal ve ölçülü biçimde hissettir; geçmiş bilgileri peş peşe sayma.":"";
+  const last=m.lastComment?" Önceki yorumu: "+String(m.lastComment).slice(0,160)+".": "";
+  const gift=m.lastGift?" Daha önce gönderdiği son hediye: "+String(m.lastGift).slice(0,40)+".":"";
+  const host=hostTurn==="ali"?"Goca Ali":"Küçük Veli";
+  const context="Şu anda konuşan sunucu "+host+". İzleyici adı: "+item.nickname+". Gerçek yorum/olay: "+item.comment+". İsmiyle hitap et. Olayın içeriğine doğrudan cevap ver; teşekkür gerekiyorsa kısa ve samimi teşekkür et. Tekrarlanan selamlama ve kalıp cümlelerden kaçın."+returning+last+gift+" Önceki konuşma: "+lastContext;
+  await askAI(hostTurn,context);return;
+ }
+ await askAI(hostTurn,"Canlı yayında diğer sunucuyla doğal sohbeti sürdür. Önceki konuşma: "+lastContext+" Yeni bir konu veya espri aç; son konuşmadaki fikri, açılışı veya şakayı tekrarlama.");
+}
 function monitorBargeIn(){
   if(!connected||autoPaused||aiBusy||!isSpeaking()||!currentSpeechStartedAt||interruptionAttempted)return;
   if(Date.now()-currentSpeechStartedAt<8500)return;
