@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#142018">
+<title>İki Kafadar | Çiftlik Yayın Sahnesi</title>
+<style>
+:root{color-scheme:dark;--gold:#e8c47c;--panel:#1c2a20;--muted:#c4cbbf}
+*{box-sizing:border-box}body{margin:0;background:#101811;color:#f6f1e5;font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1100px;margin:auto;padding:14px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:4px 0 14px}
+h1{font-size:clamp(20px,4vw,30px);margin:0;color:var(--gold)}.sub{color:var(--muted);font-size:12px}
+.live{border:1px solid #bd564a;color:#ffb5a9;border-radius:99px;padding:6px 10px;font-weight:800;font-size:12px}
+.scene{position:relative;overflow:hidden;border:1px solid #59684c;border-radius:20px;min-height:490px;background:linear-gradient(#8ea78b 0 43%,#6b7c4a 43% 56%,#493b2b 56%);box-shadow:0 18px 50px #0008;perspective:900px}
+.barn{position:absolute;inset:0 0 38% 0;background:linear-gradient(160deg,#60452f,#39291e);clip-path:polygon(0 20%,50% 0,100% 20%,100% 100%,0 100%)}
+.beam{position:absolute;top:18%;left:0;width:100%;height:9px;background:#2a2019;transform:rotate(-2deg);box-shadow:0 65px #2a2019}
+.window{position:absolute;top:22%;width:22%;height:31%;background:linear-gradient(#a9c5b3 0 55%,#647b4b 56%);border:10px solid #37271d;box-shadow:inset 0 0 0 4px #c5a16b}
+.window.left{left:5%}.window.right{right:5%}
+.window:after{content:"";position:absolute;left:50%;height:100%;width:5px;background:#37271d}
+.sun{position:absolute;top:9%;right:17%;width:42px;height:42px;border-radius:50%;background:#ffe3a0;filter:blur(1px)}
+.floor{position:absolute;bottom:0;height:37%;width:100%;background:repeating-linear-gradient(90deg,#493626 0 48px,#513d2c 49px 52px)}
+.hosts{position:absolute;inset:20% 9% 15%;display:flex;justify-content:space-around;align-items:flex-end;gap:8%;transform-style:preserve-3d}
+.host{position:relative;width:34%;height:78%;display:flex;align-items:end;justify-content:center}
+.body{position:absolute;bottom:0;width:100%;height:58%;border-radius:48% 48% 12% 12%;background:linear-gradient(100deg,#253b35,#526b50 48%,#1d302a);box-shadow:inset -12px 0 18px #0006,0 12px 22px #0006}
+.host.veli .body{background:linear-gradient(100deg,#243a45,#55717b 50%,#1c2c35)}
+.neck{position:absolute;bottom:48%;width:22%;height:16%;background:#bd8867;border-radius:8px}
+.head{position:absolute;bottom:58%;width:54%;height:39%;border-radius:46% 46% 43% 43%;background:linear-gradient(100deg,#a96f51,#e0ad85 48%,#9c6248);box-shadow:inset -8px -2px 10px #55321e66,0 8px 14px #0007;z-index:2}
+.hair{position:absolute;top:-4%;left:3%;width:94%;height:28%;border-radius:60% 60% 18% 18%;background:#30241e}
+.eyes{position:absolute;top:43%;left:20%;width:60%;height:5px;border-top:2px solid #39271f}
+.nose{position:absolute;top:46%;left:48%;height:17%;width:7%;border-radius:50%;background:#a66d50}
+.mouth{position:absolute;top:72%;left:39%;width:23%;height:5px;border-radius:50%;background:#522b28}
+.mustache{position:absolute;top:64%;left:24%;width:52%;height:11%;border-radius:50%;background:#38271e}
+.host.talking .mouth{height:17px;background:#421b1a;border:2px solid #e2a18b;animation:speak .22s infinite alternate}
+@keyframes speak{to{height:7px;transform:scaleX(.8)}}
+.label{position:absolute;bottom:61%;z-index:4;background:#17251ee8;border:1px solid #d4b574;border-radius:8px;padding:4px 9px;font-weight:800;font-size:12px}
+.mic{position:absolute;bottom:18%;width:10px;height:66px;background:#171c1b;border-radius:8px;z-index:5;box-shadow:0 0 0 2px #89928a}
+.mic:before{content:"";position:absolute;top:-12px;left:-6px;width:22px;height:25px;border-radius:50%;background:radial-gradient(#59635f,#171d1a 70%);border:2px solid #a8b0a7}
+.mic:after{content:"";position:absolute;bottom:-8px;left:-18px;width:46px;height:5px;background:#171d1a}
+.mic.one{left:29%}.mic.two{right:29%}
+.table{position:absolute;z-index:6;bottom:10%;left:13%;width:74%;height:15%;background:linear-gradient(#93633d,#583820);border-radius:12px 12px 5px 5px;box-shadow:0 15px 20px #0008;transform:rotateX(8deg)}
+.table:after{content:"";position:absolute;left:8%;right:8%;bottom:-48px;height:50px;background:linear-gradient(90deg,#382619 0 8%,transparent 8% 92%,#382619 92%);clip-path:polygon(0 0,100% 0,90% 100%,10% 100%)}
+.badge{position:absolute;z-index:8;top:12px;left:12px;background:#101810d9;border:1px solid #8fa080;border-radius:8px;padding:6px 9px;font-size:11px}
+.controls{display:flex;flex-wrap:wrap;gap:9px;margin:13px 0}
+button{border:1px solid #66775d;background:#25372a;color:#fff;padding:12px 15px;border-radius:11px;font-weight:750;font-size:14px}
+button.primary{background:var(--gold);color:#1b2118;border-color:var(--gold)}
+button:active{transform:scale(.98)}
+.note{background:#1c2a20;border:1px solid #43533f;border-radius:13px;padding:12px;color:var(--muted);font-size:13px}
+@media(max-width:600px){.scene{min-height:420px}.hosts{inset:25% 5% 18%;gap:5%}.host{width:42%}.window{top:25%;height:27%}.table{bottom:12%;height:14%}.mic.one{left:25%}.mic.two{right:25%}}
+</style>
+</head>
+<body><main>
+<header><div><h1>İKİ KAFADAR · AI TV</h1><div class="sub">Çiftlik içi yayın sahnesi · mobil önizleme</div></div><div class="live">● STÜDYO ÖNİZLEMESİ</div></header>
+<section class="scene" aria-label="Çiftlikte iki sunuculu yayın sahnesi">
+<div class="barn"></div><div class="beam"></div><div class="window left"></div><div class="window right"></div><div class="sun"></div><div class="floor"></div>
+<div class="badge">🌾 ÇİFTLİK YAYINI · 2 SUNUCU</div>
+<div class="hosts">
+<div class="host ali" id="ali"><div class="body"></div><div class="neck"></div><div class="head"><div class="hair"></div><div class="eyes"></div><div class="nose"></div><div class="mustache"></div><div class="mouth"></div></div><div class="label">GOCA ALİ</div></div>
+<div class="host veli" id="veli"><div class="body"></div><div class="neck"></div><div class="head"><div class="hair"></div><div class="eyes"></div><div class="nose"></div><div class="mouth"></div></div><div class="label">KÜÇÜK VELİ</div></div>
+</div><div class="mic one"></div><div class="mic two"></div><div class="table"></div>
+</section>
+<div class="controls">
+<button class="primary" id="talkAli">Goca Ali konuştur</button><button id="talkVeli">Küçük Veli konuştur</button><button id="stop">Hareketi durdur</button>
+</div>
+<div class="note"><b>Dosya durumu:</b> Bu, tarayıcıda çalışan sahne prototipidir. İki sunucu, çiftlik dekoru, masa, mikrofon ve ağız animasyonu vardır. Henüz gerçekçi rigli GLB insan modelleri, AI ses, TikTok yorum bağlantısı veya canlı RTMP yayını içermez. Sahte izleyici yorumu göstermez.</div>
+</main>
+<script>
+const ali=document.getElementById('ali'),veli=document.getElementById('veli');
+let timer=null;
+function speak(who){clearInterval(timer);ali.classList.remove('talking');veli.classList.remove('talking');who.classList.add('talking');let other=who===ali?veli:ali;timer=setInterval(()=>{who.classList.toggle('talking');other.classList.remove('talking')},240)}
+document.getElementById('talkAli').addEventListener('click',()=>speak(ali));
+document.getElementById('talkVeli').addEventListener('click',()=>speak(veli));
+document.getElementById('stop').addEventListener('click',()=>{clearInterval(timer);ali.classList.remove('talking');veli.classList.remove('talking')});
+</script></body></html>
