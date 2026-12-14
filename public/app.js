@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id);
 const comments=$("comments"),gifts=$("gifts");
-let source=null, connected=false, hostTurn="ali", voiceList=[], lastContext="Yayın yeni başladı. İzleyicilere hoş geldiniz deyin.", replyQueue=[], aiBusy=false, autoTimer=null, reconnectTimer=null, autoPaused=false;
+let source=null, connected=false, hostTurn="ali", voiceList=[], mediaAudioContext=null, mediaMixDestination=null, mediaMicSource=null, activeMouthAnalyser=null, currentSpeakingHost="", currentSpeechAudio=null, audioSpeaking=false, lastContext="Yayın yeni başladı. İzleyicilere hoş geldiniz deyin.", replyQueue=[], aiBusy=false, autoTimer=null, reconnectTimer=null, autoPaused=false;
 const savedUsername=()=>{try{return localStorage.getItem("omega_tiktok_autoconnect_disabled")==="1"?"":(localStorage.getItem("omega_tiktok_username")||"2kafadaralsat")}catch{return "2kafadaralsat"}};
 function addFeed(el,html){const empty=el.querySelector(".empty");if(empty)empty.remove();const d=document.createElement("div");d.className="event";d.innerHTML=html;el.prepend(d);while(el.children.length>60)el.lastChild.remove()}
 function setStatus(s){connected=!!s.connected;if($("likeCount"))$("likeCount").textContent=String(s.likesReceived||0);if($("commentCount"))$("commentCount").textContent=String(s.commentCount||0);if($("giftCount"))$("giftCount").textContent=String(s.giftCount||0);if($("viewerCount"))$("viewerCount").textContent=s.viewers==null?"—":String(s.viewers);if($("followCount"))$("followCount").textContent=String(s.followsReceived||0);if($("shareCount"))$("shareCount").textContent=String(s.sharesReceived||0);const badge=$("liveBadge");badge.textContent=connected?"● TİKTOK CANLI YAYIN BAĞLI":s.connecting?"● BAĞLANIYOR":"● TİKTOK BAĞLI DEĞİL";badge.className="badge "+(connected?"on":"off");$("connectionText").textContent=connected?"@"+s.username+" hesabının LIVE yayını izleniyor. Gerçek olaylar bekleniyor.":s.error?"Bağlantı hatası: "+s.error:"Bağlantı yok. Gerçek veri alınmıyor.";if(connected&&!autoTimer&&!autoPaused){startAutopilot();$("autoToggle").textContent="OTOPİLOTU DURAKLAT"}if(!connected&&autoTimer){clearInterval(autoTimer);autoTimer=null}if(!connected)$("autoToggle").textContent="OTOPİLOTU DEVAM ETTİR"}
@@ -12,19 +12,67 @@ if("speechSynthesis"in window){loadVoices();speechSynthesis.onvoiceschanged=load
 function loadHostImages(){for(const host of ["ali","veli"]){try{const data=localStorage.getItem("omega_"+host+"_image");if(data)$(host+"Avatar").src=data}catch{}}}
 function setupImageUpload(host){$(host+"Image").addEventListener("change",e=>{const file=e.target.files?.[0];if(!file)return;if(!file.type.startsWith("image/"))return alert("Lütfen bir görsel seç.");if(file.size>5*1024*1024)return alert("Görsel en fazla 5 MB olabilir.");const reader=new FileReader();reader.onload=()=>{try{localStorage.setItem("omega_"+host+"_image",reader.result);$(host+"Avatar").src=reader.result}catch{alert("Telefon depolama alanı yetersiz. Daha küçük bir görsel seç.")}};reader.readAsDataURL(file)})}
 setupImageUpload("ali");setupImageUpload("veli");loadHostImages();
-async function say(host,text){if(!("speechSynthesis"in window))return alert("Bu tarayıcı sesli konuşmayı desteklemiyor.");if(speechSynthesis.speaking)return false;const saved=await fetch("/api/line",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({host,text})});if(!saved.ok){const j=await saved.json().catch(()=>({}));$("connectionText").textContent=j.error||"Konuşma kaydedilemedi; tekrar önlendi.";return false}const u=new SpeechSynthesisUtterance(text);u.lang="tr-TR";u.rate=host==="ali"?.91:1.04;u.pitch=host==="ali"?.82:1.08;const selected=$(host+"Voice")?.value;const voices=voiceList.length?voiceList:speechSynthesis.getVoices();const tr=voices.filter(v=>(v.lang||"").toLowerCase().startsWith("tr"));const fallback=tr.length?tr:voices;const chosen=selected?fallback.find(v=>v.name===selected):fallback[host==="ali"?0:Math.min(1,fallback.length-1)];if(chosen)u.voice=chosen;const el=$(host);el.classList.add("talking");u.onend=u.onerror=()=>el.classList.remove("talking");speechSynthesis.speak(u);$(host+"Line").textContent=text;lastContext=host+": "+text;return true}
-async function askAI(host,context){if(aiBusy||speechSynthesis.speaking)return false;aiBusy=true;try{const r=await fetch("/api/ai/line",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({host,context})});const j=await r.json();if(!r.ok)throw new Error(j.error||"AI sohbeti kullanılamıyor.");const spoke=await say(host,j.text);if(spoke)hostTurn=host==="ali"?"veli":"ali";return spoke}catch(e){$("connectionText").textContent="Otomatik AI sohbeti beklemede: "+e.message;return false}finally{aiBusy=false}}
+function isSpeaking(){return audioSpeaking||("speechSynthesis"in window&&speechSynthesis.speaking)}
+function stopCurrentSpeech(){
+  if("speechSynthesis"in window)speechSynthesis.cancel();
+  if(currentSpeechAudio){currentSpeechAudio.pause();currentSpeechAudio.src="";currentSpeechAudio=null}
+  audioSpeaking=false;currentSpeakingHost="";activeMouthAnalyser=null;
+  document.querySelectorAll(".host").forEach(x=>x.classList.remove("talking"));
+}
+async function say(host,text){
+  if(isSpeaking())return false;
+  const saved=await fetch("/api/line",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({host,text})});
+  if(!saved.ok){const j=await saved.json().catch(()=>({}));$("connectionText").textContent=j.error||"Konuşma kaydedilemedi; tekrar önlendi.";return false}
+  $(host==="veli"?"veliLine":"aliLine").textContent=text;
+  lastContext=(host==="veli"?"Küçük Veli":"Goca Ali")+": "+text;
+  const hostEl=$(host);
+  hostEl.classList.add("talking");
+  try{
+    const response=await fetch("/api/tts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({host,text})});
+    if(!response.ok){const j=await response.json().catch(()=>({}));throw new Error(j.error||"Ses üretilemedi.")}
+    const blob=await response.blob();
+    const url=URL.createObjectURL(blob);
+    const audio=new Audio(url);audio.preload="auto";currentSpeechAudio=audio;audioSpeaking=true;currentSpeakingHost=host;
+    if(mediaAudioContext&&mediaMixDestination){
+      await mediaAudioContext.resume();
+      const node=mediaAudioContext.createMediaElementSource(audio);
+      const analyser=mediaAudioContext.createAnalyser();analyser.fftSize=256;activeMouthAnalyser=analyser;
+      node.connect(analyser);analyser.connect(mediaAudioContext.destination);analyser.connect(mediaMixDestination);
+      audio.onended=()=>{node.disconnect();analyser.disconnect();activeMouthAnalyser=null};
+    }
+    await audio.play();
+    await new Promise((resolve,reject)=>{audio.onended=resolve;audio.onerror=()=>reject(new Error("Ses dosyası oynatılamadı."))});
+    audio.pause();audio.src="";URL.revokeObjectURL(url);
+    currentSpeechAudio=null;audioSpeaking=false;currentSpeakingHost="";activeMouthAnalyser=null;hostEl.classList.remove("talking");
+    return true;
+  }catch(error){
+    if(currentSpeechAudio){currentSpeechAudio.pause();currentSpeechAudio.src="";currentSpeechAudio=null}
+    audioSpeaking=false;currentSpeakingHost="";activeMouthAnalyser=null;hostEl.classList.remove("talking");
+    if(mediaPc&&mediaPc.connectionState==="connected"){
+      $("voiceStatus").textContent="Yayın sesine TTS eklenemedi: "+error.message;
+      return false;
+    }
+    if(!("speechSynthesis"in window)){$("voiceStatus").textContent=error.message;return false}
+    $("voiceStatus").textContent="Sunucu TTS çalışmadı, cihazın yerel sesi kullanılıyor. Bu yerel ses TikTok'a aktarılmaz.";
+    const utterance=new SpeechSynthesisUtterance(text);utterance.lang="tr-TR";utterance.rate=host==="ali"?.91:1.04;utterance.pitch=host==="ali"?.82:1.08;
+    const voices=voiceList.length?voiceList:speechSynthesis.getVoices();const tr=voices.filter(v=>(v.lang||"").toLowerCase().startsWith("tr"));
+    const selected=$(host==="veli"?"veliVoice":"aliVoice")?.value;const fallback=tr.length?tr:voices;
+    const chosen=selected?fallback.find(v=>v.name===selected):fallback[host==="ali"?0:Math.min(1,fallback.length-1)];if(chosen)utterance.voice=chosen;
+    utterance.onend=utterance.onerror=()=>hostEl.classList.remove("talking");speechSynthesis.speak(utterance);return true;
+  }
+}
+async function askAI(host,context){if(aiBusy||isSpeaking())return false;aiBusy=true;try{const r=await fetch("/api/ai/line",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({host,context})});const j=await r.json();if(!r.ok)throw new Error(j.error||"AI sohbeti kullanılamıyor.");const spoke=await say(host,j.text);if(spoke)hostTurn=host==="ali"?"veli":"ali";return spoke}catch(e){$("connectionText").textContent="Otomatik AI sohbeti beklemede: "+e.message;return false}finally{aiBusy=false}}
 function renderEvent(e){if(e.type==="like"){$("likeCount").textContent=String(e.likesReceived||0);return}if(e.type==="follow"){addFeed(comments,"➕ <b>"+esc(e.nickname)+"</b> takip etti.<small>Gerçek TikTok takip olayı</small>");replyQueue.unshift({nickname:e.nickname,comment:"Gerçekten takip etti. Kısa ve samimi teşekkür et."});return}if(e.type==="share"){addFeed(comments,"↗️ <b>"+esc(e.nickname)+"</b> yayını paylaştı.<small>Gerçek TikTok paylaşım olayı</small>");replyQueue.unshift({nickname:e.nickname,comment:"Yayını paylaştı. Kısa ve samimi teşekkür et."});return}if(e.type==="comment"){addFeed(comments,"<b>"+esc(e.nickname)+"</b>: "+esc(e.comment)+"<small>Gerçek TikTok yorumu</small>");replyQueue.push({nickname:e.nickname,comment:e.comment});if(replyQueue.length>15)replyQueue.shift()}if(e.type==="gift"){addFeed(gifts,"🎁 <b>"+esc(e.nickname)+"</b> · "+esc(e.giftName)+" ×"+e.repeatCount+"<small>"+e.diamonds+" elmas · Gerçek TikTok hediyesi</small>");renderTop(e.topSupporters||[]);replyQueue.unshift({nickname:e.nickname,comment:"Gerçek hediye gönderdi: "+e.giftName+". İçten ve farklı bir teşekkür et."})}}
 function renderTop(items){const el=$("leaderboard");if(!items.length)return;el.innerHTML=items.map((x,i)=>'<div class="event">🏆 '+(i+1)+'. <b>'+esc(x.name)+'</b><small>'+x.diamonds+' elmas · '+x.gifts+' hediye</small></div>').join("")}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-async function autopilotTick(){if(!connected||autoPaused||aiBusy||speechSynthesis.speaking)return;if(replyQueue.length){const item=replyQueue.shift();await askAI(hostTurn,"İzleyici adı: "+item.nickname+". Gerçek yorum/olay: "+item.comment+". İsmiyle hitap et, kısa ve doğal cevap ver. Önceki konuşma: "+lastContext);return}await askAI(hostTurn,"Canlı yayında diğer sunucuyla doğal sohbeti sürdür. Önceki konuşma: "+lastContext+" Yeni bir konu veya espri aç, aynı şeyi tekrarlama.")}
+async function autopilotTick(){if(!connected||autoPaused||aiBusy||isSpeaking())return;if(replyQueue.length){const item=replyQueue.shift();await askAI(hostTurn,"İzleyici adı: "+item.nickname+". Gerçek yorum/olay: "+item.comment+". İsmiyle hitap et, kısa ve doğal cevap ver. Önceki konuşma: "+lastContext);return}await askAI(hostTurn,"Canlı yayında diğer sunucuyla doğal sohbeti sürdür. Önceki konuşma: "+lastContext+" Yeni bir konu veya espri aç, aynı şeyi tekrarlama.")}
 function startAutopilot(){if(autoTimer||autoPaused)return;autoTimer=setInterval(autopilotTick,22000)}
 function listen(){source=new EventSource("/api/stream");source.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==="event")renderEvent(m.payload);if(m.type==="status"){setStatus(m.payload);if(!m.payload.connected&&savedUsername()&&!reconnectTimer){reconnectTimer=setTimeout(async()=>{reconnectTimer=null;await connect(savedUsername())},12000)}}};source.onerror=()=>{$("connectionText").textContent="Stüdyo sunucusuyla bağlantı koptu. Yeniden bağlanılıyor..."}}
 $("connect").onclick=()=>connect();$("disconnect").onclick=disconnect;
 $("speakAli").onclick=()=>say("ali","Veli kardeşim, bugün yayınımıza katılan herkese hoş geldiniz diyorum! Bakalım bugün neler konuşacağız.");
 $("speakVeli").onclick=()=>say("veli","Ali abi, ben hazırım! Ama bu sefer sözü biraz da izleyicilerimize bırakalım.");
-$("stop").onclick=()=>{autoPaused=true;if(autoTimer){clearInterval(autoTimer);autoTimer=null}speechSynthesis.cancel();document.querySelectorAll(".host").forEach(x=>x.classList.remove("talking"));$("autoToggle").textContent="OTOPİLOTU DEVAM ETTİR";$("connectionText").textContent="Otopilot duraklatıldı. Gerçek yorum ve hediyeler alınmaya devam eder."};
-$("autoToggle").onclick=()=>{autoPaused=!autoPaused;if(autoPaused){if(autoTimer){clearInterval(autoTimer);autoTimer=null}speechSynthesis.cancel();$("autoToggle").textContent="OTOPİLOTU DEVAM ETTİR"}else{if(connected)startAutopilot();$("autoToggle").textContent="OTOPİLOTU DURAKLAT"}};
+$("stop").onclick=()=>{autoPaused=true;if(autoTimer){clearInterval(autoTimer);autoTimer=null}stopCurrentSpeech();$("autoToggle").textContent="OTOPİLOTU DEVAM ETTİR";$("connectionText").textContent="Otopilot duraklatıldı. Gerçek yorum ve hediyeler alınmaya devam eder."};
+$("autoToggle").onclick=()=>{autoPaused=!autoPaused;if(autoPaused){if(autoTimer){clearInterval(autoTimer);autoTimer=null}stopCurrentSpeech();$("autoToggle").textContent="OTOPİLOTU DEVAM ETTİR"}else{if(connected)startAutopilot();$("autoToggle").textContent="OTOPİLOTU DURAKLAT"}};
 $("sayManual").onclick=()=>{const t=$("manualLine").value.trim();if(t){say("ali",t);$("manualLine").value=""}};
 $("username").value=savedUsername()||"2kafadaralsat";
 listen();
@@ -72,6 +120,7 @@ function drawBroadcastScene(){
     ctx.fillStyle="#fff";ctx.font="bold 28px system-ui";ctx.fillText(host.label,x+iw/2,500);
     const line=String(host.line).slice(0,72);ctx.fillStyle="#fff";ctx.fillRect(x-25,112,iw+50,42);ctx.fillStyle="#233329";ctx.font="20px system-ui";ctx.fillText(line,x+iw/2,140);
   }
+  if(currentSpeakingHost){const hostX=currentSpeakingHost==="ali"?210:710;let level=0;if(activeMouthAnalyser){const samples=new Uint8Array(activeMouthAnalyser.frequencyBinCount);activeMouthAnalyser.getByteFrequencyData(samples);level=samples.reduce((a,b)=>a+b,0)/samples.length/255}const mx=hostX+150,my=410;ctx.fillStyle="#241512";ctx.beginPath();ctx.ellipse(mx,my,16,5+level*13,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#f0b0a2";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(mx-10,my);ctx.quadraticCurveTo(mx,my+4+level*12,mx+10,my);ctx.stroke()}
   ctx.textAlign="left";ctx.fillStyle="#ff5555";ctx.beginPath();ctx.arc(82,62,12,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.font="bold 22px system-ui";ctx.fillText("CANLI YAYIN KAYNAĞI",105,70);
 }
 function waitIce(pc){
@@ -92,10 +141,13 @@ async function startMediaPublisher(){
   $("mediaStart").disabled=true;$("mediaStatus").textContent="Mikrofon izni bekleniyor...";
   try{
     mediaStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+    mediaAudioContext=new (window.AudioContext||window.webkitAudioContext)();await mediaAudioContext.resume();
+    mediaMixDestination=mediaAudioContext.createMediaStreamDestination();
+    mediaMicSource=mediaAudioContext.createMediaStreamSource(mediaStream);mediaMicSource.connect(mediaMixDestination);
     drawBroadcastScene();
     const canvas=$("broadcastCanvas");
     mediaCanvasStream=canvas.captureStream(30);
-    const combined=new MediaStream([...mediaCanvasStream.getVideoTracks(),...mediaStream.getAudioTracks()]);
+    const combined=new MediaStream([...mediaCanvasStream.getVideoTracks(),...mediaMixDestination.stream.getAudioTracks()]);
     mediaPc=new RTCPeerConnection({iceServers:[]});
     combined.getTracks().forEach(track=>mediaPc.addTrack(track,combined));
     mediaPc.onconnectionstatechange=()=>{$("mediaStatus").textContent="WebRTC medya bağlantısı: "+mediaPc.connectionState};
@@ -122,6 +174,8 @@ async function stopMediaPublisher(){
   if(mediaPc){mediaPc.close();mediaPc=null}
   for(const stream of [mediaStream,mediaCanvasStream])if(stream)stream.getTracks().forEach(t=>t.stop());
   mediaStream=null;mediaCanvasStream=null;
+  if(mediaMicSource){try{mediaMicSource.disconnect()}catch{}mediaMicSource=null}
+  if(mediaAudioContext){try{await mediaAudioContext.close()}catch{}mediaAudioContext=null}mediaMixDestination=null;activeMouthAnalyser=null;
   if($("mediaStatus"))$("mediaStatus").textContent="Medya kaynağı kapatıldı.";
   drawBroadcastScene();
 }
