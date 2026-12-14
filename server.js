@@ -307,7 +307,7 @@ function onGift(data) {
 }
 let serverReconnectTimer = null;
 let serverReconnectAttempts = 0;
-let serverReconnectEnabled = true;
+let serverReconnectEnabled = false;
 let serverReconnectUsername = process.env.TIKTOK_USERNAME || "2kafadaralsat";
 function scheduleServerReconnect() {
   if (!serverReconnectEnabled || !serverReconnectUsername || serverReconnectTimer) return;
@@ -391,17 +391,8 @@ async function connectTikTok(username) {
     throw error;
   }
 }
-app.post("/api/tiktok/connect", async (req, res) => {
-  const ip = req.ip || req.socket.remoteAddress || "unknown";
-  if (!rateAllowed("tiktok-connect:" + ip, 3, 60_000)) return res.status(429).json({ error:"TikTok bağlantı denemesi sınırına ulaşıldı. Bir dakika sonra yeniden dene." });
-  const username = String(req.body.username || process.env.TIKTOK_USERNAME || "2kafadaralsat").trim().replace(/^@/,"");
-  if (!/^[a-zA-Z0-9._]{2,24}$/.test(username)) return res.status(400).json({ error:"Geçerli bir TikTok kullanıcı adı girin." });
-  serverReconnectEnabled = true;
-  serverReconnectUsername = username;
-  serverReconnectAttempts = 0;
-  if (serverReconnectTimer) { clearTimeout(serverReconnectTimer); serverReconnectTimer = null; }
-  try { res.json({ ok:true, status:await connectTikTok(username) }); }
-  catch (error) { res.status(502).json({ error:"TikTok LIVE bağlantısı kurulamadı. TikTok'ta herkese açık canlı yayın başlatılmış olmalı; sunucu otomatik yeniden denemeyi sürdürecek.", detail:String(error?.message || error).slice(0,300) }); }
+app.post("/api/tiktok/connect", (_req, res) => {
+  res.status(503).json({ error:"TikTok genel kullanıma açık resmî bir LIVE yorum/hediye akışı sunmuyor. Güvenilir ve yetkili bir bağlantı onaylanana kadar üçüncü taraf Webcast bağlantısı kullanılmayacak; yorum ve hediye verisi alınmıyor." });
 });
 app.post("/api/tiktok/disconnect", async (req, res) => {
   const ip = req.ip || req.socket.remoteAddress || "unknown";
@@ -455,7 +446,7 @@ app.post("/api/ai/line", async (req,res) => {
       ? "Olgun, tok sözlü, kendinden emin ve pratik zekâlı. Küçük Veli ile sıcak bir abi-kardeş atışması kurar; bazen inat eder ama küçümsemez, kırıcı olmaz. Gerektiğinde kısa ve yerinde bir araya giriş yapar."
       : "Enerjik, meraklı ve hazırcevap. Goca Ali'ye doğal biçimde 'Ali abi' diye seslenir; takılır ama saygıyı ve sıcaklığı korur.";
     const previous = db.lines.at(-1);
-    const systemPrompt = `Sen İKİ KAFADAR AI TV'nin ${host} sunucususun. KİŞİLİK: ${persona}
+    const systemPrompt = `Sen İKİ KAFADAR AI TV OMEGA'nın ${host} sunucususun. KİŞİLİK: ${persona}
 DİL: Yalnızca standart Türkiye Türkçesi. Ege şivesi ve yapay sunucu dili kullanma.
 SOHBET: İki gerçek arkadaşın aynı masadaki canlı sohbeti gibi konuş. 1-2 kısa, seslendirmeye uygun cümle kur. Önce diğer sunucunun son sözündeki belirli bir ayrıntıya cevap ver; yalnızca konuyu değiştirmek için cevap vermiş gibi yapma. Sonra gerekiyorsa yeni bir fikir ekle. Her turda soru sorma.
 DİYALOG RİTMİ: Her replikte farklı bir konuşma hamlesi seç: samimi itiraz, beklenmedik kabul, küçük bir gözlem, önceki ayrıntıya gönderme, kısa bir anı, pratik öneri, hafif takılma veya doğal konu değişimi. Aynı hamleyi arka arkaya kullanma. Her cümleyi şakaya çevirme; bazen düz ve içten konuş. Karşılıklı konuşma hissi için diğerinin söylediğini kelimesi kelimesine tekrar etme.
@@ -648,7 +639,7 @@ app.get("/api/ready", (_, res) => {
     { id: "server", label: "Uygulama sunucusu", state: "ready", detail: "API yanıt veriyor." },
     { id: "security", label: "Özel hesap güvenliği", state: adminConfigured ? "ready" : "needs-config", detail: adminConfigured ? "Uzun yönetici anahtarı tanımlı." : "OMEGA_ADMIN_TOKEN en az 32 karakter olmalı." },
     { id: "storage", label: "Kalıcı veri alanı", state: storageReady ? "ready" : "needs-config", detail: storageReady ? "Veri alanı okunabilir ve yazılabilir." : "Veri klasörü yazılamıyor; kalıcı disk ayarını kontrol et." },
-    { id: "tiktok", label: "TikTok LIVE olay bağlantısı", state: liveStatus.connected ? "ready" : liveStatus.connecting ? "waiting" : "waiting", detail: liveStatus.connected ? "Webcast bağlantısı kuruldu; olaylar geldikçe doğrulanır." : liveStatus.connecting ? "Gerçek LIVE bağlantısı deneniyor." : "TikTok'ta herkese açık LIVE başlatılmalı ve bağlantı kurulmalı." },
+    { id: "tiktok", label: "TikTok LIVE resmî yorum/hediye bağlantısı", state: "unsupported", detail: "Genel kullanıma açık resmî LIVE yorum/hediye akışı belgelenmiyor. Üçüncü taraf Webcast bağlantısı kullanılmıyor; TikTok tarafından yetkili erişim verilene kadar gerçek yorum ve hediye alınamaz." },
     { id: "ai", label: "Yapay zekâ diyaloğu", state: aiConfigured ? "ready" : "needs-config", detail: aiConfigured ? "AI uç noktası, model ve sunucu anahtarı ayarlı." : "AI_API_URL, AI_API_KEY ve AI_MODEL sunucuda ayarlanmalı." },
     { id: "tts", label: "Türkçe seslendirme", state: cloudTtsConfigured ? "ready" : localTtsConfigured ? "local" : "needs-config", detail: cloudTtsConfigured ? "Bulut TTS anahtarı tanımlı." : localTtsConfigured ? "Sunucuda yerel eSpeak NG motoru bulundu." : "Bulut TTS anahtarı veya sunucuda espeak-ng kurulumu gerekli." },
     { id: "3d-models", label: "Goca Ali ve Küçük Veli rigli 3D başlangıç modelleri", state: starterModelsPresent ? "configured" : "needs-config", detail: starterModelsPresent ? "İki GLB dosyası sunucu paketinde mevcut; tarayıcıda gerçek model yüklemesi ayrıca doğrulanmalı. Bunlar özel son görünüm tasarımları değildir." : "public/models/Goca_Ali.glb ve public/models/K_k_Veli.glb dosyaları bulunamadı." },
