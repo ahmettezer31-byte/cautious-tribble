@@ -239,7 +239,7 @@ function renderEvent(e){
   if(e.type==="gift"){
     addFeed(gifts,"🎁 <b>"+esc(e.nickname)+"</b> · "+esc(e.giftName)+" ×"+e.repeatCount+"<small>"+e.diamonds+" elmas · Gerçek TikTok hediyesi</small>");
     renderTop(e.topSupporters||[]);
-    enqueueReply({nickname:e.nickname,comment:"Gerçek hediye gönderdi: "+e.giftName+". İçten ve farklı bir teşekkür et.",viewerMemory:e.viewerMemory,eventType:"gift"},true);
+    // Hediyeler yalnızca ekranda kaydedilir; sunucuların konuşmasını kesmez ve teşekkür kuyruğu oluşturmaz.
   }
 }
 function renderTop(items){const el=$("leaderboard");if(!items.length)return;el.innerHTML=items.map((x,i)=>'<div class="event">🏆 '+(i+1)+'. <b>'+esc(x.name)+'</b><small>'+x.diamonds+' elmas · '+x.gifts+' hediye</small></div>').join("")}
@@ -255,7 +255,7 @@ async function autopilotTick(){
   const gift=m.lastGift?" Daha önce gönderdiği son hediye: "+String(m.lastGift).slice(0,40)+".":"";
   const host=hostTurn==="ali"?"Goca Ali":"Küçük Veli";
   const other=hostTurn==="ali"?"Küçük Veli":"Goca Ali";
-  const context="Şu anda cevap verecek sunucu "+host+". Diğer sunucu "+other+" dinliyor. Olay türü: "+item.eventType+". İzleyici adı: "+item.nickname+". Gerçek TikTok yorumu/olayı: "+item.comment+". Önce izleyicinin söylediğine doğrudan ve konuyla ilgili cevap ver; adıyla doğal hitap et. Ardından gerekiyorsa dinleyen sunucuya kısa bir soru veya pas at ki sohbet iki kişi arasında devam etsin. Hediye, takip veya paylaşım için kısa ve samimi teşekkür et. Yorum yoksa yorum varmış gibi davranma. Tek yanıtta yalnızca 1-3 kısa cümle kur. Standart Türkiye Türkçesi kullan; Ege şivesi kullanma. Goca Ali daha ağırbaşlı, pazarlıkçı ve kendinden emin; Küçük Veli daha hızlı, meraklı ve hazırcevap konuşsun. Tekrarlanan selamlama ve kalıplardan kaçın."+returning+last+gift+" Önceki konuşma: "+lastContext;
+  const context="Şu anda cevap verecek sunucu "+host+". Diğer sunucu "+other+" dinliyor. Olay türü: "+item.eventType+". İzleyici adı: "+item.nickname+". Gerçek TikTok yorumu/olayı: "+item.comment+". Önce izleyicinin söylediğine doğrudan ve konuyla ilgili cevap ver; adıyla doğal hitap et. Ardından gerekiyorsa dinleyen sunucuya kısa bir soru veya pas at ki sohbet iki kişi arasında devam etsin. Hediye olayı için teşekkür etme ve sohbeti bölme. Yorum yoksa yorum varmış gibi davranma. Tek yanıtta yalnızca 1-3 kısa cümle kur. Standart Türkiye Türkçesi kullan; Ege şivesi kullanma. Goca Ali daha ağırbaşlı, pazarlıkçı ve kendinden emin; Küçük Veli daha hızlı, meraklı ve hazırcevap konuşsun. Tekrarlanan selamlama ve kalıplardan kaçın."+returning+last+gift+" Önceki konuşma: "+lastContext;
   const spoke=await askAI(hostTurn,context);if(!spoke)retryReply(item);return;
   }
  }
