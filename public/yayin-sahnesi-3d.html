@@ -4,74 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080d15">
-<meta name="description" content="Goca Ali ve Küçük Veli için fotoğraf tabanlı sinematik yayın stüdyosu">
-<title>AL-SAT PEŞİNDE AI TV | Yayın Stüdyosu</title>
+<meta name="description" content="Goca Ali ve Küçük Veli gerçek zamanlı hareketli 3D yayın sahnesi">
+<title>AL-SAT PEŞİNDE AI TV | Canlı 3D Sunucular</title>
 <style>
-:root{color-scheme:dark;--gold:#d6b477;--ink:#080d15;--muted:#b7c0ca}
-*{box-sizing:border-box}
-html,body{margin:0;width:100%;min-height:100%;background:var(--ink);color:#f7f4ee;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
-body{overflow-x:hidden}
-.studio{position:relative;min-height:100svh;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 18%,#24364a 0,#111d2b 38%,#080d15 78%)}
-.ceiling{position:absolute;inset:0 0 auto;height:17%;background:linear-gradient(180deg,#060a10,#111b28 75%,transparent);z-index:-1}
-.wall{position:absolute;top:10%;left:4%;right:4%;height:48%;border:1px solid #8f744d66;background:linear-gradient(120deg,#101c2c,#1c2b3d 48%,#101a29);box-shadow:inset 0 0 90px #000b,0 0 50px #0008;z-index:-1}
-.wall:before{content:"";position:absolute;inset:5%;border:1px solid #d6b47755;background:repeating-linear-gradient(90deg,transparent 0 8.2%,#a9c6e00b 8.3% 8.45%),linear-gradient(135deg,#14243a,#0b1421)}
-.wall:after{content:"";position:absolute;inset:12% 15%;background:radial-gradient(ellipse,#28415a66,transparent 68%);filter:blur(15px)}
-.brandwall{position:absolute;z-index:1;top:19%;left:0;right:0;text-align:center;text-shadow:0 3px 22px #000}
-.brandwall strong{display:block;font-size:clamp(20px,4.4vw,54px);letter-spacing:.2em;color:#f1dfc0;font-weight:850}
-.brandwall span{display:block;margin-top:8px;font-size:clamp(9px,1.3vw,14px);letter-spacing:.42em;color:#c7a875}
-.light{position:absolute;top:7%;width:18vw;height:2px;background:#f6dfb8;box-shadow:0 0 22px 8px #e5c58b55;z-index:0}
-.light.l{left:12%;transform:rotate(9deg)}.light.r{right:12%;transform:rotate(-9deg)}
-.floor{position:absolute;left:-10%;right:-10%;bottom:-20%;height:50%;background:repeating-linear-gradient(90deg,#101923 0 2px,#1a2735 2px 4px),linear-gradient(#172231,#080c13);transform:perspective(450px) rotateX(56deg);transform-origin:top;box-shadow:0 -20px 70px #000b;z-index:-1}
-.hosts{position:relative;z-index:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(14px,4vw,58px);width:min(980px,88vw);margin:0 auto;padding-top:clamp(170px,27vh,260px);align-items:end}
-.host{position:relative;min-width:0;text-align:center;animation:hostSettle 1.4s ease-out both}
-.host:nth-child(2){animation-delay:.16s}
-.portrait{position:relative;height:clamp(250px,46vh,490px);overflow:hidden;border:1px solid #d7b77e88;border-bottom:0;border-radius:14px 14px 0 0;background:linear-gradient(145deg,#26384b,#0d1520);box-shadow:0 22px 55px #000a,inset 0 0 35px #0007}
-.portrait:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0002 0%,transparent 38%,#07101bc9 100%);pointer-events:none}
-.portrait img{width:100%;height:100%;display:block;object-fit:cover;object-position:center 24%;filter:contrast(1.04) saturate(.92);animation:cameraDrift 14s ease-in-out infinite alternate}
-.host:nth-child(2) .portrait img{animation-delay:-5s}
-.empty{position:absolute;inset:0;display:grid;place-items:center;padding:24px;color:#d9c8a9;font-size:14px;line-height:1.6}
-.host-name{position:relative;margin-top:-1px;padding:13px 8px;background:linear-gradient(180deg,#1b2939,#0c1420);border:1px solid #d6b47777;border-top:2px solid var(--gold);font-weight:900;letter-spacing:.2em;font-size:clamp(12px,1.8vw,17px);color:#f1dfc0}
-.desk{position:relative;z-index:3;width:min(1080px,94vw);height:clamp(58px,10vh,100px);margin:-2px auto 0;border:1px solid #d1ad7380;border-top:5px solid #c6a16a;border-radius:4px 4px 18px 18px;background:linear-gradient(180deg,#263344,#111a27 65%,#080d15);box-shadow:0 20px 55px #000b,inset 0 1px #ffffff22}
-.desk:before{content:"AL-SAT PEŞİNDE  •  AI TV";position:absolute;left:0;right:0;top:35%;text-align:center;color:#c9a96f;font-size:clamp(9px,1.3vw,13px);letter-spacing:.28em;font-weight:800}
-.mic{position:absolute;top:-39px;width:5px;height:42px;background:linear-gradient(90deg,#252c34,#a9b1b9,#202833);border-radius:5px;box-shadow:0 0 9px #000}
-.mic:before{content:"";position:absolute;top:-10px;left:-7px;width:19px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 25%,#b8c0c7,#222a33 70%);border:1px solid #8f9ba7}
-.mic.one{left:24%}.mic.two{right:24%}
-.topbar{position:absolute;z-index:5;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:clamp(14px,2.5vw,28px) clamp(16px,4vw,48px);background:linear-gradient(#050910d9,transparent)}
-.logo{font-size:clamp(11px,1.6vw,16px);font-weight:900;letter-spacing:.16em;color:#f0dfc2}.logo small{display:block;margin-top:5px;color:#aeb9c6;font-size:9px;letter-spacing:.3em}
-.live{border:1px solid #d6b47788;border-radius:30px;padding:8px 13px;background:#080d15bb;color:#e9d5b1;font-size:9px;letter-spacing:.13em;font-weight:800}
-.live:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#cda96c;margin-right:8px;box-shadow:0 0 10px #d6b477}
-.tools{position:relative;z-index:8;display:flex;justify-content:center;gap:10px;flex-wrap:wrap;padding:22px 16px 28px}
-.tools label,.tools a{border:1px solid #d6b47766;background:#121e2c;color:#e9d5b1;padding:10px 14px;border-radius:8px;font-size:11px;font-weight:750;text-decoration:none;cursor:pointer}
-.tools input{display:none}
-.notice{position:relative;z-index:8;text-align:center;color:#9eacbc;font-size:10px;line-height:1.5;padding:0 18px 18px}
-@keyframes cameraDrift{from{transform:scale(1.015) translateY(0)}to{transform:scale(1.07) translateY(-.8%)}}
-@keyframes hostSettle{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
-@media(max-width:620px){.wall{top:13%;left:2%;right:2%;height:48%}.brandwall{top:18%}.hosts{width:94vw;gap:10px;padding-top:24vh}.portrait{height:clamp(220px,38vh,340px)}.host-name{letter-spacing:.12em;font-size:10px;padding:11px 3px}.desk{width:98vw;height:64px}.desk:before{letter-spacing:.15em}.mic.one{left:24%}.mic.two{right:24%}.tools{padding-top:17px}}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;scroll-behavior:auto!important}}
+html,body{margin:0;min-height:100%;background:#080d15;color:#f5f1e8;font:16px system-ui,sans-serif}
+main{min-height:100svh;display:grid;place-content:center;text-align:center;padding:24px}
+p{color:#c5ced8;line-height:1.6}
+a{display:inline-block;margin-top:12px;padding:13px 18px;border-radius:10px;background:#d6b477;color:#17130d;text-decoration:none;font-weight:800}
 </style>
 </head>
 <body>
-<main class="studio">
-<div class="ceiling"></div><div class="wall"></div><div class="light l"></div><div class="light r"></div><div class="floor"></div>
-<header class="topbar"><div class="logo">AL-SAT PEŞİNDE AI TV<small>GOCA ALİ · KÜÇÜK VELİ</small></div><div class="live">STÜDYO SAHNESİ</div></header>
-<div class="brandwall"><strong>AL-SAT PEŞİNDE</strong><span>CANLI YAYIN STÜDYOSU</span></div>
-<section class="hosts" aria-label="İki sunuculu stüdyo">
-<article class="host"><div class="portrait"><img id="aliPhoto" alt="Goca Ali sunucu fotoğrafı" hidden><div class="empty" id="aliEmpty">Goca Ali fotoğrafı henüz bu telefondan yüklenmedi.<br>Fotoğraf seçerek sunucuya ekle.</div></div><div class="host-name">GOCA ALİ</div></article>
-<article class="host"><div class="portrait"><img id="veliPhoto" alt="Küçük Veli sunucu fotoğrafı" hidden><div class="empty" id="veliEmpty">Küçük Veli fotoğrafı henüz bu telefondan yüklenmedi.<br>Fotoğraf seçerek sunucuya ekle.</div></div><div class="host-name">KÜÇÜK VELİ</div></article>
-</section>
-<div class="desk"><i class="mic one"></i><i class="mic two"></i></div>
-<nav class="tools" aria-label="Sunucu fotoğrafları">
-<label>GOCA ALİ FOTOĞRAFI<input id="aliUpload" type="file" accept="image/*"></label>
-<label>KÜÇÜK VELİ FOTOĞRAFI<input id="veliUpload" type="file" accept="image/*"></label>
-<a href="/">YÖNETİM PANELİ</a>
-</nav>
-<p class="notice">Bu sahne, telefonda kayıtlı gerçek sunucu fotoğraflarını kullanır. Kamera hareketi görsel sunum efektidir; gerçek yüz, dudak ve beden animasyonu değildir.</p>
+<main>
+<h1>GOCA ALİ & KÜÇÜK VELİ</h1>
+<p>Canlı hareketli 3D sunucu sahnesi açılıyor. Bu sayfa fotoğraf yükleme ekranı değildir.</p>
+<a href="/#modelStagePanel">3D CANLI SAHNEYİ AÇ</a>
 </main>
-<script>
-const keys={ali:"omega_ali_image",veli:"omega_veli_image"};
-function show(host,data){const img=document.getElementById(host+"Photo"),empty=document.getElementById(host+"Empty");if(data){img.src=data;img.hidden=false;empty.hidden=true}else{img.removeAttribute("src");img.hidden=true;empty.hidden=false}}
-for(const host of ["ali","veli"]){try{show(host,localStorage.getItem(keys[host]))}catch{show(host,"")}
-document.getElementById(host+"Upload").addEventListener("change",async event=>{const file=event.target.files&&event.target.files[0];if(!file)return;if(!file.type.startsWith("image/")){alert("Bir fotoğraf seç.");return}if(file.size>12*1024*1024){alert("Fotoğraf en fazla 12 MB olabilir.");return}try{const bitmap=await createImageBitmap(file);const scale=Math.min(1,1400/Math.max(bitmap.width,bitmap.height));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext("2d").drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close&&bitmap.close();let data=canvas.toDataURL("image/webp",.82);if(!data.startsWith("data:image/webp"))data=canvas.toDataURL("image/jpeg",.8);localStorage.setItem(keys[host],data);show(host,data)}catch(error){alert("Fotoğraf kaydedilemedi. Daha küçük bir fotoğraf dene.")}finally{event.target.value=""}})}
-</script>
+<script>location.replace("/#modelStagePanel");</script>
 </body>
 </html>
