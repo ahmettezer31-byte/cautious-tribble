@@ -9,20 +9,23 @@ if(canvas&&status){
  try{renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true})}
  catch(error){status.textContent="Bu telefonda WebGL 3D desteği açılamadı. 2D yayın sahnesi kullanılabilir. "+(error?.message||"");renderer=null}
  if(renderer){
- renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
  renderer.setSize(960,540,false);
  renderer.outputColorSpace=THREE.SRGBColorSpace;
+ renderer.toneMapping=THREE.ACESFilmicToneMapping;
+ renderer.toneMappingExposure=1.08;
+ renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  renderer.shadowMap.enabled=true;
  const scene=new THREE.Scene();
- const camera=new THREE.PerspectiveCamera(34,16/9,.1,100);
+ const camera=new THREE.PerspectiveCamera(38,16/9,.1,120);
  const cameraTargets={wide:new THREE.Vector3(0,2.2,9.5),ali:new THREE.Vector3(-2.5,1.65,5.6),veli:new THREE.Vector3(2.5,1.65,5.6),two:new THREE.Vector3(0,1.8,7.1)};
  const lookTargets={wide:new THREE.Vector3(0,.15,0),ali:new THREE.Vector3(-1.65,.35,0),veli:new THREE.Vector3(1.65,.35,0),two:new THREE.Vector3(0,.1,0)};
  let cameraMode3d="wide",cameraLook=new THREE.Vector3(0,.15,0),cameraTarget=cameraTargets.wide.clone();camera.position.copy(cameraTarget);camera.lookAt(cameraLook);
  function setCamera(mode){if(!cameraTargets[mode])return;cameraMode3d=mode;cameraTarget.copy(cameraTargets[mode]);}
  document.querySelectorAll("[data-model-camera]").forEach(button=>button.addEventListener("click",()=>{setCamera(button.dataset.modelCamera);document.querySelectorAll("[data-model-camera]").forEach(b=>b.classList.toggle("active",b===button));const label={wide:"Genel plan",ali:"Goca Ali yakın plan",veli:"Küçük Veli yakın plan",two:"İkili çekim"};const out=document.getElementById("modelCameraStatus");if(out)out.textContent="3D kamera: "+label[cameraMode3d]}));
- const hemi=new THREE.HemisphereLight(0xffe7c0,0x24372a,2.1);scene.add(hemi);
- const key=new THREE.DirectionalLight(0xffd99a,3.1);key.position.set(-3,7,6);key.castShadow=true;scene.add(key);
- const rim=new THREE.DirectionalLight(0x9dbbff,1.4);rim.position.set(5,4,-4);scene.add(rim);
+ const hemi=new THREE.HemisphereLight(0xdce8f5,0x18212d,1.25);scene.add(hemi);
+ const key=new THREE.DirectionalLight(0xffe2c0,2.35);key.position.set(-3,7,6);key.castShadow=true;scene.add(key);
+ const rim=new THREE.DirectionalLight(0xb8d5ff,1.1);rim.position.set(5,4,-4);scene.add(rim);
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(24,18),new THREE.MeshStandardMaterial({color:0x111722,metalness:.22,roughness:.42}));
  floor.rotation.x=-Math.PI/2;floor.position.y=-1.65;floor.receiveShadow=true;scene.add(floor);
 
@@ -45,7 +48,7 @@ if(canvas&&status){
  const grad=lx.createLinearGradient(0,0,2048,768);grad.addColorStop(0,"#101d32");grad.addColorStop(.52,"#18283f");grad.addColorStop(1,"#0a1322");lx.fillStyle=grad;lx.fillRect(0,0,2048,768);
  lx.strokeStyle="rgba(210,174,112,.72)";lx.lineWidth=7;lx.strokeRect(35,35,1978,698);
  for(let i=0;i<9;i++){lx.strokeStyle="rgba(100,154,202,"+(.09+i*.012)+")";lx.lineWidth=3;lx.beginPath();lx.moveTo(90+i*220,690);lx.bezierCurveTo(250+i*180,410,390+i*150,540,540+i*150,130);lx.stroke();}
- lx.textAlign="center";lx.textBaseline="middle";lx.fillStyle="#f4dfbd";lx.font="800 116px system-ui";lx.fillText("İKİ KAFADAR",1024,320);lx.fillStyle="#d8b579";lx.font="700 72px system-ui";lx.fillText("AI TV OMEGA",1024,438);lx.fillStyle="rgba(240,244,250,.78)";lx.font="600 32px system-ui";lx.fillText("CANLI YAYIN  •  EĞLENCE  •  SOHBET",1024,555);
+ lx.textAlign="center";lx.textBaseline="middle";lx.fillStyle="#f4dfbd";lx.font="800 116px system-ui";lx.fillText("AL-SAT PEŞİNDE",1024,320);lx.fillStyle="#d8b579";lx.font="700 72px system-ui";lx.fillText("AI TV CANLI STÜDYO",1024,438);lx.fillStyle="rgba(240,244,250,.78)";lx.font="600 32px system-ui";lx.fillText("CANLI YAYIN  •  EĞLENCE  •  SOHBET",1024,555);
  const ledTexture=new THREE.CanvasTexture(led);ledTexture.colorSpace=THREE.SRGBColorSpace;
  const ledPanel=new THREE.Mesh(new THREE.PlaneGeometry(10.2,3.82),new THREE.MeshBasicMaterial({map:ledTexture}));ledPanel.position.set(0,2.25,-2.79);scene.add(ledPanel);
  // Side screens and illuminated framing.
@@ -58,11 +61,11 @@ if(canvas&&status){
  // Presenter chairs with restrained finishes.
  for(const x of [-1.68,1.68]){const seat=new THREE.MeshStandardMaterial({color:x<0?0x263b50:0x343b49,roughness:.7});box3(scene,seat,[x,-.35,-.28],[1.05,1.55,.25]);box3(scene,seat,[x,-1.03,-.25],[1.12,.18,.92]);for(const dx of [-.42,.42])box3(scene,trim,[x+dx,-1.28,-.25],[.08,.62,.08]);for(const dz of [-.35,.35])box3(scene,trim,[x,-1.28,-.25+dz],[.08,.62,.08]);}
  // Softbox key lights and subtle rim lighting.
- for(const x of [-4.2,0,4.2]){box3(scene,black,[x,4.35,.1],[1.18,.08,.48]);const light=new THREE.PointLight(0xffd9a2,18,7,2);light.position.set(x,3.9,.25);scene.add(light);const panel=new THREE.Mesh(new THREE.PlaneGeometry(.95,.3),new THREE.MeshBasicMaterial({color:0xffe7c3}));panel.position.set(x,4.29,.1);scene.add(panel);}
+ for(const x of [-4.2,0,4.2]){box3(scene,black,[x,4.35,.1],[1.18,.08,.48]);const light=new THREE.PointLight(0xffe5c8,8,8,2);light.position.set(x,3.9,.25);scene.add(light);const panel=new THREE.Mesh(new THREE.PlaneGeometry(.95,.3),new THREE.MeshBasicMaterial({color:0xffe7c3}));panel.position.set(x,4.29,.1);scene.add(panel);}
  for(const x of [-7.2,7.2]){box3(scene,trim,[x,1.25,.0],[.12,4.5,.12]);const strip=new THREE.MeshStandardMaterial({color:0x9bc5e8,emissive:0x35648c,emissiveIntensity:1.8});box3(scene,strip,[x+.08,1.5,.08],[.035,3.8,.04]);}
  // Discreet broadcast camera silhouettes at the far edges.
  for(const x of [-7.6,7.6]){box3(scene,black,[x,-.35,2.65],[.52,.78,.55]);cyl3(scene,trim,[x,-.08,2.65],.12,.12,.35);box3(scene,black,[x,.18,2.65],[.5,.28,.65]);ball3(scene,glass,[x,.18,2.98],[.13,.13,.1]);}
- const faceFill=new THREE.DirectionalLight(0xffe5c0,1.45);faceFill.position.set(0,2.8,7);scene.add(faceFill);
+ const faceFill=new THREE.DirectionalLight(0xffe9d5,1.05);faceFill.position.set(0,2.8,7);scene.add(faceFill);
 
  const loader=new GLTFLoader(),slots={ali:null,veli:null},mixers=[];
  const poseState={ali:"ready",veli:"ready"},blinkState={ali:{next:2.4,phase:0},veli:{next:3.1,phase:0}};
@@ -421,7 +424,7 @@ if(canvas&&status){
  function resizeStage(){
   const width=Math.max(1,Math.floor(stage.clientWidth||canvas.clientWidth||960));
   const height=Math.max(1,Math.round(width*9/16));
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
   renderer.setSize(width,height,false);
   camera.aspect=width/height;
   camera.updateProjectionMatrix();
