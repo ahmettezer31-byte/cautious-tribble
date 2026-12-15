@@ -341,13 +341,10 @@ if(canvas&&status){
    pivot.rotation.y=THREE.MathUtils.damp(pivot.rotation.y,talking?side*.035*Math.sin(t*2+p.phase+index):0,5,dt);
   });
  }
- // Always render two 3D hosts immediately; uploaded rigged GLB files replace these stand-ins.
- for(const name of ["ali","veli"]){
-  const procedural=makeFallbackCharacter(name);
-  slots[name]={group:procedural.group,mixer:null,clips:[],activeAction:null,activeClip:"procedural idle",procedural};
- }
- status.textContent="Tam 3D çiftlik stüdyosu hazır: iki hareketli 3D sunucu, ahşap stüdyo, masa, mikrofonlar, koltuklar, ışıklar, pencereler ve çiftlik dekoru.";
- const diag=document.getElementById("modelDiagnostics");if(diag)diag.textContent="Goca Ali ve Küçük Veli: tam gövdeli prosedürel 3D karakterler · 3D çiftlik stüdyosu, masa, mikrofon, koltuk, ışık ve dekor · konuşma, dinleme, bakış, nefes, göz kırpma ve kol animasyonları etkin";
+ // No cartoon/procedural stand-ins: only the supplied realistic rigged GLB hosts may appear.
+ slots.ali=null; slots.veli=null;
+ status.textContent="Fotogerçekçi Goca Ali ve Küçük Veli modelleri yükleniyor...";
+ const diag=document.getElementById("modelDiagnostics");if(diag)diag.textContent="Yalnızca gerçek rigli GLB sunucular kullanılacak. Yedek çizim karakteri gösterilmeyecek.";
  const modelDbName="omega-character-models";
  function openModelDb(){
   return new Promise((resolve,reject)=>{
@@ -419,7 +416,7 @@ if(canvas&&status){
   const loaded=Object.values(slots).filter(Boolean).length;
   if(loaded)status.textContent=loaded+" gerçek rigli 3D karakter modeli hazır.";
  });
- const empty=document.createElement("div");empty.className="empty-model";empty.textContent="3D sahne hazır: Goca Ali ve Küçük Veli hareketli prosedürel karakterlerle gösteriliyor. Kendi rigli GLB modellerin yüklendiğinde otomatik değiştirilir.";stage.append(empty);
+ const empty=document.createElement("div");empty.className="empty-model";empty.textContent="Gerçek sinema kalitesindeki Goca Ali ve Küçük Veli modelleri yükleniyor. Çizim veya plastik yedek karakter kullanılmayacak.";stage.append(empty);
  const clock=new THREE.Clock();
  function resizeStage(){
   const width=Math.max(1,Math.floor(stage.clientWidth||canvas.clientWidth||960));
