@@ -1239,6 +1239,83 @@ app.get("/api/brain/scripts", (_, res) => {
   res.set("Cache-Control", "no-store");
   res.json({ count: scripts.length, scripts });
 });
+
+// MHR production operations: episode plans and a transparent, human-reviewed queue.
+function ensureMhrProduction() {
+  db.mhrProduction ||= { episodePlans: [], queue: [] };
+  db.mhrProduction.episodePlans ||= [];
+  db.mhrProduction.queue ||= [];
+  return db.mhrProduction;
+}
+const MHR_QUEUE_STATES = new Set(["draft", "human_review", "ready_for_recording", "rendering", "render_failed", "ready_for_publish"]);
+app.get("/api/production/overview", (_, res) => {
+  const production = ensureMhrProduction();
+  const counts = Object.fromEntries([...MHR_QUEUE_STATES].map(state => [state, production.queue.filter(item => item.status === state).length]));
+  res.set("Cache-Control", "no-store");
+  res.json({
+    queue: production.queue.slice(-30).reverse(),
+    queueCounts: counts,
+    episodePlans: production.episodePlans.slice(-10).reverse(),
+    capabilities: { localPlanning: true, persistentStorage: !!databasePool && persistenceReady && !persistenceError, rendering: false, externalPublishing: false, liveBroadcast: false },
+    note: "Planlama ve kuyruk kayıtları yerel uygulama iş akışıdır. Video render veya dış platform paylaşımı yapıldığı anlamına gelmez."
+  });
+});
+app.post("/api/production/episode-plan", (req, res) => {
+  const production = ensureMhrProduction();
+  const title = safeTaskText(req.body?.title || "MHR AI TV Günlük Programı", 100);
+  const topic = safeTaskText(req.body?.topic || "Goca Ali ve Küçük Veli'nin güncel macerası", 180);
+  const duration = Math.min(30, Math.max(5, Number(req.body?.durationMinutes) || 10));
+  const plan = {
+    id: cryptoRandom(), title, topic, durationMinutes: duration,
+    hosts: ["Goca Ali", "Küçük Veli"],
+    segments: [
+      { order: 1, name: "Açılış", minutes: 1, purpose: "İki sunucunun izleyiciyi karşılaması ve konuyu tanıtması." },
+      { order: 2, name: "Ana konu", minutes: Math.max(2, Math.round(duration * 0.45)), purpose: topic },
+      { order: 3, name: "Karşılıklı değerlendirme", minutes: Math.max(1, Math.round(duration * 0.25)), purpose: "İki karakterin farklı görüşleri, soru-cevap ve mizah." },
+      { order: 4, name: "Kapanış", minutes: 1, purpose: "Kısa özet ve sonraki programa davet." }
+    ],
+    status: "draft", createdAt: new Date().toISOString(),
+    note: "Bu bir yayın taslağıdır; gerçek video veya yayın oluşturulmadı."
+  };
+  production.episodePlans.push(plan);
+  production.episodePlans = production.episodePlans.slice(-100);
+  save(); recordEvent("mhr_episode_plan_created", { planId: plan.id, title: plan.title });
+  res.status(201).json({ ok: true, plan });
+});
+app.post("/api/production/queue", (req, res) => {
+  const production = ensureMhrProduction();
+  const action = String(req.body?.action || "");
+  if (action === "enqueue_script") {
+    const scriptId = String(req.body?.scriptId || "").slice(0, 80);
+    const script = (db.brain?.scriptLibrary || []).find(item => String(item.id) === scriptId);
+    if (!script) return res.status(404).json({ error: "Skeç arşivde bulunamadı." });
+    const existing = production.queue.find(item => item.scriptId === scriptId);
+    if (existing) return res.json({ ok: true, duplicate: true, item: existing });
+    const item = { id: cryptoRandom(), scriptId, title: safeTaskText(script.title, 120), topic: safeTaskText(script.topic, 160), status: "draft", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), note: "İnsan incelemesi bekliyor." };
+    production.queue.push(item); production.queue = production.queue.slice(-200);
+    save(); recordEvent("mhr_production_queued", { queueId: item.id, scriptId });
+    return res.status(201).json({ ok: true, item });
+  }
+  if (action === "set_status") {
+    const id = String(req.body?.id || "").slice(0, 80);
+    const status = String(req.body?.status || "");
+    if (!MHR_QUEUE_STATES.has(status)) return res.status(400).json({ error: "Geçersiz üretim durumu." });
+    const item = production.queue.find(entry => entry.id === id);
+    if (!item) return res.status(404).json({ error: "Üretim kuyruğu kaydı bulunamadı." });
+    const allowed = {
+      draft: ["human_review"], human_review: ["draft", "ready_for_recording"],
+      ready_for_recording: ["human_review", "rendering"], rendering: ["render_failed", "ready_for_publish"],
+      render_failed: ["rendering", "ready_for_recording"], ready_for_publish: ["human_review"]
+    };
+    if (!(allowed[item.status] || []).includes(status)) return res.status(409).json({ error: "Bu durum geçişine izin verilmiyor." });
+    item.status = status; item.updatedAt = new Date().toISOString();
+    item.note = status === "ready_for_publish" ? "Video çıktısı için doğrulama ve dış platformda ayrıca kullanıcı onayı gerekir." : "Durum kullanıcı tarafından güncellendi.";
+    save(); recordEvent("mhr_production_status_changed", { queueId: id, status });
+    return res.json({ ok: true, item });
+  }
+  return res.status(400).json({ error: "Bilinmeyen üretim kuyruğu işlemi." });
+});
+
 app.get("/api/show-memory", (_, res) => {
   const memory = db.showMemory || { turns: [], topics: [] };
   res.set("Cache-Control", "no-store");
