@@ -248,6 +248,63 @@ function renderEvent(e){
 }
 function renderTop(items){const el=$("leaderboard");if(!items.length)return;el.innerHTML=items.map((x,i)=>'<div class="event">🏆 '+(i+1)+'. <b>'+esc(x.name)+'</b><small>'+x.diamonds+' elmas · '+x.gifts+' hediye</small></div>').join("")}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+let omegaWatchdogTimer=null,omegaWatchdogFailures=0,omegaWatchdogBusy=false;
+function paintWatchdog(items,summary){
+ const target=$("watchdogChecks");if(!target)return;
+ target.replaceChildren();
+ for(const item of items){
+  const row=document.createElement("div");row.className="event";
+  const heading=document.createElement("strong");heading.textContent=(item.ok?"● ":"● ")+item.label+" · "+(item.ok?"NORMAL":"SORUN");
+  heading.style.color=item.ok?"#9de0a7":"#ff9a8e";
+  const detail=document.createElement("small");detail.textContent=item.detail;
+  row.append(heading,detail);target.append(row);
+ }
+ const status=$("watchdogStatus");if(status)status.textContent=summary;
+}
+async function runOmegaWatchdog(){
+ if(omegaWatchdogBusy)return;
+ omegaWatchdogBusy=true;
+ const items=[];
+ try{
+  if(!navigator.onLine)throw new Error("Telefon internet bağlantısı çevrimdışı görünüyor.");
+  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),8000);
+  let health,ready,tts;
+  try{
+   const responses=await Promise.all([
+    fetch("/api/health",{cache:"no-store",signal:controller.signal,credentials:"same-origin"}),
+    fetch("/api/ready",{cache:"no-store",signal:controller.signal,credentials:"same-origin"}),
+    fetch("/api/tts/status",{cache:"no-store",signal:controller.signal,credentials:"same-origin"})
+   ]);
+   health=responses[0];ready=responses[1];tts=responses[2];
+  }finally{clearTimeout(timeout)}
+  if(!health.ok)throw new Error("Uygulama sağlık kontrolü HTTP "+health.status);
+  if(!ready.ok)throw new Error("Hazırlık kontrolü HTTP "+ready.status);
+  const [healthData,readyData,ttsData]=await Promise.all([health.json(),ready.json(),tts.json()]);
+  items.push({label:"Uygulama sunucusu",ok:healthData.ok===true,detail:healthData.ok===true?"Sunucu sağlık uç noktası yanıt veriyor.":"Sunucu sağlık yanıtı beklenen durumda değil."});
+  const checks=Array.isArray(readyData.checks)?readyData.checks:[];
+  for(const id of ["storage","ai","tts","3d-models","media","rtmp","tiktok"]){
+   const check=checks.find(x=>x.id===id);if(!check)continue;
+   const ok=["ready","local"].includes(check.state)||(id==="media"&&check.state==="configured");
+   items.push({label:check.label,ok,detail:check.detail});
+  }
+  items.push({label:"Ses motoru",ok:ttsData.ready===true,detail:ttsData.detail||ttsData.provider||"Ses motoru durumu alınamadı."});
+  omegaWatchdogFailures=0;
+  paintWatchdog(items,"Son otomatik kontrol: "+new Date().toLocaleTimeString("tr-TR")+" · "+items.filter(x=>x.ok).length+"/"+items.length+" kontrol olumlu. Ayar bulunması canlı yayının başladığını kanıtlamaz.");
+ }catch(error){
+  omegaWatchdogFailures++;
+  paintWatchdog([{label:"Bağlantı denetimi",ok:false,detail:error.name==="AbortError"?"Sunucu 8 saniye içinde yanıt vermedi.":"Kontrol başarısız: "+(error.message||"bilinmeyen hata")}],
+   "Otomatik denetim başarısız. "+Math.min(omegaWatchdogFailures,6)+" numaralı yeniden deneme döngüsü; bağlantı gelince tekrar kontrol edilecek.");
+ }finally{
+  omegaWatchdogBusy=false;
+ }
+}
+function startOmegaWatchdog(){
+ if(omegaWatchdogTimer)clearInterval(omegaWatchdogTimer);
+ runOmegaWatchdog();
+ omegaWatchdogTimer=setInterval(runOmegaWatchdog,45000);
+}
+window.addEventListener("online",()=>{const status=$("watchdogStatus");if(status)status.textContent="İnternet geri geldi. Sistem kontrolleri yenileniyor...";runOmegaWatchdog()});
+window.addEventListener("offline",()=>paintWatchdog([{label:"Telefon internet bağlantısı",ok:false,detail:"Cihaz çevrimdışı. Gerçek yorum, AI ve yayın bağlantıları kullanılamaz."}],"İnternet bağlantısı bekleniyor."));
 const OMEGA_SHOW_SEGMENTS = [
   { title:"Günün sohbeti", direction:"Günlük hayattan bir gözlem seç. İki arkadaşın doğal sohbeti gibi ilerle; küçük bir fikir ayrılığı ve samimi bir mizah kullan." },
   { title:"Merak köşesi", direction:"Bilim, teknoloji veya genel kültürden doğrulanabilir, zamansız bir merak konusu aç. Emin olmadığın bilgi veya rakam uydurma." },
@@ -373,7 +430,7 @@ async function bootStudio(){
   fetch("/api/tts/status").then(r=>r.json()).then(s=>{$("voiceStatus").textContent=s.ready?(s.provider==="local-espeak-ng"?"Sunucu Türkçe ses motoru hazır. Ali ve Veli ayrı tonlarda konuşur; yayın sesi WebRTC ses kanalına eklenir.":"Bulut TTS motoru hazır: "+s.model):(s.detail||"Ses motoru hazır değil; sunucu TTS ayarlarını kontrol et.")}).catch(()=>{$("voiceStatus").textContent="Ses motoru durumu alınamadı."});
   fetch("/api/status").then(r=>r.json()).then(s=>{setStatus(s);renderTop(s.topSupporters||[]);if(!autoTimer&&!autoPaused){startAutopilot();$("autoToggle").textContent="OTOPİLOTU DURAKLAT"}}).catch(()=>{});
   fetch("/api/events").then(r=>r.json()).then(items=>items.reverse().forEach(renderEvent)).catch(()=>{});
-  refreshReadiness();setInterval(refreshReadiness,30000);renderDailyShowPlan();setInterval(renderDailyShowPlan,30000);
+  refreshReadiness();setInterval(refreshReadiness,30000);startOmegaWatchdog();renderDailyShowPlan();setInterval(renderDailyShowPlan,30000);
   refreshBroadcastStatus();setInterval(refreshBroadcastStatus,10000);
 }
 $("logoutStudio").onclick=async()=>{try{await fetch("/api/logout",{method:"POST",credentials:"same-origin"});}finally{window.location.reload()}};
