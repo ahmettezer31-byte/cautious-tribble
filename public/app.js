@@ -657,20 +657,20 @@ function drawBroadcastScene(){
   // Prefer the real Three.js scene for outgoing video whenever both rigged hosts are loaded.
   const stage3d=window.Omega3D;
   const stageCanvas=stage3d?.getCanvas?.();
-  if(stageCanvas&&stage3d?.hasModel?.("ali")&&stage3d?.hasModel?.("veli")){
+  if(stageCanvas){
     try{
       ctx.drawImage(stageCanvas,0,0,w,h);
       const top=ctx.createLinearGradient(0,0,0,115);
       top.addColorStop(0,"rgba(3,7,13,.78)");top.addColorStop(1,"rgba(3,7,13,0)");
       ctx.fillStyle=top;ctx.fillRect(0,0,w,115);
       ctx.textAlign="left";ctx.fillStyle="#e9d1a5";ctx.font="700 22px system-ui";
-      ctx.fillText("AL-SAT PEŞİNDE AI TV",48,48);
+      ctx.fillText("MHR AI TV",48,48);
       ctx.fillStyle="#fff";ctx.font="600 13px system-ui";ctx.fillText("GOCA ALİ  •  KÜÇÜK VELİ",50,72);
       const bottom=ctx.createLinearGradient(0,h-105,0,h);
       bottom.addColorStop(0,"rgba(3,7,13,0)");bottom.addColorStop(1,"rgba(3,7,13,.88)");
       ctx.fillStyle=bottom;ctx.fillRect(0,h-105,w,105);
       ctx.textAlign="center";ctx.fillStyle="#f2dfbd";ctx.font="700 18px Georgia,serif";
-      ctx.fillText("İKİ KAFADAR • CANLI STÜDYO",w/2,h-28);
+      ctx.fillText("MHR AI TV • CANLI STÜDYO",w/2,h-28);
       ctx.textAlign="left";ctx.fillStyle="#e9d1a5";ctx.font="700 12px system-ui";ctx.fillText("STÜDYO YAYINI",64,104);
       ctx.fillStyle="#d95757";ctx.beginPath();ctx.arc(46,100,5,0,Math.PI*2);ctx.fill();
       return;
@@ -705,6 +705,80 @@ function drawBroadcastScene(){
 }
 document.querySelectorAll(".camera-choice").forEach(button=>button.addEventListener("click",()=>{cameraMode=button.dataset.camera;window.Omega3D?.setCamera?.(cameraMode);document.querySelectorAll(".camera-choice").forEach(x=>x.classList.toggle("active",x===button));const labels={wide:"Genel stüdyo planı",ali:"Goca Ali yakın planı",veli:"Küçük Veli yakın planı"};$("cameraStatus").textContent=labels[cameraMode]+" seçildi. Seçim yayın görüntüsüne uygulanır.";drawBroadcastScene()}));
 $("studioLights").onclick=()=>{studioLightsOn=!studioLightsOn;$("studioLights").textContent=studioLightsOn?"IŞIKLARI KAPAT":"IŞIKLARI AÇ";$("cameraStatus").textContent=studioLightsOn?"Stüdyo ışıkları açık.":"Stüdyo ışıkları kapalı.";drawBroadcastScene()};
+let localRecorder=null,localRecorderChunks=[],localRecordMicStream=null,localRecordCanvasStream=null,localRecordObjectUrl="";
+async function startLocalRecording(){
+ if(localRecorder&&localRecorder.state==="recording")return;
+ if(mediaPc)throw new Error("Canlı aktarım açıkken ayrı kayıt başlatılamaz. Önce canlı aktarımı durdur.");
+ if(!window.MediaRecorder)throw new Error("Bu tarayıcı yerel WebM video kaydını desteklemiyor. Güncel Chrome veya Edge kullan.");
+ const canvas=$("broadcastCanvas");
+ if(!canvas)throw new Error("Yayın sahnesi bulunamadı.");
+ $("recordStart").disabled=true;
+ $("recordStatus").textContent="Kayıt hazırlanıyor. Mikrofon izni istenebilir...";
+ try{
+  if(!mediaAudioContext||mediaAudioContext.state==="closed")mediaAudioContext=new (window.AudioContext||window.webkitAudioContext)();
+  await mediaAudioContext.resume();
+  if(!mediaMixDestination)mediaMixDestination=mediaAudioContext.createMediaStreamDestination();
+  let micReady=false;
+  try{
+   localRecordMicStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+   mediaMicSource=mediaAudioContext.createMediaStreamSource(localRecordMicStream);
+   mediaMicSource.connect(mediaMixDestination);micReady=true;
+  }catch(error){
+   localRecordMicStream=null;
+  }
+  drawBroadcastScene();
+  localRecordCanvasStream=canvas.captureStream(30);
+  const tracks=[...localRecordCanvasStream.getVideoTracks(),...mediaMixDestination.stream.getAudioTracks()];
+  const stream=new MediaStream(tracks);
+  const supported=["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"].find(type=>MediaRecorder.isTypeSupported(type));
+  localRecorderChunks=[];
+  localRecorder=new MediaRecorder(stream,supported?{mimeType:supported}:{});
+  localRecorder.ondataavailable=event=>{if(event.data&&event.data.size)localRecorderChunks.push(event.data)};
+  localRecorder.onerror=event=>{$("recordStatus").textContent="Video kaydı hatası: "+(event.error?.message||"bilinmeyen hata")};
+  localRecorder.onstop=()=>{
+   const type=localRecorder?.mimeType||"video/webm";
+   const blob=new Blob(localRecorderChunks,{type});
+   if(localRecordObjectUrl)URL.revokeObjectURL(localRecordObjectUrl);
+   localRecordObjectUrl=URL.createObjectURL(blob);
+   const link=$("recordDownload");
+   link.href=localRecordObjectUrl;
+   link.download="mhr-ai-tv-"+new Date().toISOString().replace(/[:.]/g,"-")+".webm";
+   link.textContent="VİDEOYU İNDİR ("+(blob.size/1024/1024).toFixed(1)+" MB)";
+   link.hidden=!blob.size;
+   $("recordStatus").textContent=blob.size?"Kayıt tamamlandı. Video bu cihazda hazır; indirme bağlantısına dokun.":"Kayıt dosyası boş oluştu. Tarayıcı izinlerini ve sahne görüntüsünü kontrol et.";
+   $("recordStart").disabled=false;$("recordStop").disabled=true;
+   localRecordCanvasStream?.getTracks().forEach(track=>track.stop());localRecordCanvasStream=null;
+   localRecordMicStream?.getTracks().forEach(track=>track.stop());localRecordMicStream=null;
+   if(mediaMicSource){try{mediaMicSource.disconnect()}catch{}mediaMicSource=null}
+   if(mediaAudioContext&&mediaAudioContext.state!=="closed")void mediaAudioContext.close();
+   mediaAudioContext=null;mediaMixDestination=null;activeMouthAnalyser=null;localRecorder=null;
+   void releaseStudioWakeLock();
+  };
+  localRecorder.start(1000);
+  $("recordStop").disabled=false;
+  $("recordStatus").textContent=micReady?"Kayıt sürüyor: hareketli 3D sahne, sunucu konuşmaları ve mikrofon sesi kaydediliyor.":"Kayıt sürüyor: hareketli 3D sahne ve sunucu konuşmaları kaydediliyor. Mikrofon izni verilmedi.";
+  void requestStudioWakeLock();
+  const paint=()=>{if(!localRecorder||localRecorder.state!=="recording")return;drawBroadcastScene();drawFrame=requestAnimationFrame(paint)};
+  drawFrame=requestAnimationFrame(paint);
+ }catch(error){
+  $("recordStatus").textContent=error.message||"Yerel video kaydı başlatılamadı.";
+  $("recordStart").disabled=false;$("recordStop").disabled=true;
+  localRecordCanvasStream?.getTracks().forEach(track=>track.stop());localRecordCanvasStream=null;
+  localRecordMicStream?.getTracks().forEach(track=>track.stop());localRecordMicStream=null;
+  if(mediaAudioContext&&mediaAudioContext.state!=="closed")void mediaAudioContext.close();
+  mediaAudioContext=null;mediaMixDestination=null;mediaMicSource=null;
+ }
+}
+function stopLocalRecording(){
+ if(!localRecorder||localRecorder.state!=="recording")return;
+ if(currentSpeechAudio)stopCurrentSpeech();
+ if(drawFrame)cancelAnimationFrame(drawFrame);drawFrame=0;
+ $("recordStatus").textContent="Video dosyası tamamlanıyor...";
+ $("recordStop").disabled=true;
+ localRecorder.stop();
+}
+$("recordStart")?.addEventListener("click",()=>void startLocalRecording());
+$("recordStop")?.addEventListener("click",stopLocalRecording);
 function waitIce(pc){
   if(pc.iceGatheringState==="complete")return Promise.resolve();
   return new Promise(resolve=>{
