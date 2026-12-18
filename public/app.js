@@ -411,6 +411,28 @@ let mediaPc=null, mediaStream=null, mediaCanvasStream=null, mediaResourceUrl="",
 function drawBroadcastScene(){
   const canvas=$("broadcastCanvas");if(!canvas)return;
   const ctx=canvas.getContext("2d"),w=canvas.width,h=canvas.height,t=performance.now()/1000;
+  // Prefer the real Three.js scene for outgoing video whenever both rigged hosts are loaded.
+  const stage3d=window.Omega3D;
+  const stageCanvas=stage3d?.getCanvas?.();
+  if(stageCanvas&&stage3d?.hasModel?.("ali")&&stage3d?.hasModel?.("veli")){
+    try{
+      ctx.drawImage(stageCanvas,0,0,w,h);
+      const top=ctx.createLinearGradient(0,0,0,115);
+      top.addColorStop(0,"rgba(3,7,13,.78)");top.addColorStop(1,"rgba(3,7,13,0)");
+      ctx.fillStyle=top;ctx.fillRect(0,0,w,115);
+      ctx.textAlign="left";ctx.fillStyle="#e9d1a5";ctx.font="700 22px system-ui";
+      ctx.fillText("AL-SAT PEŞİNDE AI TV",48,48);
+      ctx.fillStyle="#fff";ctx.font="600 13px system-ui";ctx.fillText("GOCA ALİ  •  KÜÇÜK VELİ",50,72);
+      const bottom=ctx.createLinearGradient(0,h-105,0,h);
+      bottom.addColorStop(0,"rgba(3,7,13,0)");bottom.addColorStop(1,"rgba(3,7,13,.88)");
+      ctx.fillStyle=bottom;ctx.fillRect(0,h-105,w,105);
+      ctx.textAlign="center";ctx.fillStyle="#f2dfbd";ctx.font="700 18px Georgia,serif";
+      ctx.fillText("İKİ KAFADAR • CANLI STÜDYO",w/2,h-28);
+      ctx.textAlign="left";ctx.fillStyle="#e9d1a5";ctx.font="700 12px system-ui";ctx.fillText("STÜDYO YAYINI",64,104);
+      ctx.fillStyle="#d95757";ctx.beginPath();ctx.arc(46,100,5,0,Math.PI*2);ctx.fill();
+      return;
+    }catch(error){console.warn("3D yayın görüntüsü alınamadı, güvenli stüdyo yedeğine dönülüyor.",error)}
+  }
   const bg=ctx.createLinearGradient(0,0,0,h);bg.addColorStop(0,"#090e18");bg.addColorStop(.55,"#182433");bg.addColorStop(1,"#05080d");ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
   const wall=ctx.createLinearGradient(0,70,0,540);wall.addColorStop(0,"#1c2a3b");wall.addColorStop(1,"#080d15");ctx.fillStyle=wall;ctx.fillRect(0,70,w,470);
   ctx.strokeStyle="rgba(211,174,111,.45)";ctx.lineWidth=2;ctx.strokeRect(55,100,w-110,385);
