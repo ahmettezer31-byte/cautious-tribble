@@ -1093,6 +1093,26 @@ app.post("/api/brain/plan", (req, res) => {
   recordEvent("brain_plan_created", { date: plan.date, taskCount: plan.tasks.length });
   res.status(201).json({ ok: true, plan });
 });
+app.get("/api/brain/scripts", (_, res) => {
+  const scripts = (db.brain?.scriptLibrary || []).slice(-30).reverse().map(item => ({
+    id: String(item.id || ""),
+    createdAt: item.createdAt || null,
+    title: String(item.title || "İsimsiz skeç").slice(0, 120),
+    topic: String(item.topic || "").slice(0, 160),
+    durationSeconds: Number(item.durationSeconds || 45),
+    format: String(item.format || "Dikey kısa skeç"),
+    scene: String(item.scene || "").slice(0, 500),
+    hook: String(item.hook || "").slice(0, 300),
+    lines: Array.isArray(item.lines) ? item.lines.slice(0, 20).map(line => ({
+      speaker: String(line.speaker || "").slice(0, 40),
+      text: String(line.text || "").slice(0, 500)
+    })) : [],
+    ending: String(item.ending || "").slice(0, 300),
+    note: String(item.note || "").slice(0, 300)
+  }));
+  res.set("Cache-Control", "no-store");
+  res.json({ count: scripts.length, scripts });
+});
 app.get("/api/show-memory", (_, res) => {
   const memory = db.showMemory || { turns: [], topics: [] };
   res.set("Cache-Control", "no-store");
