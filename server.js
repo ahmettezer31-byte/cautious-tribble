@@ -1247,8 +1247,9 @@ function ensureMhrProduction() {
   db.mhrProduction.queue ||= [];
   return db.mhrProduction;
 }
-const MHR_QUEUE_STATES = new Set(["draft", "human_review", "ready_for_recording", "rendering", "render_failed", "ready_for_publish"]);
-app.get("/api/production/overview", (_, res) => {
+const MHR_QUEUE_STATES = new Set(["draft", "human_review", "ready_for_recording"]);
+app.get("/api/production/overview", (req, res) => {
+  if (!validAdminSession(req)) return res.status(401).json({ error: "Özel stüdyo kilitli. Önce yönetici girişi yap." });
   const production = ensureMhrProduction();
   const counts = Object.fromEntries([...MHR_QUEUE_STATES].map(state => [state, production.queue.filter(item => item.status === state).length]));
   res.set("Cache-Control", "no-store");
@@ -1257,10 +1258,13 @@ app.get("/api/production/overview", (_, res) => {
     queueCounts: counts,
     episodePlans: production.episodePlans.slice(-10).reverse(),
     capabilities: { localPlanning: true, persistentStorage: !!databasePool && persistenceReady && !persistenceError, rendering: false, externalPublishing: false, liveBroadcast: false },
-    note: "Planlama ve kuyruk kayıtları yerel uygulama iş akışıdır. Video render veya dış platform paylaşımı yapıldığı anlamına gelmez."
+    note: "Bu merkez yalnızca plan ve çekim hazırlığı yönetir. Video render, yayın ve dış platform paylaşımı henüz bağlı değildir."
   });
 });
 app.post("/api/production/episode-plan", (req, res) => {
+  if (!validAdminSession(req)) return res.status(401).json({ error: "Özel stüdyo kilitli. Önce yönetici girişi yap." });
+  const ip = req.ip || req.socket.remoteAddress || "unknown";
+  if (!rateAllowed("mhr-episode-plan:" + ip, 10, 60_000)) return res.status(429).json({ error: "Bölüm planı oluşturma sınırına ulaşıldı. Bir dakika sonra yeniden dene." });
   const production = ensureMhrProduction();
   const title = safeTaskText(req.body?.title || "MHR AI TV Günlük Programı", 100);
   const topic = safeTaskText(req.body?.topic || "Goca Ali ve Küçük Veli'nin güncel macerası", 180);
@@ -1268,12 +1272,17 @@ app.post("/api/production/episode-plan", (req, res) => {
   const plan = {
     id: cryptoRandom(), title, topic, durationMinutes: duration,
     hosts: ["Goca Ali", "Küçük Veli"],
-    segments: [
-      { order: 1, name: "Açılış", minutes: 1, purpose: "İki sunucunun izleyiciyi karşılaması ve konuyu tanıtması." },
-      { order: 2, name: "Ana konu", minutes: Math.max(2, Math.round(duration * 0.45)), purpose: topic },
-      { order: 3, name: "Karşılıklı değerlendirme", minutes: Math.max(1, Math.round(duration * 0.25)), purpose: "İki karakterin farklı görüşleri, soru-cevap ve mizah." },
-      { order: 4, name: "Kapanış", minutes: 1, purpose: "Kısa özet ve sonraki programa davet." }
-    ],
+    segments: (() => {
+      const middle = duration - 2;
+      const mainMinutes = Math.max(1, Math.round(middle * 0.6));
+      const discussionMinutes = middle - mainMinutes;
+      return [
+        { order: 1, name: "Açılış", minutes: 1, purpose: "İki sunucunun izleyiciyi karşılaması ve konuyu tanıtması." },
+        { order: 2, name: "Ana konu", minutes: mainMinutes, purpose: topic },
+        { order: 3, name: "Karşılıklı değerlendirme", minutes: discussionMinutes, purpose: "İki karakterin farklı görüşleri, soru-cevap ve mizah." },
+        { order: 4, name: "Kapanış", minutes: 1, purpose: "Kısa özet ve sonraki programa davet." }
+      ];
+    })(),
     status: "draft", createdAt: new Date().toISOString(),
     note: "Bu bir yayın taslağıdır; gerçek video veya yayın oluşturulmadı."
   };
@@ -1283,6 +1292,9 @@ app.post("/api/production/episode-plan", (req, res) => {
   res.status(201).json({ ok: true, plan });
 });
 app.post("/api/production/queue", (req, res) => {
+  if (!validAdminSession(req)) return res.status(401).json({ error: "Özel stüdyo kilitli. Önce yönetici girişi yap." });
+  const ip = req.ip || req.socket.remoteAddress || "unknown";
+  if (!rateAllowed("mhr-production-queue:" + ip, 30, 60_000)) return res.status(429).json({ error: "Üretim kuyruğu işlem sınırına ulaşıldı. Bir dakika sonra yeniden dene." });
   const production = ensureMhrProduction();
   const action = String(req.body?.action || "");
   if (action === "enqueue_script") {
@@ -1303,13 +1315,13 @@ app.post("/api/production/queue", (req, res) => {
     const item = production.queue.find(entry => entry.id === id);
     if (!item) return res.status(404).json({ error: "Üretim kuyruğu kaydı bulunamadı." });
     const allowed = {
-      draft: ["human_review"], human_review: ["draft", "ready_for_recording"],
-      ready_for_recording: ["human_review", "rendering"], rendering: ["render_failed", "ready_for_publish"],
-      render_failed: ["rendering", "ready_for_recording"], ready_for_publish: ["human_review"]
+      draft: ["human_review"],
+      human_review: ["draft", "ready_for_recording"],
+      ready_for_recording: ["human_review"]
     };
     if (!(allowed[item.status] || []).includes(status)) return res.status(409).json({ error: "Bu durum geçişine izin verilmiyor." });
     item.status = status; item.updatedAt = new Date().toISOString();
-    item.note = status === "ready_for_publish" ? "Video çıktısı için doğrulama ve dış platformda ayrıca kullanıcı onayı gerekir." : "Durum kullanıcı tarafından güncellendi.";
+    item.note = status === "ready_for_recording" ? "Çekim metni onaylandı. Video dosyası henüz üretilmedi." : "Durum yönetici tarafından güncellendi.";
     save(); recordEvent("mhr_production_status_changed", { queueId: id, status });
     return res.json({ ok: true, item });
   }
