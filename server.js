@@ -38,7 +38,7 @@ const load = () => {
   catch { return { lines: [], events: [], gifts: {}, dailyGifts: {}, viewers: {}, showMemory: { turns: [], topics: [] }, sessionStartedAt: null }; }
 };
 let db = load();
-db.lines ||= []; db.events ||= []; db.gifts ||= {}; db.dailyGifts ||= {}; db.viewers ||= {}; db.showMemory ||= { turns: [], topics: [] }; db.showMemory ||= { turns: [], topics: [] };
+db.lines ||= []; db.events ||= []; db.gifts ||= {}; db.dailyGifts ||= {}; db.viewers ||= {}; db.showMemory ||= { turns: [], topics: [] };
 const save = () => {
   const serialized = JSON.stringify(db);
   try {
@@ -861,6 +861,23 @@ app.get("/api/ready", (_, res) => {
   res.json({ ok: true, checkedAt: new Date().toISOString(), readyForLive, readyForUnattended, checks });
 });
 app.get("/api/integrations/jotform/status", (_, res) => res.json({ configured: String(process.env.JOTFORM_WEBHOOK_SECRET || "").length >= 32 && !!process.env.JOTFORM_TASK_FORM_ID, taskFormConfigured: !!process.env.JOTFORM_TASK_FORM_ID, queued: (db.integrationJobs || []).filter(job => job.status === "pending_review").length, totalReceived: (db.integrationJobs || []).length, note: "Görevler yalnızca kuyruğa alınır; otomatik yürütme henüz etkin değildir." }));
+app.get("/api/show-memory", (_, res) => {
+  const memory = db.showMemory || { turns: [], topics: [] };
+  res.set("Cache-Control", "no-store");
+  res.json({
+    updatedAt: memory.updatedAt || null,
+    turnCount: (memory.turns || []).length,
+    recentTurns: (memory.turns || []).slice(-8).map(turn => ({
+      host: String(turn.host || "").slice(0, 30),
+      text: String(turn.text || "").slice(0, 240),
+      at: turn.at || null
+    })),
+    recurringTopics: (memory.topics || []).slice(0, 10).map(item => ({
+      topic: String(item.topic || "").slice(0, 40),
+      count: Number(item.count || 0)
+    }))
+  });
+});
 app.get("/api/health", (_, res) => {
   const memory = process.memoryUsage();
   res.set("Cache-Control", "no-store");
