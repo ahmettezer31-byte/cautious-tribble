@@ -1233,7 +1233,8 @@ app.get("/api/brain/scripts", (_, res) => {
       text: String(line.text || "").slice(0, 500)
     })) : [],
     ending: String(item.ending || "").slice(0, 300),
-    note: String(item.note || "").slice(0, 300)
+    note: String(item.note || "").slice(0, 300),
+    quality: db.brain?.scriptQuality?.[String(item.id || "")] || null
   }));
   res.set("Cache-Control", "no-store");
   res.json({ count: scripts.length, scripts });
