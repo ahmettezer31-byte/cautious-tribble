@@ -71,6 +71,72 @@ function pruneSeen(map, ttlMs) { const now=Date.now(); for (const [key,at] of ma
 
 app.use(express.json({ limit: "1mb" }));
 app.use(express.static(path.join(__dirname, "public")));
+/*
+ * Jotform inbound bridge.
+ * This endpoint is intentionally outside the admin-cookie middleware but
+ * requires a separate server-side secret and an allow-listed task form.
+ * It only queues sanitized task metadata; it never executes arbitrary code.
+ */
+function readJotformValue(payload, names) {
+  const wanted = new Set(names.map(name => name.toLocaleLowerCase("tr")));
+  const found = [];
+  const walk = (value, depth = 0) => {
+    if (!value || typeof value !== "object" || depth > 5) return;
+    for (const [key, item] of Object.entries(value)) {
+      if (wanted.has(String(key).toLocaleLowerCase("tr"))) {
+        const candidate = item && typeof item === "object"
+          ? (item.answer ?? item.text ?? item.value ?? item.prettyFormat ?? "")
+          : item;
+        if (typeof candidate === "string" || typeof candidate === "number") found.push(String(candidate));
+      }
+      if (item && typeof item === "object") walk(item, depth + 1);
+    }
+  };
+  walk(payload);
+  return found.find(value => value.trim())?.trim() || "";
+}
+function safeTaskText(value, max = 500) {
+  return String(value || "").replace(/[<>\\u0000-\\u001f\\u007f]/g, " ").replace(/\\s+/g, " ").trim().slice(0, max);
+}
+app.post("/api/integrations/jotform/webhook", (req, res) => {
+  const expected = process.env.JOTFORM_WEBHOOK_SECRET || "";
+  const supplied = String(req.get("x-omega-webhook-secret") || "").trim();
+  if (expected.length < 32 || !safeSecretEqual(supplied, expected)) {
+    return res.status(401).json({ error: "Jotform webhook kimliği doğrulanamadı." });
+  }
+  const allowedForm = String(process.env.JOTFORM_TASK_FORM_ID || "");
+  const formId = String(req.body?.formID || req.body?.formId || req.body?.form_id || "");
+  if (!allowedForm || formId !== allowedForm) {
+    return res.status(403).json({ error: "Bu Jotform formu OMEGA görev köprüsü için yetkilendirilmemiş." });
+  }
+  const submissionId = String(req.body?.submissionID || req.body?.submissionId || req.body?.submission_id || "").slice(0, 80);
+  if (!submissionId) return res.status(400).json({ error: "Jotform submissionID alanı eksik." });
+  db.integrationJobs ||= [];
+  const existing = db.integrationJobs.find(job => job.source === "jotform" && job.submissionId === submissionId);
+  if (existing) return res.status(200).json({ ok: true, duplicate: true, jobId: existing.id, status: existing.status });
+  const title = safeTaskText(readJotformValue(req.body, ["task", "görev", "title", "başlık", "task title", "görev adı"]), 120) || "Jotform görevi";
+  const instruction = safeTaskText(readJotformValue(req.body, ["instruction", "talimat", "description", "açıklama", "request", "istek"]), 500);
+  const category = safeTaskText(readJotformValue(req.body, ["category", "kategori", "task type", "görev türü"]), 50) || "manual_review";
+  const priority = safeTaskText(readJotformValue(req.body, ["priority", "öncelik"]), 20) || "normal";
+  const job = {
+    id: cryptoRandom(),
+    source: "jotform",
+    formId,
+    submissionId,
+    title,
+    instruction,
+    category,
+    priority,
+    status: "pending_review",
+    receivedAt: new Date().toISOString()
+  };
+  db.integrationJobs.push(job);
+  if (db.integrationJobs.length > 500) db.integrationJobs = db.integrationJobs.slice(-500);
+  save();
+  recordEvent("integration_job_received", { source: "jotform", jobId: job.id, title: job.title, status: job.status });
+  return res.status(202).json({ ok: true, accepted: true, jobId: job.id, status: job.status });
+});
+
 
 // Private studio session. The shared secret is read only from server environment;
 // the browser receives an HttpOnly cookie, never the secret in page storage.
@@ -674,6 +740,7 @@ app.get("/api/ready", (_, res) => {
   res.set("Cache-Control", "no-store");
   res.json({ ok: true, checkedAt: new Date().toISOString(), readyForLive, readyForUnattended, checks });
 });
+app.get("/api/integrations/jotform/status", (_, res) => res.json({ configured: String(process.env.JOTFORM_WEBHOOK_SECRET || "").length >= 32 && !!process.env.JOTFORM_TASK_FORM_ID, taskFormConfigured: !!process.env.JOTFORM_TASK_FORM_ID, queued: (db.integrationJobs || []).filter(job => job.status === "pending_review").length, totalReceived: (db.integrationJobs || []).length, note: "Görevler yalnızca kuyruğa alınır; otomatik yürütme henüz etkin değildir." }));
 app.get("/api/health", (_, res) => {
   const memory = process.memoryUsage();
   res.set("Cache-Control", "no-store");
