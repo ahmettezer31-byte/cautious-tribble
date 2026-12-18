@@ -896,13 +896,38 @@ function runOmegaBrainTask(task) {
     return { kind: "content_idea", title: "Bugünün program konusu", topic, outline: ["Goca Ali konuyu kendinden emin biçimde açar.", "Küçük Veli beklenmedik bir soru sorar.", "İkili konuyu günlük hayattan komik bir örnekle tartışır.", "İzleyiciye kısa bir soru yöneltip bölümü kapatırlar."], note: "Konu taslağı yerel kurallarla hazırlandı; gerçek izleyici verisi kullanılmadı." };
   }
   if (task.category === "script") {
-    const topic = recentTopics[0] || fallbackTopic;
-    return { kind: "script_draft", title: "Goca Ali ve Küçük Veli mini skeç taslağı", topic, lines: [
-      { speaker: "Goca Ali", text: "Veli, bugün pazarlıkta herkes fiyatı duyuyor da kimse ne aldığını dinlemiyor." },
-      { speaker: "Küçük Veli", text: "O zaman önce malı anlatalım Ali abi, fiyatı en son söyleyelim." },
-      { speaker: "Goca Ali", text: "Ben de onu diyorum. Sen geçen gün çuvalı görmeden pazarlık ettin." },
-      { speaker: "Küçük Veli", text: "Çuvalı görmedim ama fiyatı görünce içindeki malı tahmin ettim!" }
-    ], note: "Bu kısa taslak otomatik üretilmiş yerel örnektir; yayınlanmamıştır." };
+    const seeds = [
+      { topic: "Pazarlıkta yanlış anlaşılan fiyat", title: "Etiketin Altındaki Büyük Sır", setup: "Ali, pazarda duyduğu fiyatın çok uygun olduğunu söyler.", turn: "Veli fiyatın kilogram mı, çuval mı olduğunu sorgular.", payoff: "Ali'nin bütün hesabı birim karışıklığı yüzünden altüst olur." },
+      { topic: "Köy yolunda kaybolan traktör anahtarı", title: "Anahtar Kimde?", setup: "Ali traktörü çalıştırmaya hazırlanır ama anahtarı bulamaz.", turn: "Veli anahtarı bulduğunu söyler fakat neyin anahtarı olduğunu açıklamaz.", payoff: "Anahtarın traktöre değil, çay tenekesine ait olduğu anlaşılır." },
+      { topic: "İnternetten alınan mucizevi yem", title: "Bir Avuçla Bir Ton", setup: "Veli, internette gördüğü yem ilanını büyük fırsat sanır.", turn: "Ali ilandaki küçük yazıları okumaya çalışır.", payoff: "Bir ton yem değil, bir tonluk çuvalın fotoğrafı satılıyordur." },
+      { topic: "Çiftlikte tasarruf hesabı", title: "En Ucuz Pahalıya Geldi", setup: "Ali en ucuz malzemeyi alarak tasarruf yaptığını anlatır.", turn: "Veli tamir ve taşıma masraflarını tek tek sayar.", payoff: "Ali tasarruf ettiğini sandığı paranın üç katını harcadığını fark eder." },
+      { topic: "Telefonla yapılan hayvan pazarlığı", title: "Telefondaki Dana", setup: "Ali telefonda çok iri bir dana için anlaşmaya yaklaşır.", turn: "Veli satıcıdan danayı kameraya çevirmesini ister.", payoff: "Kamerada dana yerine satıcının iri terliği görünür." }
+    ];
+    const dayNumber = Math.floor(Date.parse(omegaIstanbulDate() + "T00:00:00Z") / 86400000);
+    const seed = seeds[((dayNumber % seeds.length) + seeds.length) % seeds.length];
+    const topic = seed.topic;
+    const lines = [
+      { speaker: "Goca Ali", text: "Veli, bugün sana öyle bir fırsat anlatacağım ki insan duyunca cüzdanını kendi açar." },
+      { speaker: "Küçük Veli", text: "Cüzdanı açarım Ali abi de, önce fırsat mı geliyor, masraf mı?" },
+      { speaker: "Goca Ali", text: seed.setup },
+      { speaker: "Küçük Veli", text: seed.turn },
+      { speaker: "Goca Ali", text: "Sen her şeye bir soru buluyorsun. Bir kere de benim hesabıma güven." },
+      { speaker: "Küçük Veli", text: "Geçen hesabına güvendim, hesap makinesi benden özür diledi." },
+      { speaker: "Goca Ali", text: seed.payoff },
+      { speaker: "Küçük Veli", text: "Demek ki pazarlıkta önce göz açık olacak, sonra ağız." },
+      { speaker: "Goca Ali", text: "Doğru dedin. Bu işte en pahalı şey, düşünmeden evet demek!" }
+    ];
+    return {
+      kind: "script_draft", title: seed.title, topic,
+      durationSeconds: 45, format: "Dikey kısa skeç", language: "Standart Türkiye Türkçesi",
+      characters: ["Goca Ali", "Küçük Veli"],
+      scene: "İki kafadar çiftlik stüdyosundaki masada karşılıklı konuşur. Kamera genel plandan Ali'ye, ardından Veli'ye geçer; finalde ikili çekim.",
+      direction: ["0-5 sn: Goca Ali iddialı giriş yapar.", "5-25 sn: Küçük Veli sorularıyla pazarlığı karıştırır.", "25-38 sn: Yanlış anlaşılma ortaya çıkar.", "38-45 sn: İkili kısa ve net bir espriyle bitirir."],
+      hook: "Ali'nin bulduğu fırsat gerçekten fırsat mı?",
+      lines,
+      ending: "İzleyiciye: Siz olsanız bu pazarlığa girer miydiniz?",
+      note: "Senaryo yerel şablon motoruyla üretildi; gerçek üretken AI kullanılmadı ve hiçbir platformda yayınlanmadı."
+    };
   }
   if (task.category === "operations") {
     return { kind: "system_audit", checks: [
@@ -930,6 +955,11 @@ function executeOmegaBrainPlan() {
     task.startedAt = new Date().toISOString();
     try {
       task.result = runOmegaBrainTask(task);
+      if (task.category === "script" && task.result?.kind === "script_draft") {
+        db.brain.scriptLibrary ||= [];
+        db.brain.scriptLibrary.push({ id: task.id, createdAt: new Date().toISOString(), ...task.result });
+        db.brain.scriptLibrary = db.brain.scriptLibrary.slice(-100);
+      }
       task.status = "completed";
       task.completedAt = new Date().toISOString();
       results.push(task);
