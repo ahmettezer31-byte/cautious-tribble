@@ -83,7 +83,12 @@
  function renderResult(parent,result){
   if(!result)return;
   if(result.topic)addText(parent,"p","Konu: "+result.topic);
+  if(result.durationSeconds)addText(parent,"p","Süre: "+result.durationSeconds+" saniye · "+(result.format||""));
+  if(result.scene)addText(parent,"p","Sahne: "+result.scene);
+  if(result.hook)addText(parent,"p","Açılış kancası: "+result.hook);
+  if(result.direction)for(const item of result.direction)addText(parent,"p",item);
   if(result.lines)for(const line of result.lines)addText(parent,"p",line.speaker+": "+line.text);
+  if(result.ending)addText(parent,"p",result.ending);
   if(result.outline)for(const line of result.outline)addText(parent,"p","• "+line);
   if(result.caption)addText(parent,"p","Paylaşım metni: "+result.caption);
   if(result.checks)for(const check of result.checks)addText(parent,"p",(check.ok?"✓ ":"! ")+check.name+": "+check.detail);
