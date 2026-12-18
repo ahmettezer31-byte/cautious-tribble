@@ -509,7 +509,7 @@ function setupOmegaControlTower(){
  if(window.omegaControlTowerReady)return;window.omegaControlTowerReady=true;
  $("omegaSaveProgram")?.addEventListener("click",async()=>{
   const button=$("omegaSaveProgram");button.disabled=true;
-  try{await omegaControlPost({action:"set_program",program:$("omegaProgram").value});$("omegaControlStatus").textContent="Program türü kaydedildi. Günlük akış metinleri bu seçime göre yönetilecek."}
+  try{const program=$("omegaProgram").value;await omegaControlPost({action:"set_program",program});omegaControlState.program=program;renderDailyShowPlan();$("omegaControlStatus").textContent="Program türü kaydedildi. Günlük yayın akışı "+(OMEGA_PROGRAM_NAMES[program]||program)+" formatına geçti."}
   catch(e){$("omegaControlStatus").textContent=e.message}finally{button.disabled=false}
  });
  $("omegaSaveMood")?.addEventListener("click",async()=>{
