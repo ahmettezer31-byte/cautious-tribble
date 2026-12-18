@@ -20,6 +20,8 @@
 </section>
 <section class="panel"><h3>SİSTEM DURUMU</h3><p class="hint">AI ses, TikTok bağlantısı, medya sunucusu ve RTMP hazırlığını ayrı ayrı kontrol et.</p><div class="controls"><a class="button-link" href="/sistem-durumu.html">CANLI SİSTEM KONTROLÜNÜ AÇ</a></div></section>
 <section class="panel" id="omegaBrainPanel"><h3>MHR BRAIN · MERKEZİ YÖNETİM</h3><p class="hint">Günlük görevleri planlar, hafıza ve sistem durumunu izler. Harici paylaşım, canlı yayın başlatma ve ücretli işlemler otomatik yapılmaz; onay ve gerçek bağlantı gerekir.</p><p id="omegaBrainStatus" class="status">Merkezi yönetim yükleniyor...</p><div class="controls"><button id="omegaBrainRefresh" type="button">GÜNLÜK PLANI YENİLE</button><button id="omegaBrainExecute" type="button">GÖREVLERİ ÇALIŞTIR</button></div><div id="omegaBrainTasks" class="feed"><p class="empty">Görevler yükleniyor...</p></div></section>
+<section class="panel" id="mhrScriptArchive"><h3>MHR SCRIPT VAULT · SKEÇ ARŞİVİ</h3><p class="hint">MHR BRAIN tarafından oluşturulan kısa skeçler burada kalıcı arşivlenir. Replikleri gözden geçirip çekim metni olarak kullanabilirsin.</p><div class="controls"><button id="mhrScriptsRefresh" type="button">ARŞİVİ YENİLE</button><span id="mhrScriptsStatus" class="status">Arşiv yükleniyor...</span></div><div id="mhrScriptsList" class="mhr-script-list"><p class="empty">Kayıtlı skeç aranıyor...</p></div></section>
+
 <section class="panel" id="omegaControlTower">
 <h3>MHR INFINITY · MERKEZİ KONTROL KULESİ</h3>
 <p class="hint">Program türünü, stüdyo ışığını, karakter ifadelerini ve yayın çizelgesini tek merkezden yönet. Buradaki paylaşım kayıtları yalnızca taslaktır; otomatik gönderim yapılmaz.</p>
@@ -178,4 +180,43 @@
  });
  load();window.setInterval(load,30000);
 })();
-</script><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script src="/app.js"></script><script type="module" src="/3d-stage.js"></script></body></html>
+</script>
+<script>
+(()=>{
+ const list=document.getElementById("mhrScriptsList");
+ const status=document.getElementById("mhrScriptsStatus");
+ const refresh=document.getElementById("mhrScriptsRefresh");
+ if(!list||!status||!refresh)return;
+ const el=(tag,text,cls)=>{const node=document.createElement(tag);if(cls)node.className=cls;node.textContent=String(text??"");return node;};
+ async function load(){
+  refresh.disabled=true;status.textContent="Arşiv kontrol ediliyor...";
+  try{
+   const response=await fetch("/api/brain/scripts",{cache:"no-store"});
+   if(!response.ok)throw new Error("Arşiv alınamadı.");
+   const data=await response.json();list.replaceChildren();
+   status.textContent=(data.count||0)+" kayıtlı skeç";
+   if(!data.scripts?.length){list.append(el("p","Henüz skeç arşivi yok. MHR BRAIN içinden görevleri çalıştırınca ilk skeç kaydedilir.","empty"));return;}
+   for(const script of data.scripts){
+    const card=document.createElement("article");card.className="mhr-script-card";
+    const heading=el("h4",script.title);card.append(heading);
+    card.append(el("small",(script.topic||"Konu belirtilmedi")+" · "+script.durationSeconds+" saniye · "+(script.createdAt?new Date(script.createdAt).toLocaleString("tr-TR"):"Tarih yok"),"hint"));
+    if(script.scene)card.append(el("p","Sahne: "+script.scene));
+    if(script.hook)card.append(el("p","Açılış: "+script.hook));
+    const dialogue=document.createElement("div");dialogue.className="mhr-script-dialogue";
+    for(const line of script.lines||[]){const row=el("p",line.speaker+": "+line.text);dialogue.append(row);}
+    card.append(dialogue);
+    if(script.ending)card.append(el("p","Final: "+script.ending));
+    const copy=el("button","SKEÇ METNİNİ KOPYALA");copy.type="button";copy.className="secondary";
+    copy.addEventListener("click",async()=>{
+     const text=[script.title,script.topic,script.scene,script.hook,...(script.lines||[]).map(line=>line.speaker+": "+line.text),script.ending].filter(Boolean).join("\n\n");
+     try{await navigator.clipboard.writeText(text);status.textContent="Skeç metni kopyalandı.";}catch{status.textContent="Kopyalama engellendi; metni seçerek kopyalayabilirsin.";}
+    });
+    card.append(copy);list.append(card);
+   }
+  }catch(error){status.textContent=error.message;}
+  finally{refresh.disabled=false;}
+ }
+ refresh.addEventListener("click",load);load();window.setInterval(load,60000);
+})();
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script src="/app.js"></script><script type="module" src="/3d-stage.js"></script></body></html>
