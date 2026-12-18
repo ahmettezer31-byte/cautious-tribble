@@ -96,7 +96,7 @@ function readJotformValue(payload, names) {
   return found.find(value => value.trim())?.trim() || "";
 }
 function safeTaskText(value, max = 500) {
-  return String(value || "").replace(/[<>\\u0000-\\u001f\\u007f]/g, " ").replace(/\\s+/g, " ").trim().slice(0, max);
+  return String(value || "").replace(/[<>\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 }
 app.post("/api/integrations/jotform/webhook", (req, res) => {
   const expected = process.env.JOTFORM_WEBHOOK_SECRET || "";
