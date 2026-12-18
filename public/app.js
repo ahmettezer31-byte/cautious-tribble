@@ -575,6 +575,36 @@ $("unlockStudio").onclick=async()=>{
 };
 fetch("/api/status",{credentials:"same-origin"}).then(r=>{if(r.ok)return bootStudio();$("studioLockStatus").textContent="Stüdyo kilitli. Sunucuda tanımlı OMEGA_ADMIN_TOKEN anahtarını gir."}).catch(()=>{$("studioLockStatus").textContent="Sunucuya ulaşılamadı. Dağıtımın çalıştığını kontrol et."});
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
+let mhrInstallPrompt=null;
+const mhrInstallButton=$("installMhrApp");
+const mhrInstallStatus=$("installMhrStatus");
+function mhrIsInstalled(){
+ return window.matchMedia?.("(display-mode: standalone)").matches || navigator.standalone===true;
+}
+if(mhrInstallButton&&mhrInstallStatus){
+ if(mhrIsInstalled()){mhrInstallButton.hidden=true;mhrInstallStatus.textContent="MHR AI TV bu cihaza uygulama olarak kurulmuş."}
+ window.addEventListener("beforeinstallprompt",event=>{
+  event.preventDefault();mhrInstallPrompt=event;
+  mhrInstallButton.textContent="MHR AI TV'Yİ KUR";
+  mhrInstallStatus.textContent="Kurulum hazır. Düğmeye dokun.";
+ });
+ mhrInstallButton.addEventListener("click",async()=>{
+  if(mhrIsInstalled()){mhrInstallButton.hidden=true;mhrInstallStatus.textContent="Uygulama zaten kurulu.";return}
+  if(!mhrInstallPrompt){
+   mhrInstallStatus.textContent=/Android/i.test(navigator.userAgent)
+    ?"Chrome menüsü ⋮ > Ana ekrana ekle veya Uygulamayı yükle yolunu kullan."
+    :"Chrome/Edge menüsü > Uygulamayı yükle veya Bu siteyi uygulama olarak yükle yolunu kullan.";
+   return;
+  }
+  const prompt=mhrInstallPrompt;mhrInstallPrompt=null;
+  await prompt.prompt();
+  const choice=await prompt.userChoice;
+  mhrInstallStatus.textContent=choice?.outcome==="accepted"?"Kurulum başlatıldı.":"Kurulum ertelendi; istediğinde tekrar deneyebilirsin.";
+ });
+ window.addEventListener("appinstalled",()=>{
+  mhrInstallButton.hidden=true;mhrInstallStatus.textContent="MHR AI TV bu cihaza kuruldu.";
+ });
+}
 const FIVE_HOUR_MS=5*60*60*1000;
 const FIVE_HOUR_STORAGE_KEY="omega_five_hour_broadcast_started_at";
 let fiveHourTimer=null;
