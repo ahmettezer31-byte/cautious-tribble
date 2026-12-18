@@ -38,7 +38,7 @@ const load = () => {
   catch { return { lines: [], events: [], gifts: {}, dailyGifts: {}, viewers: {}, showMemory: { turns: [], topics: [] }, sessionStartedAt: null }; }
 };
 let db = load();
-db.lines ||= []; db.events ||= []; db.gifts ||= {}; db.dailyGifts ||= {}; db.viewers ||= {}; db.showMemory ||= { turns: [], topics: [] };
+db.lines ||= []; db.events ||= []; db.gifts ||= {}; db.dailyGifts ||= {}; db.viewers ||= {}; db.showMemory ||= { turns: [], topics: [] }; db.showMemory ||= { turns: [], topics: [] };
 const save = () => {
   const serialized = JSON.stringify(db);
   try {
@@ -70,7 +70,7 @@ async function initializePersistence() {
   const result = await databasePool.query("SELECT payload FROM omega_state WHERE state_key = $1 LIMIT 1", ["main"]);
   if (result.rows[0]?.payload && typeof result.rows[0].payload === "object") {
     db = { lines: [], events: [], gifts: {}, dailyGifts: {}, viewers: {}, sessionStartedAt: null, ...result.rows[0].payload };
-    db.lines ||= []; db.events ||= []; db.gifts ||= {}; db.dailyGifts ||= {}; db.viewers ||= {};
+    db.lines ||= []; db.events ||= []; db.gifts ||= {}; db.dailyGifts ||= {}; db.viewers ||= {}; db.showMemory ||= { turns: [], topics: [] };
     console.log("OMEGA geçmişi Neon PostgreSQL üzerinden yüklendi.");
   } else {
     await databasePool.query(
@@ -527,8 +527,8 @@ app.post("/api/tiktok/disconnect", async (req, res) => {
 });
 function updateShowMemory(host, text, at = new Date().toISOString()) {
   db.showMemory ||= { turns: [], topics: [] };
-  const stop = new Set("abi acaba ancak ad aynı az bazı belki ben benim beri böyle bu bunun da daha de diye dolayı en gibi göre için ile ise kadar ki kim mi mı mu mü nasıl ne neden o olan olarak önce sonra sen seni siz şu şey veya ve ya yani yine çok çünkü fakat her hiç kendi kez nerede nereye niçin niye hangi kaç tüm var yok bir iki üç ama bugün dün yarın şimdi konu mesele iş insan insanlar herkes zaman yer taraf fikir örnek".split(/\\s+/));
-  const words = normalize(text).filter(word => word.length >= 3 && !stop.has(word) && !/^\\d+$/.test(word));
+  const stop = new Set("abi acaba ancak ad aynı az bazı belki ben benim beri böyle bu bunun da daha de diye dolayı en gibi göre için ile ise kadar ki kim mi mı mu mü nasıl ne neden o olan olarak önce sonra sen seni siz şu şey veya ve ya yani yine çok çünkü fakat her hiç kendi kez nerede nereye niçin niye hangi kaç tüm var yok bir iki üç ama bugün dün yarın şimdi konu mesele iş insan insanlar herkes zaman yer taraf fikir örnek".split(/\s+/));
+  const words = normalize(text).filter(word => word.length >= 3 && !stop.has(word) && !/^\d+$/.test(word));
   const counts = new Map((db.showMemory.topics || []).map(item => [item.topic, Number(item.count || 0)]));
   for (const word of new Set(words)) counts.set(word, (counts.get(word) || 0) + 1);
   db.showMemory.topics = [...counts.entries()]
