@@ -493,8 +493,8 @@ async function loadOmegaControlTower(){
  try{
   const response=await fetch("/api/omega/control",{cache:"no-store",credentials:"same-origin"});
   if(!response.ok)throw new Error(response.status===401?"Özel stüdyo oturumu gerekli.":"Kontrol kulesi verileri alınamadı.");
-  const data=await response.json();omegaControlState.schedule=data.schedule||[];omegaControlState.drafts=data.drafts||[];
-  $("omegaProgram").value=data.program||"sohbet";$("omegaMood").value=data.studioMood||"warm";
+  const data=await response.json();omegaControlState.program=data.program||"sohbet";omegaControlState.schedule=data.schedule||[];omegaControlState.drafts=data.drafts||[];
+  $("omegaProgram").value=omegaControlState.program;$("omegaMood").value=data.studioMood||"warm";window.Omega3D?.setStudioMood?.(data.studioMood||"warm");renderDailyShowPlan();
   renderOmegaSchedule();renderOmegaDrafts(data.drafts||[]);
   const m=data.metrics||{};
   $("omegaAnalyticsStatus").textContent="Gerçek kayıtlar · "+(m.today||"bugün")+" · Platform dışı tahmin yok.";
