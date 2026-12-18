@@ -104,3 +104,25 @@ Gerçek insan anatomisi, rig, animasyon ve konuşma yüz şekilleri için ücret
 - Kaynak proje MIT, MakeHuman taban karakter varlıkları CC0 1.0 lisanslıdır.
 
 Not: İlk GLB modelleri GitHub Actions tarafından üretilmiş ve `public/models/` dizinine otomatik eklenmiştir. Özel görünüm için modeller daha sonra ayrıca özelleştirilebilir.
+
+## Jotform OMEGA yönetim entegrasyonu
+
+Jotform uygulaması içerik talepleri, görev kayıtları, ajan yönetimi, maliyet ve kalite kayıtları için yönetim katmanıdır. OMEGA Render servisi medya/oturum API'sini, GitHub ise kaynak kodu ve sürüm geçmişini barındırır.
+
+### Şu anki gerçek durum
+
+- Jotform OMEGA portalı ve Mert, Vildan, Hande ajan bağlantıları mevcuttur.
+- Jotform ile Render arasında doğrulanmış, çalışan bir webhook/API köprüsü henüz yapılandırılmış değildir.
+- Jotform ajanlarının birbirini otomatik çağırdığı veya 3D üretim, TTS, FFmpeg ve TikTok yayını başlattığı varsayılmaz.
+- Jotform destek sayfası uygulamaya eklenmiştir. ChatGPT üzerinden kaydedilen ürün geri bildirimi, Jotform insan destek talebi değildir.
+- TikTok'un resmî ve yetkili yorum/hediye API bağlantısı doğrulanmadığı için üçüncü taraf Webcast bağlantısı devre dışıdır; /api/tiktok/connect güvenli biçimde 503 döndürür. Gerçek yorumlar taklit edilmez.
+
+### Köprü kurulurken zorunlu güvenlik şartları
+
+1. Jotform webhook/API özelliğinin hesap ve plan üzerinde gerçekten kullanılabildiği doğrulanmalı.
+2. Gelen istekler sağlayıcının desteklediği imza doğrulaması veya güçlü, döndürülebilir sunucu sırrı ile doğrulanmalı. Doğrulanamayan istekler reddedilmeli.
+3. Tekrarlanan olaylar idempotency anahtarıyla tekilleştirilmeli; başarısız işler sınırlı tekrar denemeli ve hata kuyruğuna alınmalı.
+4. Jotform form alanları, tablolar, URL parametreleri, GitHub ve sohbet içine API anahtarı veya yayın anahtarı konulmamalı. Sırlar yalnızca Render Environment/Secret alanlarında tutulmalı.
+5. Bağlantı, gerçek test olayı ve sunucu yanıtı kayda alınana kadar durum "TEST EDİLMEDİ" kalmalı.
+
+Bu bölüm mimari ve güvenlik gereksinimlerini açıklar; çalışan entegrasyonun kurulduğu anlamına gelmez.
