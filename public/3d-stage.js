@@ -436,7 +436,7 @@ if(canvas&&status){
   const loaded=Object.values(slots).filter(Boolean).length;
   if(loaded)status.textContent=loaded+" animasyonlu 3D sunucu hazır. Prosedürel modeller aktif; özel GLB modelleri yüklenirse bunların yerini alır.";
  });
- const empty=document.createElement("div");empty.className="empty-model";empty.textContent="Ücretsiz animasyonlu 3D sunucular hazırlanıyor...";stage.append(empty);
+ // Prosedürel karakterler hazır olduğundan bekleme katmanı gösterilmez.
  const clock=new THREE.Clock();
  function resizeStage(){
   const width=Math.max(1,Math.floor(stage.clientWidth||canvas.clientWidth||960));
