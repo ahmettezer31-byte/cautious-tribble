@@ -363,7 +363,8 @@ app.get("/api/omega/control", (_, res) => {
       youtubeLiveChat: "not_connected",
       publishing: "approval_and_platform_connection_required",
       mediaServerConfigured: !!(process.env.MEDIAMTX_PUBLIC_URL && process.env.MEDIAMTX_PUBLISH_USER && process.env.MEDIAMTX_PUBLISH_PASSWORD),
-      generativeAIConfigured: !!(process.env.GEMINI_API_KEY || (process.env.AI_API_URL && process.env.AI_API_KEY && process.env.AI_MODEL)),\n      generativeAIProvider: process.env.GEMINI_API_KEY ? "google-gemini" : (process.env.AI_API_URL && process.env.AI_API_KEY && process.env.AI_MODEL) ? "custom" : "offline"
+      generativeAIConfigured: !!(process.env.GEMINI_API_KEY || (process.env.AI_API_URL && process.env.AI_API_KEY && process.env.AI_MODEL)),
+      generativeAIProvider: process.env.GEMINI_API_KEY ? "google-gemini" : (process.env.AI_API_URL && process.env.AI_API_KEY && process.env.AI_MODEL) ? "custom" : "offline"
     },
     policy: { freeOnly: true, autoPublishing: false, autoLiveStart: false, fakeAudienceData: false }
   });
