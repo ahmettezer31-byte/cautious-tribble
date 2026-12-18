@@ -248,6 +248,33 @@ function renderEvent(e){
 }
 function renderTop(items){const el=$("leaderboard");if(!items.length)return;el.innerHTML=items.map((x,i)=>'<div class="event">🏆 '+(i+1)+'. <b>'+esc(x.name)+'</b><small>'+x.diamonds+' elmas · '+x.gifts+' hediye</small></div>').join("")}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+const OMEGA_SHOW_SEGMENTS = [
+  { title:"Günün sohbeti", direction:"Günlük hayattan bir gözlem seç. İki arkadaşın doğal sohbeti gibi ilerle; küçük bir fikir ayrılığı ve samimi bir mizah kullan." },
+  { title:"Merak köşesi", direction:"Bilim, teknoloji veya genel kültürden doğrulanabilir, zamansız bir merak konusu aç. Emin olmadığın bilgi veya rakam uydurma." },
+  { title:"İki kafadarın kapışması", direction:"Goca Ali ve Küçük Veli aynı konuda farklı görüşler savunsun. Tatlı atışma olsun, hakaret ve yapay kahkaha olmasın." },
+  { title:"Gündelik hayat", direction:"Yemek, yolculuk, spor, ev hayatı veya alışkanlıklardan bir konu seç. Somut ve kısa örneklerle konuş." },
+  { title:"Mini hikâye", direction:"Üçüncü karakter oluşturmadan, iki sunucunun kendi başından geçmiş gibi iddia etmediği, açıkça hayalî kısa bir durum üzerinden sohbet et." },
+  { title:"Kapanışa hazırlık", direction:"Sohbetin önceki ayrıntılarına dön, günün konuşmasından kısa bir sonuç çıkar ve izleyicilere doğal bir sonraki konu merakı bırak. Gerçek yayın kapanışı komutu verme." }
+];
+const omegaShowStartedAt=Date.now();
+function currentShowSegment(){
+  const elapsed=Math.max(0,Date.now()-omegaShowStartedAt);
+  const index=Math.floor(elapsed/(5*60*1000))%OMEGA_SHOW_SEGMENTS.length;
+  return {...OMEGA_SHOW_SEGMENTS[index],number:index+1,elapsedMinutes:Math.floor(elapsed/60000)};
+}
+function renderDailyShowPlan(){
+  const target=$("dailyShowPlan");if(!target)return;
+  const active=currentShowSegment();
+  target.replaceChildren();
+  for(const [i,segment] of OMEGA_SHOW_SEGMENTS.entries()){
+    const item=document.createElement("div");item.className="event";
+    const title=document.createElement("strong");title.textContent=(i+1)+". "+segment.title+(i===active.number-1?" · ŞİMDİ":"");
+    const detail=document.createElement("small");detail.textContent=segment.direction;
+    item.append(title,detail);target.append(item);
+  }
+  const status=$("dailyShowStatus");
+  if(status)status.textContent="Otomatik yayın akışı: "+active.title+" · "+active.elapsedMinutes+" dakikadır açık. Konular sırayla değişir.";
+}
 async function autopilotTick(){
  if(autoPaused||aiBusy||isSpeaking()||Date.now()<nextAutoAttemptAt)return;
  if(connected&&replyQueue.length){
@@ -266,7 +293,7 @@ async function autopilotTick(){
  if(Date.now()-lastAutoDialogueAt<22000)return;
  const active=hostTurn==="ali"?"Goca Ali":"Küçük Veli";
  const listener=hostTurn==="ali"?"Küçük Veli":"Goca Ali";
- const dialoguePrompt="Canlı yayında iki sunuculu karşılıklı sohbeti sürdür. Şu an konuşma sırası "+active+" karakterinde; "+listener+" dinliyor. Dinleyen karakterin az önceki sözlerine doğrudan karşılık ver, ona soru sor veya esprili bir itiraz veya beklenmedik bir karşılık üret. Tek başına uzun monolog yapma. 1-3 kısa, canlı cümle kur; gerekirse konuşmayı diğer sunucuya pasla. Goca Ali ağırbaşlı, mizahı güçlü ve kendinden emin; Küçük Veli meraklı, hızlı ve hazırcevap olsun. Konu günlük yaşam, komedi, kültür, genel kültür, bilim, teknoloji, spor, yemek, seyahat ve hikâye olabilir. Standart Türkiye Türkçesi kullan, Ege şivesi kullanma. Son konuşmanın fikrini, kelimelerini ve şakasını tekrarlama. Önceki konuşma: "+lastContext;
+ const segment=currentShowSegment();renderDailyShowPlan();const dialoguePrompt="Canlı yayında iki sunuculu karşılıklı sohbeti sürdür. Şu an yayın bölümü: "+segment.title+". Bu bölümün yönü: "+segment.direction+" Şu an konuşma sırası "+active+" karakterinde; "+listener+" dinliyor. Dinleyen karakterin az önceki sözlerine doğrudan karşılık ver, ona soru sor veya esprili bir itiraz veya beklenmedik bir karşılık üret. Tek başına uzun monolog yapma. 1-3 kısa, canlı cümle kur; gerekirse konuşmayı diğer sunucuya pasla. Goca Ali ağırbaşlı, mizahı güçlü ve kendinden emin; Küçük Veli meraklı, hızlı ve hazırcevap olsun. Standart Türkiye Türkçesi kullan, Ege şivesi kullanma. Son konuşmanın fikrini, kelimelerini ve şakasını tekrarlama. Önceki konuşma: "+lastContext;
  await askAI(hostTurn,dialoguePrompt);
 }
 function monitorBargeIn(){
@@ -346,7 +373,7 @@ async function bootStudio(){
   fetch("/api/tts/status").then(r=>r.json()).then(s=>{$("voiceStatus").textContent=s.ready?(s.provider==="local-espeak-ng"?"Sunucu Türkçe ses motoru hazır. Ali ve Veli ayrı tonlarda konuşur; yayın sesi WebRTC ses kanalına eklenir.":"Bulut TTS motoru hazır: "+s.model):(s.detail||"Ses motoru hazır değil; sunucu TTS ayarlarını kontrol et.")}).catch(()=>{$("voiceStatus").textContent="Ses motoru durumu alınamadı."});
   fetch("/api/status").then(r=>r.json()).then(s=>{setStatus(s);renderTop(s.topSupporters||[]);if(!autoTimer&&!autoPaused){startAutopilot();$("autoToggle").textContent="OTOPİLOTU DURAKLAT"}}).catch(()=>{});
   fetch("/api/events").then(r=>r.json()).then(items=>items.reverse().forEach(renderEvent)).catch(()=>{});
-  refreshReadiness();setInterval(refreshReadiness,30000);
+  refreshReadiness();setInterval(refreshReadiness,30000);renderDailyShowPlan();setInterval(renderDailyShowPlan,30000);
   refreshBroadcastStatus();setInterval(refreshBroadcastStatus,10000);
 }
 $("logoutStudio").onclick=async()=>{try{await fetch("/api/logout",{method:"POST",credentials:"same-origin"});}finally{window.location.reload()}};
