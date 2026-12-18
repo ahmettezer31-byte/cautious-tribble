@@ -477,5 +477,7 @@ if(canvas&&status){
  function animate(){requestAnimationFrame(animate);if(document.hidden)return;const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;mixers.forEach(m=>m.update(dt));animateFallback("ali",t,dt);animateFallback("veli",t,dt);animateFace("ali",t,dt);animateFace("veli",t,dt);camera.position.lerp(cameraTarget,1-Math.exp(-dt*3.5));cameraLook.lerp(lookTargets[cameraMode3d],1-Math.exp(-dt*3.5));camera.lookAt(cameraLook);renderer.render(scene,camera)}
  animate();
  window.Omega3D={renderer,scene,slots,getCanvas:()=>canvas,hasModel:name=>!!slots[name],setHostPose,setHostEmotion,setStudioMood,setSpeechProgress,poseState,morphs,jaws,arms,setCamera,resize:resizeStage};
+ if(window.__omegaPendingStudioMood)setStudioMood(window.__omegaPendingStudioMood);
+ window.dispatchEvent(new Event("omega3dready"));
  }
 }
