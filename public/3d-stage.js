@@ -418,9 +418,9 @@ if(canvas&&status){
   }catch(error){status.textContent=(name==="ali"?"Goca Ali":"Küçük Veli")+" 3D modeli yüklenemedi: "+(error?.message||"Ağ veya depolama hatası")}
  })).then(()=>{
   const loaded=Object.values(slots).filter(Boolean).length;
-  if(loaded)status.textContent=loaded+" gerçek rigli 3D karakter modeli hazır.";
+  if(loaded)status.textContent=loaded+" animasyonlu 3D sunucu hazır. Prosedürel modeller aktif; özel GLB modelleri yüklenirse bunların yerini alır.";
  });
- const empty=document.createElement("div");empty.className="empty-model";empty.textContent="Gerçek sinema kalitesindeki Goca Ali ve Küçük Veli modelleri yükleniyor. Çizim veya plastik yedek karakter kullanılmayacak.";stage.append(empty);
+ const empty=document.createElement("div");empty.className="empty-model";empty.textContent="Ücretsiz animasyonlu 3D sunucular hazırlanıyor...";stage.append(empty);
  const clock=new THREE.Clock();
  function resizeStage(){
   const width=Math.max(1,Math.floor(stage.clientWidth||canvas.clientWidth||960));
