@@ -202,7 +202,14 @@ if(canvas&&status){
   const group=new THREE.Group(),parts={};
   const ali=name==="ali";
   const skin=new THREE.MeshStandardMaterial({color:ali?0xc98b63:0xd8a47c,roughness:.82});
-  const shirt=new THREE.MeshStandardMaterial({color:ali?0x315b42:0x294d72,roughness:.78});
+  const plaid=document.createElement("canvas");plaid.width=256;plaid.height=256;
+  const plaidCtx=plaid.getContext("2d");plaidCtx.fillStyle=ali?"#263b52":"#315b80";plaidCtx.fillRect(0,0,256,256);
+  plaidCtx.strokeStyle=ali?"#b34d43":"#a9c5dc";plaidCtx.lineWidth=13;
+  for(let n=0;n<=256;n+=64){plaidCtx.beginPath();plaidCtx.moveTo(n,0);plaidCtx.lineTo(n,256);plaidCtx.stroke();plaidCtx.beginPath();plaidCtx.moveTo(0,n);plaidCtx.lineTo(256,n);plaidCtx.stroke()}
+  plaidCtx.strokeStyle="rgba(20,25,32,.65)";plaidCtx.lineWidth=5;
+  for(let n=32;n<=256;n+=64){plaidCtx.beginPath();plaidCtx.moveTo(n,0);plaidCtx.lineTo(n,256);plaidCtx.stroke();plaidCtx.beginPath();plaidCtx.moveTo(0,n);plaidCtx.lineTo(256,n);plaidCtx.stroke()}
+  const plaidTexture=new THREE.CanvasTexture(plaid);plaidTexture.wrapS=plaidTexture.wrapT=THREE.RepeatWrapping;plaidTexture.repeat.set(2,3);
+  const shirt=new THREE.MeshStandardMaterial({map:plaidTexture,roughness:.88});
   const trousers=new THREE.MeshStandardMaterial({color:ali?0x343b43:0x51453b,roughness:.9});
   const dark=new THREE.MeshStandardMaterial({color:0x24201d,roughness:.9});
   const eyeMat=new THREE.MeshStandardMaterial({color:0x171412,roughness:.4});
@@ -214,6 +221,12 @@ if(canvas&&status){
   const torso=new THREE.Group();torso.position.y=.05;group.add(torso);parts.torso=torso;
   ball(torso,shirt,[0,.05,0],[.57,.77,.34],32);
   ball(torso,shirt,[0,.67,0],[.34,.18,.3],24);
+  const vest=new THREE.MeshStandardMaterial({color:ali?0x382d27:0x34363a,roughness:.96});
+  box3(torso,vest,[-.31,.05,.285],[.25,.78,.075]);
+  box3(torso,vest,[.31,.05,.285],[.25,.78,.075]);
+  const vestEdge=new THREE.MeshStandardMaterial({color:ali?0x5b493b:0x55585d,roughness:.9});
+  box3(torso,vestEdge,[-.18,.38,.333],[.018,.12,.012]);
+  box3(torso,vestEdge,[.18,.38,.333],[.018,.12,.012]);
   limb(torso,trousers,[-.23,-.48,0],[-.28,-1.25,0],.22,.16);
   limb(torso,trousers,[.23,-.48,0],[.28,-1.25,0],.22,.16);
   ball(torso,dark,[-.28,-1.28,.09],[.2,.11,.34]);
@@ -270,12 +283,15 @@ if(canvas&&status){
    ball(head,dark,[0,-.39,.315],[.23,.12,.13]);
    const greyHair=new THREE.MeshStandardMaterial({color:0x887d70,roughness:1});
    for(let n=0;n<5;n++)ball(head,greyHair,[-.24+n*.12,.25,.31],[.025,.025,.018],10);
+   const cap=new THREE.MeshStandardMaterial({color:0x795535,roughness:.96});
+   ball(head,cap,[0,.49,-.01],[.44,.16,.4],28);
+   const brim=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.045,32),cap);brim.position.set(0,.39,.035);head.add(brim);
   }else{
-   const cap=new THREE.MeshStandardMaterial({color:0x7b3f2f,roughness:.9});
+   const cap=new THREE.MeshStandardMaterial({color:0x4c5055,roughness:.94});
    ball(head,cap,[0,.42,-.01],[.43,.13,.39]);
    const brim=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.045,32),cap);brim.position.set(0,.34,.02);head.add(brim);
    // Cap seam and front badge distinguish Küçük Veli.
-   const seam=new THREE.MeshStandardMaterial({color:0xb87558,roughness:.8});
+   const seam=new THREE.MeshStandardMaterial({color:0x858b92,roughness:.8});
    ball(head,seam,[0,.445,.34],[.095,.055,.025],16);
    ball(head,buttonMat,[0,.445,.367],[.035,.035,.012],12);
   }
@@ -299,7 +315,7 @@ if(canvas&&status){
   box3(torso,buttonMat,[0,-.43,.225],[.11,.075,.025]);
   ball(torso,dark,[-.28,-1.3,.27],[.19,.095,.22]);
   ball(torso,dark,[.28,-1.3,.27],[.19,.095,.22]);
-  group.position.set(ali?-1.65:1.65,-.15,0);
+  group.scale.set(ali?1:0.91,ali?1:0.98,1);group.position.set(ali?-1.65:1.65,-.15,0);
   group.rotation.y=ali?.1:-.1;
   scene.add(group);
   return {group,torso,head,mouth,arms,eyeLids:parts.eyeLids,brows:parts.brows,phase:ali?0:1.8,ali};
