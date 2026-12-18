@@ -1036,6 +1036,65 @@ function runOmegaBrainTask(task) {
   }
   return { kind: "skipped", note: "Bu görev türü için güvenli yerel yürütücü tanımlı değil." };
 }
+function createMhrScriptDraft() {
+  db.brain ||= { plan: null, history: [], scriptLibrary: [] };
+  db.brain.scriptLibrary ||= [];
+  const ideas = [
+    { topic: "Pazarlıkta yanlış anlaşılan ölçü", title: "Metreyi Kim Uzattı?", setup: "Ali, bir tarlanın ölçüsünü telefonda konuşup anlaşmayı bitirdiğini söyler.", turn: "Veli, satıcının metre değil mezura fotoğrafı gönderdiğini fark eder.", payoff: "Ali'nin büyük arazi sandığı yer, küçük bir bahçe köşesi çıkar." },
+    { topic: "Köy yolunda kaybolan traktör anahtarı", title: "Anahtarın Sahibi", setup: "Ali traktörü çalıştırmaya hazırlanır ama anahtar ortada yoktur.", turn: "Veli anahtarı bulduğunu söyler ama bunun traktör anahtarı olmadığını saklar.", payoff: "Anahtarın çay dolabına ait olduğu ortaya çıkar." },
+    { topic: "İnternetten alınan mucizevi yem", title: "Bir Tonluk Fotoğraf", setup: "Veli internette çok ucuz yem ilanı bulur.", turn: "Ali ilandaki küçük yazıyı okumadan sipariş vermek ister.", payoff: "Bir ton yem değil, bir tonluk çuvalın fotoğrafı satılıyordur." },
+    { topic: "Çiftlikte tasarruf hesabı", title: "Tasarrufun Masrafı", setup: "Ali en ucuz tamirciyi bulduğunu ve para kurtardığını anlatır.", turn: "Veli yol, parça ve ikinci tamir masraflarını sıralar.", payoff: "Ucuz tamirin toplamı yeni traktör taksidine yaklaşır." },
+    { topic: "Telefonla yapılan hayvan pazarlığı", title: "Kameradaki Dana", setup: "Ali telefonda iri bir dana için pazarlık yapar.", turn: "Veli satıcıdan hayvanı kamerada göstermesini ister.", payoff: "Kamerada dana yerine satıcının iri terliği görünür." },
+    { topic: "Yanlış adrese gelen kargo", title: "Çiftliğe Gelen Sürpriz", setup: "Ali büyük bir ekipman siparişinin geldiğini düşünür.", turn: "Veli paketin üstündeki adresin komşu köy olduğunu fark eder.", payoff: "Paketin içinden ekipman değil, düğün süsü çıkar." },
+    { topic: "Pazarda erken kalkanın hesabı", title: "Sabahın Köründe Fırsat", setup: "Ali gün doğmadan pazara gidip herkesten önce fırsat yakaladığını söyler.", turn: "Veli pazarın bugün kurulmadığını hatırlatır.", payoff: "Ali bütün sabah boş meydanda kendi kendine pazarlık yapmıştır." },
+    { topic: "Akıllı telefonla yanlış anlaşılma", title: "Telefon Benden Akıllı", setup: "Ali sesli asistana çiftlik için liste hazırlatır.", turn: "Veli listenin yanlış duyulan kelimelerle dolu olduğunu görür.", payoff: "Yem siparişi yerine yüz adet limon alınmıştır." },
+    { topic: "Çay molasında hesap makinesi", title: "Hesap Makinesi İstifa Etti", setup: "Ali bir alışverişin kârını kafadan hesapladığını iddia eder.", turn: "Veli hesap makinesinin üç farklı sonuç verdiğini söyler.", payoff: "Sorunun hesap makinesinde değil, Ali'nin ters tuttuğu ekranda olduğu anlaşılır." },
+    { topic: "Yağmur öncesi hazırlık", title: "Hava Durumuna Güven", setup: "Ali telefon güneş gösteriyor diye bütün işleri dışarı taşır.", turn: "Veli gökyüzündeki kara bulutları işaret eder.", payoff: "Yağmur başlar, Ali hava durumu uygulamasına şemsiye aratır." },
+    { topic: "Köy kahvesinde yanlış isim", title: "Herkes Beni Tanıyor", setup: "Ali kahvede herkesin kendisini tanıdığını söyler.", turn: "Veli insanların Ali'yi değil, sürekli yanlış sipariş verdiği için çaycının not defterini tanıdığını fark eder.", payoff: "Ali yine başkasının çayını içince kahvede alkış kopar." },
+    { topic: "Yeni teknoloji merakı", title: "Robot Gibi Çalışmak", setup: "Ali çiftlikte her işi otomatikleştireceğini anlatır.", turn: "Veli otomatik kapının fişe takılmadığını gösterir.", payoff: "Ali kapının önünde beklerken kapı değil, kendisi şarj arar." }
+  ];
+  const library = db.brain.scriptLibrary;
+  const recent = new Set(library.slice(-10).map(item => String(item.topic || "")));
+  const counts = new Map();
+  for (const item of library) counts.set(String(item.topic || ""), (counts.get(String(item.topic || "")) || 0) + 1);
+  const candidates = ideas.filter(item => !recent.has(item.topic));
+  const pool = candidates.length ? candidates : ideas;
+  pool.sort((a,b) => (counts.get(a.topic) || 0) - (counts.get(b.topic) || 0));
+  const seed = pool[0];
+  const lines = [
+    { speaker: "Goca Ali", text: "Veli, bugün sana öyle bir fırsat anlatacağım ki önce şaşıracaksın, sonra bana hak vereceksin." },
+    { speaker: "Küçük Veli", text: "Önce şaşıracağım kesin Ali abi. Hak verme kısmını masrafları görünce konuşuruz." },
+    { speaker: "Goca Ali", text: seed.setup },
+    { speaker: "Küçük Veli", text: seed.turn },
+    { speaker: "Goca Ali", text: "Sen de her işin içinden bir ayrıntı çıkarıyorsun. Biraz da büyük düşün." },
+    { speaker: "Küçük Veli", text: "Büyük düşünüyorum Ali abi. Sen küçük yazıları okumuyorsun, bütün mesele orada." },
+    { speaker: "Goca Ali", text: seed.payoff },
+    { speaker: "Küçük Veli", text: "Demek ki karar vermeden önce bakacağız, soracağız, sonra konuşacağız." },
+    { speaker: "Goca Ali", text: "Aynen öyle. Fırsatın büyüğü, önce aklını kullanmaktır!" }
+  ];
+  const script = {
+    id: randomUUID(), createdAt: new Date().toISOString(), title: seed.title, topic: seed.topic,
+    durationSeconds: 45, format: "Dikey kısa skeç", language: "Standart Türkiye Türkçesi",
+    characters: ["Goca Ali", "Küçük Veli"],
+    scene: "Sabit MHR AI TV çiftlik stüdyosu. İki karakter masada karşılıklı konuşur; kamera genel plan, Ali yakın plan, Veli yakın plan ve finalde ikili çekim arasında geçer.",
+    hook: "Ali'nin anlattığı fırsat gerçekten fırsat mı?",
+    lines,
+    ending: "Siz olsanız bu durumda ne yapardınız? Yorumlarda anlatın.",
+    direction: ["0-5 sn: Ali iddialı giriş yapar.", "5-20 sn: Veli ayrıntıyı sorgular.", "20-35 sn: Yanlış anlaşılma ortaya çıkar.", "35-45 sn: İkili esprili bir sonuçla kapatır."],
+    note: "Ücretsiz yerel senaryo motoruyla oluşturuldu. Gerçek üretken AI kullanımı, video render veya platform paylaşımı yapılmadı."
+  };
+  library.push(script);
+  db.brain.scriptLibrary = library.slice(-100);
+  save();
+  recordEvent("mhr_script_created", { scriptId: script.id, topic: script.topic });
+  return script;
+}
+app.post("/api/brain/script", (req, res) => {
+  const ip = req.ip || req.socket.remoteAddress || "unknown";
+  if (!rateAllowed("mhr-script:" + ip, 5, 60_000)) return res.status(429).json({ error: "Yeni skeç oluşturma sınırına ulaşıldı. Bir dakika sonra yeniden dene." });
+  const script = createMhrScriptDraft();
+  res.status(201).json({ ok: true, script, engine: "local_template", published: false, paidServicesUsed: false });
+});
 function executeOmegaBrainPlan() {
   const plan = ensureOmegaBrainPlan();
   db.brain.executionHistory ||= [];
