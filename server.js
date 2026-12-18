@@ -550,12 +550,62 @@ function similarity(a,b) {
   const bigramScore=BA.size+BB.size-bn ? bn/(BA.size+BB.size-bn) : 0;
   return Math.max(containment, wordScore*0.55+bigramScore*0.45);
 }
+function offlineDialogueLine(host, context) {
+  const ali = host === "Goca Ali";
+  const bank = ali ? [
+    "İyi de Veli, bir şeyi konuşurken önce sonunu düşünmek lazım. Her fikrin bir de mutfak tarafı var.",
+    "Bak, buna itiraz etmeyeceğim. Ama senin anlattığın yerde küçük bir ayrıntı eksik kaldı.",
+    "Benim aklıma başka bir şey geldi. İnsan bazen en basit çözümü ararken işi iyice dolaştırıyor.",
+    "Şimdi dürüst olalım, bunu ilk duyduğumda ben de senin gibi düşünürdüm. Sonra biraz durup baktım.",
+    "Güzel söyledin. Yalnız her şeyi aceleye getirince en önemli kısmı gözden kaçırıyoruz.",
+    "Veli, senin hızına yetişmek için insanın önce bir çay içip kendine gelmesi gerekiyor.",
+    "Bence burada mesele haklı çıkmak değil, neyin işe yaradığını bulmak.",
+    "Bir dakika, bu söylediğinin mantığı var. Ben başka tarafından bakmışım.",
+    "İnsan her gün yeni bir şey öğreniyor. Yeter ki dinlemeyi de bilsin.",
+    "Şunu sevdim: lafı uzatmadan doğrudan meseleye girdin. Devam et bakalım.",
+    "Ben olsam önce küçük bir deneme yapardım. Sonra sonucu görüp karar verirdim.",
+    "Her duyduğumuza hemen inanmamak lazım. Biraz araştırınca işin rengi değişiyor.",
+    "Bazen en iyi cevap, biraz düşünüp sakin kalmak oluyor.",
+    "Senin söylediğin örnek aklıma yattı. Yalnız bir de tersinden düşünelim.",
+    "İşin komik tarafı şu, çoğu zaman çözüm gözümüzün önünde duruyor.",
+    "Tamam, bu kez seni dinliyorum. Ama sonunda yine bir çay molası vereceğiz.",
+    "Bunda anlaşalım. Herkesin fikri olabilir, önemli olan birbirimizi gerçekten dinlemek.",
+    "Şimdi konuyu dağıtmayalım. Asıl söylediğin noktaya geri dönelim."
+  ] : [
+    "Ali abi, sen böyle anlatınca insanın aklına başka sorular da geliyor. Biraz daha açalım mı?",
+    "Ben de tam onu diyecektim ama sen benden önce davrandın.",
+    "Peki, bunu kabul ediyorum. Ama küçük bir itirazım var, hemen rahatlama.",
+    "Sen sakin sakin anlatıyorsun da benim kafamda üç ayrı fikir aynı anda koşuyor.",
+    "Doğru söylüyorsun Ali abi. Yalnız ben olsam bir de şu açıdan bakardım.",
+    "Bir dakika, şimdi daha iyi anladım. İlk başta başka yere çekmişim.",
+    "Bunu not etmek lazım. Sonra unutuyorum, dönüp yine aynı şeyi soruyorum.",
+    "Benim merak ettiğim şu: bunu herkes aynı şekilde mi görüyor, yoksa bize mi öyle geliyor?",
+    "İtiraz etmeye hazırlanmıştım ama anlattığın örnek fikrimi biraz değiştirdi.",
+    "Ali abi, senin en sevdiğim tarafın şu: önce dinliyorsun, sonra tek cümleyle bütün meseleyi topluyorsun.",
+    "Tamam, bu kez acele etmeyeceğim. Önce bir düşünelim, sonra karar verelim.",
+    "Şimdi aklıma geldi, bunun günlük hayatta çok basit bir örneği var.",
+    "Ben bazen ayrıntıya fazla takılıyorum galiba. Sen ana fikri daha çabuk yakalıyorsun.",
+    "Güzel yere geldik. Biraz daha konuşsak konu kendiliğinden açılacak.",
+    "Bunu duyunca fikrim değişti. Her zaman ilk düşündüğümüz doğru çıkmıyor.",
+    "Ali abi, bir şeyi merak ediyorum ama bu kez gerçekten cevabını bekleyeceğim.",
+    "Şunu da ekleyeyim: insanın fikrini değiştirmesi kötü bir şey değil, bence güzel bir şey.",
+    "Benim payıma düşen şu oldu: önce anlamak, sonra yorum yapmak."
+  ];
+  const recent = db.lines.slice(-35).map(x => normalize(x.text));
+  const candidates = bank.filter(line => !recent.some(old => similarity(normalize(line), old) > 0.48));
+  const pool = candidates.length ? candidates : bank;
+  const line = pool[Math.floor(Math.random() * pool.length)];
+  return { host, text: line, engine: "offline-script", note: "Ücretsiz yerel diyalog havuzu. Harici üretken AI anahtarı bağlı değil." };
+}
 app.post("/api/ai/line", async (req,res) => {
   const ip = req.ip || req.socket.remoteAddress || "unknown";
   if (!rateAllowed("ai:" + ip, 8, 60_000)) return res.status(429).json({ error: "AI sohbet isteği sınırına ulaşıldı. Bir dakika sonra yeniden dene." });
   const host = req.body.host === "veli" ? "Küçük Veli" : "Goca Ali";
   const context = String(req.body.context || "").slice(0,1000);
-  if (!process.env.AI_API_URL || !process.env.AI_API_KEY || !process.env.AI_MODEL) return res.status(503).json({error:"Yapay zekâ sohbet servisi henüz yapılandırılmadı. Sunucuya AI_API_URL, AI_API_KEY ve AI_MODEL eklenmeli."});
+  if (!process.env.AI_API_URL || !process.env.AI_API_KEY || !process.env.AI_MODEL) {
+    const local = offlineDialogueLine(host, context);
+    return res.json(local);
+  }
   try {
     const recent = db.lines.slice(-30).map(x=>x.host+": "+x.text).join("\n");
     const persona = host === "Goca Ali"
@@ -777,7 +827,7 @@ app.get("/api/ready", (_, res) => {
     { id: "security", label: "Özel hesap güvenliği", state: adminConfigured ? "ready" : "needs-config", detail: adminConfigured ? "Uzun yönetici anahtarı tanımlı." : "OMEGA_ADMIN_TOKEN en az 32 karakter olmalı." },
     { id: "storage", label: "Kalıcı veri alanı", state: storagePersistent ? "ready" : "needs-config", detail: storagePersistent ? "Neon PostgreSQL bağlantısı etkin; uygulama geçmişi veritabanına kaydediliyor." : (persistenceError || "Neon PostgreSQL bağlantısı başlatılamadı; geçmişin kalıcılığı doğrulanamadı.") },
     { id: "tiktok", label: "TikTok LIVE resmî yorum/hediye bağlantısı", state: "unsupported", detail: "Genel kullanıma açık resmî LIVE yorum/hediye akışı belgelenmiyor. Üçüncü taraf Webcast bağlantısı kullanılmıyor; TikTok tarafından yetkili erişim verilene kadar gerçek yorum ve hediye alınamaz." },
-    { id: "ai", label: "Yapay zekâ diyaloğu", state: aiConfigured ? "ready" : "needs-config", detail: aiConfigured ? "Gemini API bağlantısı ve sunucu anahtarı ayarlı." : (process.env.AI_API_URL && process.env.AI_MODEL ? "Gemini 4 Hydrogen ücretsiz katman modeli seçildi. Yalnızca AI_API_KEY eksik; anahtarı Render ortam değişkenlerine ekle." : "AI sağlayıcı uç noktası, model ve anahtar sunucuda ayarlanmalı.") },
+    { id: "ai", label: "Sunucu diyaloğu", state: aiConfigured ? "ready" : "local", detail: aiConfigured ? "Harici AI sağlayıcısı yapılandırılmış." : "Harici AI anahtarı olmadan ücretsiz yerel diyalog havuzu çalışıyor; bu mod üretken yapay zekâ değildir ve cümle çeşitliliği sınırlıdır." },
     { id: "tts", label: "Türkçe seslendirme", state: cloudTtsConfigured ? "ready" : localTtsConfigured ? "local" : "needs-config", detail: cloudTtsConfigured ? "Bulut TTS anahtarı tanımlı." : localTtsConfigured ? "Sunucuda yerel eSpeak NG motoru bulundu." : "Bulut TTS anahtarı veya sunucuda espeak-ng kurulumu gerekli." },
     { id: "3d-models", label: "Goca Ali ve Küçük Veli rigli 3D başlangıç modelleri", state: starterModelsPresent ? "configured" : "needs-config", detail: starterModelsPresent ? "İki GLB dosyası sunucu paketinde mevcut; tarayıcıda gerçek model yüklemesi ayrıca doğrulanmalı. Bunlar özel son görünüm tasarımları değildir." : "public/models/Goca_Ali.glb ve public/models/K_k_Veli.glb dosyaları bulunamadı." },
     { id: "media", label: "WebRTC medya sunucusu", state: mediaConfigured ? "configured" : "needs-config", detail: mediaConfigured ? "MediaMTX adresi ve yayıncı kimliği tanımlı; gerçek WebRTC bağlantısı ayrıca denenmeli." : "MediaMTX adresi, MEDIAMTX_PUBLISH_USER ve MEDIAMTX_PUBLISH_PASSWORD tanımlanmalı." },
