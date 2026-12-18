@@ -45,3 +45,11 @@
 .hosts-cinema .bubble{background:#0c1420;color:#dbe3ec;border:1px solid #ffffff1a;max-width:none;text-align:left}
 .hosts-cinema .upload{background:#27364a;color:#f2dfbd}
 @media(max-width:620px){.hosts-cinema{grid-template-columns:1fr}.hosts-cinema .avatar{height:300px}}
+
+.grid-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+label{display:block;color:var(--muted);font-size:13px;margin:9px 0}
+select,textarea{width:100%;min-width:0;background:#101913;border:1px solid #405647;border-radius:9px;padding:12px;color:#fff;font:inherit}
+textarea{resize:vertical;min-height:80px}
+#omegaAnalyticsMetrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#omegaAnalyticsMetrics .event{background:#142019;border:1px solid #34473a;border-radius:9px}
+@media(max-width:560px){.grid-two{grid-template-columns:1fr}#omegaAnalyticsMetrics{grid-template-columns:1fr}.shell{padding:12px 10px 30px}}
