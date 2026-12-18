@@ -15,6 +15,7 @@
 </section>
 <section class="panel"><h3>SİSTEM DURUMU</h3><p class="hint">AI ses, TikTok bağlantısı, medya sunucusu ve RTMP hazırlığını ayrı ayrı kontrol et.</p><div class="controls"><a class="button-link" href="/sistem-durumu.html">CANLI SİSTEM KONTROLÜNÜ AÇ</a></div></section>
 <section class="panel" id="dailyShowPanel"><h3>OTOMATİK GÜNLÜK YAYIN AKIŞI</h3><p class="hint">Goca Ali ve Küçük Veli için konu ve sohbet bölümleri otomatik sırayla değişir. Bu plan yayın metnini yönlendirir; tek başına TikTok yayını başlatmaz.</p><p id="dailyShowStatus" class="status">Yayın akışı hazırlanıyor...</p><div id="dailyShowPlan" class="feed"><p class="empty">Günlük akış yükleniyor...</p></div></section>
+<section class="panel" id="showMemoryPanel"><h3>KALICI SOHBET HAFIZASI</h3><p class="hint">Goca Ali ve Küçük Veli'nin gerçekten söylediği son replikler ve sık geçen konu başlıkları Neon veritabanında saklanır. Hafıza, AI sağlayıcısı etkin olduğunda yeni diyaloglara bağlam sağlar.</p><p id="showMemoryStatus" class="status">Sohbet hafızası yükleniyor...</p><div id="showMemoryTopics" class="controls"></div><div id="showMemoryTurns" class="feed"><p class="empty">Henüz kayıtlı konuşma yok.</p></div></section>
 <section class="panel" id="watchdogPanel"><h3>OTOMATİK ARIZA TAKİBİ</h3><p class="hint">Sunucu, kalıcı kayıt, AI, ses, 3D ve yayın bağlantıları düzenli kontrol edilir. Sorun varsa gerçek durum gösterilir, sahte bağlantı üretilmez.</p><p id="watchdogStatus" class="status">Otomatik denetim başlatılıyor...</p><div id="watchdogChecks" class="feed"><p class="empty">Bileşenler kontrol ediliyor...</p></div></section>
 <section class="panel" id="readinessPanel"><h3>Yayın hazırlık kontrolü</h3><p class="hint">Bu liste sunucunun gerçek durumunu gösterir; hazır görünmeyen bağlantılar çalışıyor kabul edilmez.</p><div id="readinessChecks" class="feed"><p class="empty">Kontroller yükleniyor...</p></div></section>
 <section class="panel" id="studioLock">
@@ -34,4 +35,38 @@
 <section class="panel"><h3>2. TikTok RTMP yayın çıkışı</h3><p class="hint">TikTok LIVE Center'dan aldığın RTMP sunucu adresi ve yayın anahtarını buraya gir. Anahtar yalnızca yetkili sunucuya gönderilir, tarayıcıda saklanmaz ve GitHub'a yazılmaz.</p><div class="rtmpgrid"><label>TikTok RTMP sunucu adresi<input id="rtmpServer" type="url" placeholder="rtmp://... veya rtmps://..."></label><label>TikTok yayın anahtarı<input id="rtmpKey" type="password" autocomplete="off" placeholder="TikTok stream key"></label></div><div class="controls"><button id="startBroadcast">TİKTOK'A AKTARIMI BAŞLAT</button><button id="stopBroadcast" class="secondary">AKTARIMI DURDUR</button></div><div id="broadcastStatus" class="status">RTMP aktarımı henüz başlatılmadı.</div>
 <div id="fiveHourStatus" class="status">5 saatlik yayın hedefi: Henüz başlamadı.</div><div class="hint">5 saatlik hedef sayaçtır, yayın garantisi değildir. Yayın boyunca bu sayfayı açık tut; Android pil ayarlarında tarayıcı için arka plan kısıtlamasını kapat.</div><div class="hint">Ön koşul: Aşağıdaki medya kaynağı bağlanmış olmalı. Sunucuda üretilen Ali/Veli TTS sesleri ve mikrofon sesi tek WebRTC ses kanalında birleştirilir.</div><p id="ingestLink" class="status"></p></section>
 <section class="panel"><h3>3. Görüntü ve ses kaynağı</h3><p class="hint">Yayın görüntüsü, seçtiğin medya kaynağını ve canlı ses kanalını birleştirir. Ayrı 3D stüdyo sayfası kamera önizlemesi sağlar; gerçek yayın çıkışına bağlanması ayrıca test edilmelidir.</p><div class="media-actions"><button id="mediaStart">GÖRÜNTÜ + MİKROFONU BAĞLA</button><button id="mediaStop" class="secondary">KAYNAĞI KES</button></div><div id="mediaStatus" class="status">Medya kaynağı kapalı.</div><canvas id="broadcastCanvas" width="1280" height="720" aria-label="Yayın sahnesi önizlemesi"></canvas><p class="hint">Mikrofon ve sunucuda üretilen Ali/Veli konuşmaları aynı yayın sesine karıştırılır. 3D karakter modellerinin kalitesi, rig ve animasyon desteğine bağlıdır; bu önizleme tek başına gerçek zamanlı yüz videosu veya yayın garantisi değildir.</p></section>\n<footer>Bu panel TikTok'un canlı yayınını kendiliğinden başlatmaz. TikTok LIVE için resmî yorum/hediye akışı henüz bağlı değil. Yetkisiz Webcast istemcisi kullanılmaz. <b>Bağlantı yoksa veri yoktur.</b> <a href="https://github.com/ahmettezer31-byte/cautious-tribble/blob/main/docs/OMEGA_OPERATOR_RUNBOOK.md" target="_blank" rel="noopener">Operatör kılavuzunu aç</a>.</footer>
-</main><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script src="/app.js"></script><script type="module" src="/3d-stage.js"></script></body></html>
+</main><script>
+(()=>{
+  const status=document.getElementById("showMemoryStatus");
+  const topics=document.getElementById("showMemoryTopics");
+  const turns=document.getElementById("showMemoryTurns");
+  async function refresh(){
+    try{
+      const response=await fetch("/api/show-memory",{cache:"no-store"});
+      if(!response.ok)throw new Error("Hafıza durumu alınamadı.");
+      const data=await response.json();
+      status.textContent=data.turnCount+" replik hafızada. "+(data.updatedAt?"Son kayıt: "+new Date(data.updatedAt).toLocaleString("tr-TR"):"Henüz kayıt yok.");
+      topics.replaceChildren();
+      for(const item of data.recurringTopics||[]){
+        const chip=document.createElement("span");
+        chip.className="event";
+        chip.textContent=item.topic+" · "+item.count;
+        topics.append(chip);
+      }
+      turns.replaceChildren();
+      const rows=data.recentTurns||[];
+      if(!rows.length){const empty=document.createElement("p");empty.className="empty";empty.textContent="Henüz kayıtlı konuşma yok.";turns.append(empty);return;}
+      for(const item of rows.slice().reverse()){
+        const line=document.createElement("div");
+        line.className="event";
+        const speaker=document.createElement("b");
+        speaker.textContent=item.host+": ";
+        line.append(speaker,document.createTextNode(item.text));
+        turns.append(line);
+      }
+    }catch(error){status.textContent="Sohbet hafızası okunamadı: "+error.message;}
+  }
+  refresh();
+  window.setInterval(refresh,30000);
+})();
+</script><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script src="/app.js"></script><script type="module" src="/3d-stage.js"></script></body></html>
