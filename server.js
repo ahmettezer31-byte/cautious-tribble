@@ -1036,7 +1036,7 @@ function runOmegaBrainTask(task) {
   }
   return { kind: "skipped", note: "Bu görev türü için güvenli yerel yürütücü tanımlı değil." };
 }
-function createMhrScriptDraft() {
+function createMhrScriptDraft(topicInput = "") {
   db.brain ||= { plan: null, history: [], scriptLibrary: [] };
   db.brain.scriptLibrary ||= [];
   const ideas = [
@@ -1057,10 +1057,23 @@ function createMhrScriptDraft() {
   const recent = new Set(library.slice(-10).map(item => String(item.topic || "")));
   const counts = new Map();
   for (const item of library) counts.set(String(item.topic || ""), (counts.get(String(item.topic || "")) || 0) + 1);
-  const candidates = ideas.filter(item => !recent.has(item.topic));
-  const pool = candidates.length ? candidates : ideas;
-  pool.sort((a,b) => (counts.get(a.topic) || 0) - (counts.get(b.topic) || 0));
-  const seed = pool[0];
+  const requestedTopic = String(topicInput || "").replace(/[<>\\r\\n]/g, " ").replace(/\\s+/g, " ").trim().slice(0, 100);
+  let seed;
+  if (requestedTopic) {
+    const cleanTitle = requestedTopic.length > 58 ? requestedTopic.slice(0, 55).trim() + "..." : requestedTopic;
+    seed = {
+      topic: requestedTopic,
+      title: cleanTitle,
+      setup: "Ali, " + requestedTopic + " konusunda büyük bir fırsat yakaladığını iddia eder.",
+      turn: "Veli, karar vermeden önce ayrıntıları, maliyeti ve olası riskleri tek tek sorgular.",
+      payoff: "Ali'nin aceleci hesabındaki eksik ayrıntı ortaya çıkar; ikili işi kontrol etmeden karar vermemeyi öğrenir."
+    };
+  } else {
+    const candidates = ideas.filter(item => !recent.has(item.topic));
+    const pool = candidates.length ? candidates : ideas;
+    pool.sort((a,b) => (counts.get(a.topic) || 0) - (counts.get(b.topic) || 0));
+    seed = pool[0];
+  }
   const lines = [
     { speaker: "Goca Ali", text: "Veli, bugün sana öyle bir fırsat anlatacağım ki önce şaşıracaksın, sonra bana hak vereceksin." },
     { speaker: "Küçük Veli", text: "Önce şaşıracağım kesin Ali abi. Hak verme kısmını masrafları görünce konuşuruz." },
@@ -1092,7 +1105,7 @@ function createMhrScriptDraft() {
 app.post("/api/brain/script", (req, res) => {
   const ip = req.ip || req.socket.remoteAddress || "unknown";
   if (!rateAllowed("mhr-script:" + ip, 5, 60_000)) return res.status(429).json({ error: "Yeni skeç oluşturma sınırına ulaşıldı. Bir dakika sonra yeniden dene." });
-  const script = createMhrScriptDraft();
+  const script = createMhrScriptDraft(req.body?.topic);
   res.status(201).json({ ok: true, script, engine: "local_template", published: false, paidServicesUsed: false });
 });
 function executeOmegaBrainPlan() {
