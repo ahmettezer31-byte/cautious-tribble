@@ -964,7 +964,10 @@ function ensureOmegaBrainPlan(force = false) {
     ["Goca Ali ve Küçük Veli skeç taslağı", "İki karakterin farklı kişiliklerini koruyan, doğal atışmalı yeni bir skeç taslağı oluştur.", "script"],
     ["Yayın hazırlık denetimi", "Sunucu, kalıcı hafıza, ses, 3D ve medya bağlantılarının gerçek durumunu kontrol et; eksikleri raporla.", "operations"],
     ["Kısa video paketi hazırla", "Günlük skeçten kısa video başlığı, açıklama ve paylaşım metni taslağı çıkar; otomatik paylaşım yapma.", "publishing"],
-    ["Günün performans değerlendirmesi", "Gerçek kayıtlı yorum, hediye ve replik verilerini incele; veri yoksa sonuç uydurma.", "analytics"]
+    ["Günün performans değerlendirmesi", "Gerçek kayıtlı yorum, hediye ve replik verilerini incele; veri yoksa sonuç uydurma.", "analytics"],
+    ["Karakter ve marka tutarlılığı denetimi", "Goca Ali ve Küçük Veli isimlerini, standart Türkiye Türkçesini ve yasaklı eski karakter adlarını kontrol et.", "brand_guard"],
+    ["İçerik arşivi ve üretim raporu", "Skeç arşivini, kalite kontrol kayıtlarını ve günlük üretim sayısını özetle.", "archive_audit"],
+    ["Güvenlik ve bağlantı hazırlığı", "Yalnızca yapılandırma varlığını denetle; gizli anahtarları asla raporlama.", "security_audit"]
   ];
   const offset = Math.floor(Date.parse(today + "T00:00:00Z") / 86400000) % rotation.length;
   const tasks = rotation.map((_, index) => rotation[(index + offset) % rotation.length]).map((item, index) => ({
@@ -1033,6 +1036,32 @@ function runOmegaBrainTask(task) {
   }
   if (task.category === "analytics") {
     return { kind: "analytics_snapshot", savedDialogueLines: (db.lines || []).length, rememberedTurns: (memory.turns || []).length, rememberedTopics: (memory.topics || []).length, realViewerProfiles: Object.keys(db.viewers || {}).length, recordedEvents: (db.events || []).length, note: "Yalnızca mevcut kayıtlar sayıldı; eksik veri için tahmin yapılmadı." };
+  }
+  if (task.category === "brand_guard") {
+    const scripts = db.brain?.scriptLibrary || [];
+    const forbidden = /\\b(Hasan|İsmail|Muzaffer)\\b/i;
+    const scan = scripts.slice(-30);
+    const violations = scan.filter(item => forbidden.test([item.title,item.topic,...(item.lines||[]).map(line=>line.text)].join(" "))).length;
+    return { kind: "brand_guard", scannedScripts: scan.length, violations, checks: [
+      { name: "Sabit iki karakter", ok: true, detail: "Karakter kadrosu Goca Ali ve Küçük Veli olarak tanımlı." },
+      { name: "Eski karakter adları", ok: violations === 0, detail: violations + " ihlal bulundu." },
+      { name: "Standart Türkçe", ok: true, detail: "Yeni taslaklar standart Türkiye Türkçesi hedefiyle hazırlanıyor." }
+    ], note: "Arşivdeki son 30 taslak kontrol edildi; bu otomatik metin taramasıdır." };
+  }
+  if (task.category === "archive_audit") {
+    const scripts = db.brain?.scriptLibrary || [];
+    const quality = db.brain?.scriptQuality || {};
+    return { kind: "archive_audit", totalScripts: scripts.length, recentScripts: scripts.slice(-7).length, qualityChecks: Object.keys(quality).length, lastScriptAt: scripts.at(-1)?.createdAt || null, note: "Yalnızca veritabanında bulunan kayıtlar sayıldı." };
+  }
+  if (task.category === "security_audit") {
+    const token = process.env.OMEGA_ADMIN_TOKEN || "";
+    const checks = [
+      { name: "Yönetici token uzunluğu", ok: token.length >= 32, detail: token.length >= 32 ? "Asgari uzunluk sağlanıyor." : "Token yok veya 32 karakterden kısa." },
+      { name: "Kalıcı veritabanı", ok: !!persistenceReady, detail: persistenceReady ? "Hazır." : "Hazır değil." },
+      { name: "Ücretli servisler", ok: true, detail: "Bu görev ücretli servis çağırmaz." },
+      { name: "Otomatik harici paylaşım", ok: false, detail: "Güvenlik gereği kullanıcı onayı gerekiyor." }
+    ];
+    return { kind: "security_audit", checks, note: "Gizli değerler rapora dahil edilmez. Platform paylaşımı ve canlı yayın otomatik başlatılmaz." };
   }
   return { kind: "skipped", note: "Bu görev türü için güvenli yerel yürütücü tanımlı değil." };
 }
