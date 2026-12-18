@@ -144,8 +144,15 @@ function stopCurrentSpeech(){
   audioSpeaking=false;currentSpeakingHost="";activeMouthAnalyser=null;currentSpeechStartedAt=0;
   clearHostPoses();
 }
-function setHostPose(host,pose){window.Omega3D?.setHostPose?.(host,pose);const el=$(host),other=$(host==="ali"?"veli":"ali");if(!el||!other)return;el.classList.remove("talking","listening","laughing","explaining");other.classList.remove("talking","listening","laughing","explaining");el.classList.add(pose);other.classList.add("listening");const labels={talking:"KONUŞUYOR",listening:"DİNLİYOR",laughing:"GÜLÜYOR",explaining:"ANLATIYOR"};const activeLabel=pose==="talking"?(gestureCycle++%3===0?"ANLATIYOR":"KONUŞUYOR"):labels[pose]||"KONUŞUYOR";$(host+"Pose").textContent=activeLabel;$(other.id+"Pose").textContent="DİNLİYOR"}
-function clearHostPoses(){window.Omega3D?.setHostPose?.("ali","ready");window.Omega3D?.setHostPose?.("veli","ready");for(const host of ["ali","veli"]){const el=$(host);el.classList.remove("talking","listening","laughing","explaining");$(host+"Pose").textContent="HAZIR"}}
+function omegaDirectorCut(host,pose){
+  const shot=pose==="laughing"||pose==="listening"?"two":host;
+  window.Omega3D?.setCamera?.(shot);
+  const status=$("modelCameraStatus");
+  if(status){const labels={wide:"Genel plan",ali:"Goca Ali yakın plan",veli:"Küçük Veli yakın plan",two:"İkili çekim"};status.textContent="OMEGA DIRECTOR · "+(labels[shot]||"İkili çekim")+(pose==="laughing"?" · Komedi vurgusu":" · Otomatik kamera");}
+  document.querySelectorAll("[data-model-camera]").forEach(button=>button.classList.toggle("active",button.dataset.modelCamera===shot));
+}
+function setHostPose(host,pose){window.Omega3D?.setHostPose?.(host,pose);omegaDirectorCut(host,pose);const el=$(host),other=$(host==="ali"?"veli":"ali");if(!el||!other)return;el.classList.remove("talking","listening","laughing","explaining");other.classList.remove("talking","listening","laughing","explaining");el.classList.add(pose);other.classList.add("listening");const labels={talking:"KONUŞUYOR",listening:"DİNLİYOR",laughing:"GÜLÜYOR",explaining:"ANLATIYOR"};const activeLabel=pose==="talking"?(gestureCycle++%3===0?"ANLATIYOR":"KONUŞUYOR"):labels[pose]||"KONUŞUYOR";$(host+"Pose").textContent=activeLabel;$(other.id+"Pose").textContent="DİNLİYOR"}
+function clearHostPoses(){window.Omega3D?.setHostPose?.("ali","ready");window.Omega3D?.setHostPose?.("veli","ready");window.Omega3D?.setCamera?.("wide");const status=$("modelCameraStatus");if(status)status.textContent="OMEGA DIRECTOR · Genel plan · Otomatik bekleme";document.querySelectorAll("[data-model-camera]").forEach(button=>button.classList.toggle("active",button.dataset.modelCamera==="wide"));for(const host of ["ali","veli"]){const el=$(host);el.classList.remove("talking","listening","laughing","explaining");$(host+"Pose").textContent="HAZIR"}}
 async function say(host,text,interrupt=false){
   if(isSpeaking()&&!interrupt)return false;
   if(interrupt&&isSpeaking())stopCurrentSpeech();
@@ -189,7 +196,7 @@ async function say(host,text,interrupt=false){
     }
     if(!("speechSynthesis"in window)){$("voiceStatus").textContent=error.message;return false}
     $("voiceStatus").textContent="Sunucu TTS çalışmadı, cihazın yerel sesi kullanılıyor. Bu yerel ses TikTok'a aktarılmaz.";
-    setHostPose(host, /\b(güldüm|güldük|kahkaha|komik|şaka)\b/i.test(text)?"laughing":(/\b(bak|şöyle|anlatayım|dikkat|şimdi)\b/i.test(text)?"explaining":"talking"));const utterance=new SpeechSynthesisUtterance(text);utterance.lang="tr-TR";utterance.rate=host==="ali"?.91:1.04;utterance.pitch=host==="ali"?.82:1.08;
+    setHostPose(host, /\b(güldüm|güldük|kahkaha|komik|şaka|komikmiş)\b/i.test(text)?"laughing":(/\b(bak|şöyle|anlatayım|dikkat|şimdi|dinle)\b/i.test(text)?"explaining":"talking"));const utterance=new SpeechSynthesisUtterance(text);utterance.lang="tr-TR";utterance.rate=host==="ali"?.91:1.04;utterance.pitch=host==="ali"?.82:1.08;
     const voices=voiceList.length?voiceList:speechSynthesis.getVoices();const tr=voices.filter(v=>(v.lang||"").toLowerCase().startsWith("tr"));
     const selected=$(host==="veli"?"veliVoice":"aliVoice")?.value;const fallback=tr.length?tr:voices;
     const chosen=selected?fallback.find(v=>v.name===selected):fallback[host==="ali"?0:Math.min(1,fallback.length-1)];if(chosen)utterance.voice=chosen;
