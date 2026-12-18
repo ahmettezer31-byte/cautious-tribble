@@ -1165,6 +1165,30 @@ app.post("/api/brain/plan", (req, res) => {
   recordEvent("brain_plan_created", { date: plan.date, taskCount: plan.tasks.length });
   res.status(201).json({ ok: true, plan });
 });
+app.post("/api/brain/script/validate", (req, res) => {
+  const id = String(req.body?.scriptId || "").slice(0, 80);
+  const script = (db.brain?.scriptLibrary || []).find(item => String(item.id) === id);
+  if (!script) return res.status(404).json({ error: "Skeç arşivde bulunamadı." });
+  const lines = Array.isArray(script.lines) ? script.lines : [];
+  const speakers = [...new Set(lines.map(line => String(line.speaker || "").trim()))];
+  const forbidden = /\\b(Hasan|İsmail|Muzaffer)\\b/i;
+  const allText = [script.title, script.topic, script.scene, script.hook, ...lines.map(line => line.text), script.ending].join(" ");
+  const checks = [
+    { name: "Yalnızca Goca Ali ve Küçük Veli", ok: speakers.length === 2 && speakers.includes("Goca Ali") && speakers.includes("Küçük Veli") },
+    { name: "Diyaloglar mevcut", ok: lines.length >= 6 && lines.every(line => String(line.text || "").trim().length >= 8) },
+    { name: "Sahne ve final mevcut", ok: !!String(script.scene || "").trim() && !!String(script.ending || "").trim() },
+    { name: "Yasaklı eski karakter adları yok", ok: !forbidden.test(allText) },
+    { name: "Kısa video formatı", ok: Number(script.durationSeconds) >= 30 && Number(script.durationSeconds) <= 60 }
+  ];
+  const score = Math.round(checks.filter(item => item.ok).length / checks.length * 100);
+  const report = { scriptId: id, score, passed: checks.filter(item => item.ok).length, total: checks.length, checks, checkedAt: new Date().toISOString(), status: score === 100 ? "ready_for_human_review" : "needs_revision", note: "Bu otomatik yapısal kontroldür; mizah kalitesini, olgusal doğruluğu veya yayın uygunluğunu garanti etmez." };
+  db.brain.scriptQuality ||= {};
+  db.brain.scriptQuality[id] = report;
+  save();
+  recordEvent("mhr_script_quality_checked", { scriptId: id, score });
+  res.set("Cache-Control", "no-store");
+  res.json({ ok: true, report });
+});
 app.get("/api/brain/scripts", (_, res) => {
   const scripts = (db.brain?.scriptLibrary || []).slice(-30).reverse().map(item => ({
     id: String(item.id || ""),
