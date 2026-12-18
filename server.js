@@ -317,6 +317,97 @@ function recordEvent(type, data) {
 }
 function cryptoRandom() { return randomUUID(); }
 function todayKey() { return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); }
+
+function ensureOmegaControl() {
+  db.omegaControl ||= {
+    program: "sohbet",
+    studioMood: "warm",
+    schedule: [
+      { day: 1, time: "19:00", program: "sohbet" },
+      { day: 2, time: "19:00", program: "skeç" },
+      { day: 3, time: "19:00", program: "ticaret" },
+      { day: 4, time: "19:00", program: "bilgi" },
+      { day: 5, time: "19:00", program: "yarışma" },
+      { day: 6, time: "19:00", program: "skeç" },
+      { day: 0, time: "19:00", program: "sohbet" }
+    ],
+    drafts: []
+  };
+  db.omegaControl.schedule ||= [];
+  db.omegaControl.drafts ||= [];
+  return db.omegaControl;
+}
+const OMEGA_PROGRAMS = new Set(["sohbet", "skeç", "ticaret", "bilgi", "yarışma", "belgesel"]);
+const OMEGA_MOODS = new Set(["warm", "bright", "night", "neutral"]);
+app.get("/api/omega/control", (_, res) => {
+  const control = ensureOmegaControl();
+  const today = todayKey();
+  res.set("Cache-Control", "no-store");
+  res.json({
+    program: control.program,
+    studioMood: control.studioMood,
+    schedule: control.schedule,
+    drafts: control.drafts.slice(-12).reverse(),
+    metrics: {
+      savedDialogueLines: db.lines.length,
+      rememberedTurns: (db.showMemory?.turns || []).length,
+      topics: (db.showMemory?.topics || []).length,
+      realEvents: db.events.length,
+      comments: db.events.filter(item => item.type === "comment").length,
+      gifts: db.events.filter(item => item.type === "gift").length,
+      viewers: Object.keys(db.viewers || {}).length,
+      today
+    },
+    integrations: {
+      tiktokLiveComments: "not_connected",
+      youtubeLiveChat: "not_connected",
+      publishing: "approval_and_platform_connection_required",
+      mediaServerConfigured: !!(process.env.MEDIAMTX_PUBLIC_URL && process.env.MEDIAMTX_PUBLISH_USER && process.env.MEDIAMTX_PUBLISH_PASSWORD),
+      generativeAIConfigured: !!(process.env.AI_API_URL && process.env.AI_API_KEY && process.env.AI_MODEL)
+    },
+    policy: { freeOnly: true, autoPublishing: false, autoLiveStart: false, fakeAudienceData: false }
+  });
+});
+app.post("/api/omega/control", (req, res) => {
+  const control = ensureOmegaControl();
+  const action = String(req.body?.action || "");
+  if (action === "set_program") {
+    const program = String(req.body?.program || "");
+    if (!OMEGA_PROGRAMS.has(program)) return res.status(400).json({ error: "Program türü geçersiz." });
+    control.program = program;
+  } else if (action === "set_mood") {
+    const mood = String(req.body?.mood || "");
+    if (!OMEGA_MOODS.has(mood)) return res.status(400).json({ error: "Stüdyo ışık profili geçersiz." });
+    control.studioMood = mood;
+  } else if (action === "save_schedule") {
+    const schedule = Array.isArray(req.body?.schedule) ? req.body.schedule : null;
+    if (!schedule || schedule.length > 14) return res.status(400).json({ error: "Yayın çizelgesi en fazla 14 kayıt içerebilir." });
+    const cleaned = [];
+    for (const item of schedule) {
+      const day = Number(item?.day), time = String(item?.time || ""), program = String(item?.program || "");
+      if (!Number.isInteger(day) || day < 0 || day > 6 || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !OMEGA_PROGRAMS.has(program)) {
+        return res.status(400).json({ error: "Çizelgede geçersiz gün, saat veya program var." });
+      }
+      cleaned.push({ day, time, program });
+    }
+    control.schedule = cleaned;
+  } else if (action === "create_draft") {
+    const platform = String(req.body?.platform || "");
+    if (!["tiktok", "youtube", "instagram"].includes(platform)) return res.status(400).json({ error: "Platform seçimi geçersiz." });
+    const title = safeTaskText(req.body?.title, 100);
+    const caption = safeTaskText(req.body?.caption, 1200);
+    if (!title || !caption) return res.status(400).json({ error: "Taslak başlığı ve metni gerekli." });
+    const draft = { id: randomUUID(), platform, title, caption, status: "draft_only", createdAt: new Date().toISOString(), publishedAt: null };
+    control.drafts.push(draft);
+    control.drafts = control.drafts.slice(-50);
+  } else {
+    return res.status(400).json({ error: "Desteklenmeyen OMEGA kontrol işlemi." });
+  }
+  save();
+  recordEvent("omega_control_updated", { action });
+  res.json({ ok: true, control: { program: control.program, studioMood: control.studioMood, schedule: control.schedule, drafts: control.drafts.slice(-12).reverse() } });
+});
+
 function topList() {
   const today = db.dailyGifts[todayKey()] || {};
   return Object.entries(today).sort((a,b) => b[1].diamonds-a[1].diamonds).slice(0,5).map(([name,v])=>({name,...v}));
