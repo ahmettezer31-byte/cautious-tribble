@@ -48,7 +48,7 @@ if(canvas&&status){
  const grad=lx.createLinearGradient(0,0,2048,768);grad.addColorStop(0,"#101d32");grad.addColorStop(.52,"#18283f");grad.addColorStop(1,"#0a1322");lx.fillStyle=grad;lx.fillRect(0,0,2048,768);
  lx.strokeStyle="rgba(210,174,112,.72)";lx.lineWidth=7;lx.strokeRect(35,35,1978,698);
  for(let i=0;i<9;i++){lx.strokeStyle="rgba(100,154,202,"+(.09+i*.012)+")";lx.lineWidth=3;lx.beginPath();lx.moveTo(90+i*220,690);lx.bezierCurveTo(250+i*180,410,390+i*150,540,540+i*150,130);lx.stroke();}
- lx.textAlign="center";lx.textBaseline="middle";lx.fillStyle="#f4dfbd";lx.font="800 116px system-ui";lx.fillText("AL-SAT PEŞİNDE",1024,320);lx.fillStyle="#d8b579";lx.font="700 72px system-ui";lx.fillText("AI TV CANLI STÜDYO",1024,438);lx.fillStyle="rgba(240,244,250,.78)";lx.font="600 32px system-ui";lx.fillText("CANLI YAYIN  •  EĞLENCE  •  SOHBET",1024,555);
+ lx.textAlign="center";lx.textBaseline="middle";lx.fillStyle="#f4dfbd";lx.font="800 116px system-ui";lx.fillText("MHR AI TV",1024,320);lx.fillStyle="#d8b579";lx.font="700 72px system-ui";lx.fillText("AI TV CANLI STÜDYO",1024,438);lx.fillStyle="rgba(240,244,250,.78)";lx.font="600 32px system-ui";lx.fillText("CANLI YAYIN  •  EĞLENCE  •  SOHBET",1024,555);
  const ledTexture=new THREE.CanvasTexture(led);ledTexture.colorSpace=THREE.SRGBColorSpace;
  const ledPanel=new THREE.Mesh(new THREE.PlaneGeometry(10.2,3.82),new THREE.MeshBasicMaterial({map:ledTexture}));ledPanel.position.set(0,2.25,-2.79);scene.add(ledPanel);
  // Side screens and illuminated framing.
