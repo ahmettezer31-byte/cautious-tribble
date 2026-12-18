@@ -128,6 +128,16 @@
  function renderResult(parent,result){
   if(!result)return;
   if(result.topic)addText(parent,"p","Konu: "+result.topic);
+  if(result.kind==="brand_guard"){
+   addText(parent,"p","Marka denetimi: "+result.scannedScripts+" skeç tarandı, "+result.violations+" ihlal.");
+   for(const check of result.checks||[])addText(parent,"p",(check.ok?"✓ ":"⚠ ")+check.name+" · "+check.detail);
+  }
+  if(result.kind==="archive_audit"){
+   addText(parent,"p","Arşiv: "+result.totalScripts+" skeç · Son 7 kayıt: "+result.recentScripts+" · Kalite kontrolü: "+result.qualityChecks);
+  }
+  if(result.kind==="security_audit"){
+   for(const check of result.checks||[])addText(parent,"p",(check.ok?"✓ ":"⚠ ")+check.name+" · "+check.detail);
+  }
   if(result.durationSeconds)addText(parent,"p","Süre: "+result.durationSeconds+" saniye · "+(result.format||""));
   if(result.scene)addText(parent,"p","Sahne: "+result.scene);
   if(result.hook)addText(parent,"p","Açılış kancası: "+result.hook);
