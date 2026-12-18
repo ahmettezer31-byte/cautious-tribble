@@ -341,10 +341,14 @@ if(canvas&&status){
    pivot.rotation.y=THREE.MathUtils.damp(pivot.rotation.y,talking?side*.035*Math.sin(t*2+p.phase+index):0,5,dt);
   });
  }
- // No cartoon/procedural stand-ins: only the supplied realistic rigged GLB hosts may appear.
- slots.ali=null; slots.veli=null;
- status.textContent="Fotogerçekçi Goca Ali ve Küçük Veli modelleri yükleniyor...";
- const diag=document.getElementById("modelDiagnostics");if(diag)diag.textContent="Yalnızca gerçek rigli GLB sunucular kullanılacak. Yedek çizim karakteri gösterilmeyecek.";
+ // Free, always-available articulated 3D hosts. Uploaded GLB models can replace
+ // these procedural rigs at any time; no paid generation or remote asset is required.
+ const aliFallback=makeFallbackCharacter("ali");
+ const veliFallback=makeFallbackCharacter("veli");
+ slots.ali={group:aliFallback.group,procedural:aliFallback,mixer:null,clips:[],activeAction:null,activeClip:"Ücretsiz prosedürel 3D hareket"};
+ slots.veli={group:veliFallback.group,procedural:veliFallback,mixer:null,clips:[],activeAction:null,activeClip:"Ücretsiz prosedürel 3D hareket"};
+ status.textContent="Ücretsiz hareketli 3D sunucular hazır. İsteğe bağlı GLB modelleri yüklenebilir.";
+ const diag=document.getElementById("modelDiagnostics");if(diag)diag.textContent="Goca Ali ve Küçük Veli prosedürel 3D modelleri: nefes, göz kırpma, baş hareketi, el-kol jestleri ve konuşma ağzı etkin.";
  const modelDbName="omega-character-models";
  function openModelDb(){
   return new Promise((resolve,reject)=>{
