@@ -545,6 +545,7 @@ let studioBooted=false;
 async function bootStudio(){
   if(studioBooted)return;
   studioBooted=true;
+  window.dispatchEvent(new Event("mhr:studio-ready"));
   $("studioLockStatus").textContent="Özel stüdyo oturumu açıldı. Bağlantılar yükleniyor...";
   $("studioLock").classList.add("unlocked");
   setupOmegaControlTower();
