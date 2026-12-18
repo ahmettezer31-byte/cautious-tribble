@@ -887,6 +887,64 @@ function ensureOmegaBrainPlan(force = false) {
   save();
   return plan;
 }
+function runOmegaBrainTask(task) {
+  const memory = db.showMemory || { turns: [], topics: [] };
+  const recentTopics = (memory.topics || []).slice(0, 3).map(item => item.topic).filter(Boolean);
+  const fallbackTopic = "Pazarlıkta yanlış anlaşılan fiyat";
+  if (task.category === "content") {
+    const topic = recentTopics[0] || fallbackTopic;
+    return { kind: "content_idea", title: "Bugünün program konusu", topic, outline: ["Goca Ali konuyu kendinden emin biçimde açar.", "Küçük Veli beklenmedik bir soru sorar.", "İkili konuyu günlük hayattan komik bir örnekle tartışır.", "İzleyiciye kısa bir soru yöneltip bölümü kapatırlar."], note: "Konu taslağı yerel kurallarla hazırlandı; gerçek izleyici verisi kullanılmadı." };
+  }
+  if (task.category === "script") {
+    const topic = recentTopics[0] || fallbackTopic;
+    return { kind: "script_draft", title: "Goca Ali ve Küçük Veli mini skeç taslağı", topic, lines: [
+      { speaker: "Goca Ali", text: "Veli, bugün pazarlıkta herkes fiyatı duyuyor da kimse ne aldığını dinlemiyor." },
+      { speaker: "Küçük Veli", text: "O zaman önce malı anlatalım Ali abi, fiyatı en son söyleyelim." },
+      { speaker: "Goca Ali", text: "Ben de onu diyorum. Sen geçen gün çuvalı görmeden pazarlık ettin." },
+      { speaker: "Küçük Veli", text: "Çuvalı görmedim ama fiyatı görünce içindeki malı tahmin ettim!" }
+    ], note: "Bu kısa taslak otomatik üretilmiş yerel örnektir; yayınlanmamıştır." };
+  }
+  if (task.category === "operations") {
+    return { kind: "system_audit", checks: [
+      { name: "Neon kalıcı kayıt", ok: !!persistenceReady, detail: persistenceReady ? "Bağlantı hazır" : (persistenceError || "Hazır değil") },
+      { name: "Üretken AI", ok: !!(process.env.AI_API_URL && process.env.AI_API_KEY && process.env.AI_MODEL), detail: process.env.AI_API_KEY ? "Yapılandırılmış" : "AI anahtarı bağlı değil" },
+      { name: "Medya sunucusu", ok: !!(process.env.MEDIAMTX_PUBLIC_URL && process.env.MEDIAMTX_PUBLISH_USER && process.env.MEDIAMTX_PUBLISH_PASSWORD), detail: process.env.MEDIAMTX_PUBLIC_URL ? "Ayarlar mevcut" : "Medya bağlantısı yapılandırılmamış" },
+      { name: "Sohbet hafızası", ok: (memory.turns || []).length > 0, detail: String((memory.turns || []).length) + " kayıtlı replik" }
+    ], note: "Denetim gerçek sunucu ayarlarını okur; eksik bağlantıları etkinmiş gibi göstermez." };
+  }
+  if (task.category === "publishing") {
+    return { kind: "publishing_draft", title: "Günlük kısa video paylaşım taslağı", caption: "Goca Ali ile Küçük Veli bugün yine pazarlık masasında! Sizce kim haklı?", description: "İki kafadarın günlük hayat ve ticaret üzerine kısa sohbetinden bir bölüm.", status: "draft_only", note: "Hiçbir platforma gönderilmedi. Paylaşım için ayrıca kullanıcı onayı ve platform bağlantısı gerekir." };
+  }
+  if (task.category === "analytics") {
+    return { kind: "analytics_snapshot", savedDialogueLines: (db.lines || []).length, rememberedTurns: (memory.turns || []).length, rememberedTopics: (memory.topics || []).length, realViewerProfiles: Object.keys(db.viewers || {}).length, recordedEvents: (db.events || []).length, note: "Yalnızca mevcut kayıtlar sayıldı; eksik veri için tahmin yapılmadı." };
+  }
+  return { kind: "skipped", note: "Bu görev türü için güvenli yerel yürütücü tanımlı değil." };
+}
+function executeOmegaBrainPlan() {
+  const plan = ensureOmegaBrainPlan();
+  db.brain.executionHistory ||= [];
+  const results = [];
+  for (const task of plan.tasks || []) {
+    if (task.status === "completed") { results.push(task); continue; }
+    task.status = "running";
+    task.startedAt = new Date().toISOString();
+    try {
+      task.result = runOmegaBrainTask(task);
+      task.status = "completed";
+      task.completedAt = new Date().toISOString();
+      results.push(task);
+      db.brain.executionHistory.push({ taskId: task.id, title: task.title, status: task.status, completedAt: task.completedAt });
+    } catch (error) {
+      task.status = "failed";
+      task.error = String(error?.message || error).slice(0, 180);
+      results.push(task);
+    }
+  }
+  db.brain.executionHistory = db.brain.executionHistory.slice(-100);
+  save();
+  recordEvent("brain_plan_executed", { date: plan.date, completed: results.filter(item => item.status === "completed").length, failed: results.filter(item => item.status === "failed").length });
+  return { plan, results };
+}
 app.get("/api/brain", (_, res) => {
   const plan = ensureOmegaBrainPlan();
   const aiConfigured = !!(process.env.AI_API_URL && process.env.AI_API_KEY && process.env.AI_MODEL);
@@ -900,8 +958,14 @@ app.get("/api/brain", (_, res) => {
     memoryTurns: (db.showMemory?.turns || []).length,
     rememberedTopics: (db.showMemory?.topics || []).length,
     plan,
+    executionHistory: (db.brain.executionHistory || []).slice(-10),
     safety: { externalPublishing: "approval_required", liveBroadcast: "manual_start_required", arbitraryCodeExecution: false, paidServices: "disabled_without_approval" }
   });
+});
+app.post("/api/brain/execute", (req, res) => {
+  const result = executeOmegaBrainPlan();
+  res.set("Cache-Control", "no-store");
+  res.json({ ok: true, ...result, safety: { externalPublishing: "not_performed", liveBroadcast: "not_started", paidServices: "not_used" } });
 });
 app.post("/api/brain/plan", (req, res) => {
   const plan = ensureOmegaBrainPlan(true);
