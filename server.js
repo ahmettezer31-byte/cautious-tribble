@@ -1,4 +1,5 @@
 import express from "express";
+import pg from "pg";
 import { TikTokLiveConnection, WebcastEvent } from "tiktok-live-connector";
 import fs from "node:fs";
 import { randomUUID, randomBytes, timingSafeEqual } from "node:crypto";
@@ -24,6 +25,13 @@ const PORT = process.env.PORT || 3000;
 const DATA_DIR = process.env.OMEGA_DATA_DIR || path.join(__dirname, "data");
 const DB_FILE = path.join(DATA_DIR, "history.json");
 fs.mkdirSync(DATA_DIR, { recursive: true });
+const { Pool } = pg;
+const databasePool = process.env.DATABASE_URL
+  ? new Pool({ connectionString: process.env.DATABASE_URL, max: 5, idleTimeoutMillis: 30000, connectionTimeoutMillis: 10000, ssl: { rejectUnauthorized: false } })
+  : null;
+let persistenceReady = false;
+let persistenceError = "";
+let dbWriteQueue = Promise.resolve();
 
 const load = () => {
   try { return JSON.parse(fs.readFileSync(DB_FILE, "utf8")); }
@@ -31,7 +39,49 @@ const load = () => {
 };
 let db = load();
 db.lines ||= []; db.events ||= []; db.gifts ||= {}; db.dailyGifts ||= {}; db.viewers ||= {};
-const save = () => { const temp = DB_FILE + ".tmp"; fs.writeFileSync(temp, JSON.stringify(db, null, 2), { mode: 0o600 }); fs.renameSync(temp, DB_FILE); };
+const save = () => {
+  const serialized = JSON.stringify(db);
+  try {
+    const temp = DB_FILE + ".tmp";
+    fs.writeFileSync(temp, JSON.stringify(db, null, 2), { mode: 0o600 });
+    fs.renameSync(temp, DB_FILE);
+  } catch (error) {
+    console.error("Yerel geçmiş dosyası yazılamadı:", String(error?.message || error).slice(0, 200));
+  }
+  if (databasePool && persistenceReady) {
+    dbWriteQueue = dbWriteQueue.then(() =>
+      databasePool.query(
+        "INSERT INTO omega_state (state_key, payload, updated_at) VALUES ($1, $2::jsonb, NOW()) ON CONFLICT (state_key) DO UPDATE SET payload = EXCLUDED.payload, updated_at = NOW()",
+        ["main", serialized]
+      )
+    ).then(() => { persistenceError = ""; }).catch(error => {
+      persistenceError = String(error?.message || error).slice(0, 240);
+      console.error("Neon kalıcı kayıt hatası:", persistenceError);
+    });
+  }
+};
+
+async function initializePersistence() {
+  if (!databasePool) {
+    persistenceError = "DATABASE_URL tanımlı değil.";
+    return;
+  }
+  await databasePool.query("SELECT 1");
+  const result = await databasePool.query("SELECT payload FROM omega_state WHERE state_key = $1 LIMIT 1", ["main"]);
+  if (result.rows[0]?.payload && typeof result.rows[0].payload === "object") {
+    db = { lines: [], events: [], gifts: {}, dailyGifts: {}, viewers: {}, sessionStartedAt: null, ...result.rows[0].payload };
+    db.lines ||= []; db.events ||= []; db.gifts ||= {}; db.dailyGifts ||= {}; db.viewers ||= {};
+    console.log("OMEGA geçmişi Neon PostgreSQL üzerinden yüklendi.");
+  } else {
+    await databasePool.query(
+      "INSERT INTO omega_state (state_key, payload, updated_at) VALUES ($1, $2::jsonb, NOW()) ON CONFLICT (state_key) DO NOTHING",
+      ["main", JSON.stringify(db)]
+    );
+    console.log("OMEGA yerel geçmişi ilk kez Neon PostgreSQL'e aktarıldı.");
+  }
+  persistenceReady = true;
+  if (pruneViewerHistory()) save();
+}
 const VIEWER_HISTORY_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 function pruneViewerHistory(now = Date.now()) {
   let changed = false;
@@ -719,13 +769,13 @@ app.get("/api/ready", (_, res) => {
   const mediaConfigured = !!(process.env.MEDIAMTX_PUBLIC_URL && process.env.MEDIAMTX_PUBLISH_USER && process.env.MEDIAMTX_PUBLISH_PASSWORD);
   let storageReady = false;
   try { fs.accessSync(DATA_DIR, fs.constants.R_OK | fs.constants.W_OK); storageReady = true; } catch {}
-  const storagePersistent = process.env.OMEGA_STORAGE_PERSISTENT === "true";
+  const storagePersistent = !!databasePool && persistenceReady && !persistenceError;
   const adminConfigured = String(process.env.OMEGA_ADMIN_TOKEN || "").length >= 32;
   const broadcastRunning = !!broadcastProcess && broadcastProcess.exitCode === null;
   const checks = [
     { id: "server", label: "Uygulama sunucusu", state: "ready", detail: "API yanıt veriyor." },
     { id: "security", label: "Özel hesap güvenliği", state: adminConfigured ? "ready" : "needs-config", detail: adminConfigured ? "Uzun yönetici anahtarı tanımlı." : "OMEGA_ADMIN_TOKEN en az 32 karakter olmalı." },
-    { id: "storage", label: "Kalıcı veri alanı", state: storageReady && storagePersistent ? "ready" : "needs-config", detail: storageReady && storagePersistent ? "Yazılabilir kalıcı veri alanı işaretlenmiş." : "Veri klasörü yazılabilir olsa da kalıcılığı doğrulanmadı. Render kalıcı disk veya harici veritabanı kurup OMEGA_STORAGE_PERSISTENT=true ayarlanmalı; aksi hâlde yeniden başlatmada hafıza kaybolabilir." },
+    { id: "storage", label: "Kalıcı veri alanı", state: storagePersistent ? "ready" : "needs-config", detail: storagePersistent ? "Neon PostgreSQL bağlantısı etkin; uygulama geçmişi veritabanına kaydediliyor." : (persistenceError || "Neon PostgreSQL bağlantısı başlatılamadı; geçmişin kalıcılığı doğrulanamadı.") },
     { id: "tiktok", label: "TikTok LIVE resmî yorum/hediye bağlantısı", state: "unsupported", detail: "Genel kullanıma açık resmî LIVE yorum/hediye akışı belgelenmiyor. Üçüncü taraf Webcast bağlantısı kullanılmıyor; TikTok tarafından yetkili erişim verilene kadar gerçek yorum ve hediye alınamaz." },
     { id: "ai", label: "Yapay zekâ diyaloğu", state: aiConfigured ? "ready" : "needs-config", detail: aiConfigured ? "Gemini API bağlantısı ve sunucu anahtarı ayarlı." : (process.env.AI_API_URL && process.env.AI_MODEL ? "Gemini 4 Hydrogen ücretsiz katman modeli seçildi. Yalnızca AI_API_KEY eksik; anahtarı Render ortam değişkenlerine ekle." : "AI sağlayıcı uç noktası, model ve anahtar sunucuda ayarlanmalı.") },
     { id: "tts", label: "Türkçe seslendirme", state: cloudTtsConfigured ? "ready" : localTtsConfigured ? "local" : "needs-config", detail: cloudTtsConfigured ? "Bulut TTS anahtarı tanımlı." : localTtsConfigured ? "Sunucuda yerel eSpeak NG motoru bulundu." : "Bulut TTS anahtarı veya sunucuda espeak-ng kurulumu gerekli." },
@@ -757,7 +807,15 @@ app.get("/api/health", (_, res) => {
     activeStudioStreams: clients.size
   });
 });
-const httpServer = app.listen(PORT, () => {
+let httpServer = null;
+async function startServer() {
+  try {
+    await initializePersistence();
+  } catch (error) {
+    persistenceError = String(error?.message || error).slice(0, 240);
+    console.error("Neon bağlantısı kurulamadı; yerel geçici kayıt kullanılacak:", persistenceError);
+  }
+  httpServer = app.listen(PORT, () => {
   console.log(`İKİ KAFADAR AI TV OMEGA hazır: http://localhost:${PORT}`);
   if (serverReconnectEnabled && serverReconnectUsername && process.env.TIKTOK_AUTOCONNECT !== "false") {
     serverReconnectTimer = setTimeout(() => { serverReconnectTimer = null; if (!liveStatus.connected && !liveStatus.connecting) connectTikTok(serverReconnectUsername).catch(() => scheduleServerReconnect()); }, 5000);
@@ -765,7 +823,9 @@ const httpServer = app.listen(PORT, () => {
   if (!process.env.OMEGA_ADMIN_TOKEN || process.env.OMEGA_ADMIN_TOKEN.length < 32) {
     console.warn("GÜVENLİK UYARISI: OMEGA_ADMIN_TOKEN en az 32 karakter olarak ayarlanmalı.");
   }
-});
+  });
+}
+startServer();
 async function shutdown(signal) {
   console.log(signal + " alındı; OMEGA servisleri güvenli biçimde kapatılıyor.");
   serverReconnectEnabled = false;
@@ -777,6 +837,9 @@ async function shutdown(signal) {
   }
   for (const response of clients) { try { response.end(); } catch {} }
   clients.clear();
+  try { await dbWriteQueue; } catch {}
+  if (databasePool) { try { await databasePool.end(); } catch {} }
+  if (!httpServer) process.exit(0);
   httpServer.close(() => process.exit(0));
   setTimeout(() => process.exit(1), 8000).unref();
 }
