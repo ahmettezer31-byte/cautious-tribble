@@ -425,12 +425,87 @@ function refreshReadiness(){
     const target=$("readinessChecks");if(target)target.textContent="Hazırlık bilgisi alınamadı. Sunucu bağlantısını kontrol et.";
   });
 }
+
+let omegaControlState={schedule:[],drafts:[]};
+const OMEGA_DAY_NAMES=["Pazar","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi"];
+const OMEGA_PROGRAM_NAMES={sohbet:"İki Kafadar Sohbet","skeç":"Komedi Skeçi",ticaret:"Al-Sat ve Ticaret",bilgi:"Merak ve Bilgi",yarışma:"Yarışma",belgesel:"Belgesel"};
+async function omegaControlPost(payload){
+ const response=await fetch("/api/omega/control",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.error||"OMEGA kontrol işlemi tamamlanamadı.");
+ return data;
+}
+function renderOmegaSchedule(){
+ const target=$("omegaScheduleList");if(!target)return;target.replaceChildren();
+ if(!omegaControlState.schedule.length){const p=document.createElement("p");p.className="empty";p.textContent="Henüz çizelge kaydı yok.";target.append(p);return}
+ const sorted=omegaControlState.schedule.slice().sort((a,b)=>a.day-b.day||a.time.localeCompare(b.time));
+ for(const item of sorted){const row=document.createElement("div");row.className="event";row.textContent=OMEGA_DAY_NAMES[item.day]+" · "+item.time+" · "+(OMEGA_PROGRAM_NAMES[item.program]||item.program);target.append(row)}
+}
+function renderOmegaDrafts(drafts){
+ const target=$("omegaDraftList");if(!target)return;target.replaceChildren();
+ if(!drafts?.length){const p=document.createElement("p");p.className="empty";p.textContent="Henüz paylaşım taslağı yok.";target.append(p);return}
+ for(const draft of drafts){const row=document.createElement("div");row.className="event";const title=document.createElement("b");title.textContent=(draft.platform||"").toUpperCase()+" · "+draft.title;const caption=document.createElement("p");caption.textContent=draft.caption;const state=document.createElement("small");state.textContent="TASLAK · "+new Date(draft.createdAt).toLocaleString("tr-TR")+" · Otomatik paylaşım yapılmadı";row.append(title,caption,state);target.append(row)}
+}
+async function loadOmegaControlTower(){
+ const status=$("omegaControlStatus");if(!status)return;
+ try{
+  const response=await fetch("/api/omega/control",{cache:"no-store",credentials:"same-origin"});
+  if(!response.ok)throw new Error(response.status===401?"Özel stüdyo oturumu gerekli.":"Kontrol kulesi verileri alınamadı.");
+  const data=await response.json();omegaControlState.schedule=data.schedule||[];omegaControlState.drafts=data.drafts||[];
+  $("omegaProgram").value=data.program||"sohbet";$("omegaMood").value=data.studioMood||"warm";
+  renderOmegaSchedule();renderOmegaDrafts(data.drafts||[]);
+  const m=data.metrics||{};
+  $("omegaAnalyticsStatus").textContent="Gerçek kayıtlar · "+(m.today||"bugün")+" · Platform dışı tahmin yok.";
+  const metrics=[["Kaydedilen replik",m.savedDialogueLines],["Sohbet hafızası",m.rememberedTurns],["Konu başlığı",m.topics],["Gerçek olay",m.realEvents],["Gerçek yorum",m.comments],["Hediye olayı",m.gifts],["Kayıtlı izleyici",m.viewers]];
+  const metricTarget=$("omegaAnalyticsMetrics");metricTarget.replaceChildren();
+  for(const [label,value] of metrics){const item=document.createElement("div");item.className="event";item.textContent=label+": "+Number(value||0);metricTarget.append(item)}
+  $("omegaPublisherStatus").textContent="Taslak arşivi açık. TikTok LIVE yorumları: "+(data.integrations?.tiktokLiveComments==="not_connected"?"bağlı değil":"bağlı")+" · YouTube canlı sohbeti: "+(data.integrations?.youtubeLiveChat==="not_connected"?"bağlı değil":"bağlı")+". Otomatik paylaşım kapalı.";
+  status.textContent="Kontrol kulesi hazır · "+(OMEGA_PROGRAM_NAMES[data.program]||data.program)+" · Ücretsiz mod · Otomatik yayın ve paylaşım kapalı.";
+ }catch(error){status.textContent=error.message;$("omegaAnalyticsStatus").textContent="Analiz alınamadı: "+error.message}
+}
+function setupOmegaControlTower(){
+ if(window.omegaControlTowerReady)return;window.omegaControlTowerReady=true;
+ $("omegaSaveProgram")?.addEventListener("click",async()=>{
+  const button=$("omegaSaveProgram");button.disabled=true;
+  try{await omegaControlPost({action:"set_program",program:$("omegaProgram").value});$("omegaControlStatus").textContent="Program türü kaydedildi. Günlük akış metinleri bu seçime göre yönetilecek."}
+  catch(e){$("omegaControlStatus").textContent=e.message}finally{button.disabled=false}
+ });
+ $("omegaSaveMood")?.addEventListener("click",async()=>{
+  const button=$("omegaSaveMood");button.disabled=true;
+  try{const mood=$("omegaMood").value;await omegaControlPost({action:"set_mood",mood});const applied=window.Omega3D?.setStudioMood?.(mood);$("omegaControlStatus").textContent=applied?"Stüdyo ışık profili kaydedildi ve 3D sahneye uygulandı.":"Işık profili kaydedildi. 3D sahne henüz yüklenmedi; sahneyi açınca yeniden uygula."}
+  catch(e){$("omegaControlStatus").textContent=e.message}finally{button.disabled=false}
+ });
+ document.querySelectorAll("[data-omega-emotion]").forEach(button=>button.addEventListener("click",()=>{
+  const emotion=button.dataset.omegaEmotion;window.Omega3D?.setHostEmotion?.("ali",emotion);window.Omega3D?.setHostEmotion?.("veli",emotion);
+  $("omegaControlStatus").textContent="Goca Ali ve Küçük Veli için "+emotion+" yüz ifadesi uygulandı. Bu, sahne önizlemesidir.";
+ }));
+ $("omegaAddSchedule")?.addEventListener("click",()=>{
+  omegaControlState.schedule.push({day:Number($("omegaScheduleDay").value),time:$("omegaScheduleTime").value,program:$("omegaScheduleProgram").value});
+  omegaControlState.schedule=omegaControlState.schedule.slice(0,14);renderOmegaSchedule();
+ });
+ $("omegaSaveSchedule")?.addEventListener("click",async()=>{
+  const button=$("omegaSaveSchedule");button.disabled=true;
+  try{const data=await omegaControlPost({action:"save_schedule",schedule:omegaControlState.schedule});omegaControlState.schedule=data.control.schedule||[];renderOmegaSchedule();$("omegaControlStatus").textContent="Haftalık yayın çizelgesi Neon kalıcı kaydına gönderildi. Bu çizelge yayın başlatmaz."}
+  catch(e){$("omegaControlStatus").textContent=e.message}finally{button.disabled=false}
+ });
+ $("omegaCreateDraft")?.addEventListener("click",async()=>{
+  const button=$("omegaCreateDraft");button.disabled=true;
+  try{
+   const data=await omegaControlPost({action:"create_draft",platform:$("omegaDraftPlatform").value,title:$("omegaDraftTitle").value,caption:$("omegaDraftCaption").value});
+   omegaControlState.drafts=data.control.drafts||[];renderOmegaDrafts(omegaControlState.drafts);$("omegaDraftTitle").value="";$("omegaDraftCaption").value="";
+   $("omegaPublisherStatus").textContent="Taslak kaydedildi. Hiçbir sosyal medya hesabına gönderilmedi.";
+  }catch(e){$("omegaPublisherStatus").textContent=e.message}finally{button.disabled=false}
+ });
+ void loadOmegaControlTower();
+}
+
 let studioBooted=false;
 async function bootStudio(){
   if(studioBooted)return;
   studioBooted=true;
   $("studioLockStatus").textContent="Özel stüdyo oturumu açıldı. Bağlantılar yükleniyor...";
   $("studioLock").classList.add("unlocked");
+  setupOmegaControlTower();
   listen();
   refreshViewerMemory();
   setInterval(refreshViewerMemory,60000);
