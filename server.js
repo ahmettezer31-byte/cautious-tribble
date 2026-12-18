@@ -689,7 +689,7 @@ app.post("/api/broadcast/start", (req, res) => {
   if (!sourceStreams.some(stream => stream.codec_type === "video")) {
     return res.status(409).json({ error: "MediaMTX /omega kaynağında gerçek video akışı bulunamadı. TikTok aktarımı başlatılmadı." });
   }
-  const destination = base + "/" + streamKey.replace(/^\\/+/, "");
+  const destination = base + "/" + streamKey.replace(/^\/+/, "");
   const args = ["-hide_banner","-loglevel","warning","-rtsp_transport","tcp","-i","rtsp://mediamtx:8554/omega","-map","0:v:0","-map","0:a:0?","-c:v","libx264","-preset","veryfast","-tune","zerolatency","-pix_fmt","yuv420p","-r","30","-g","60","-c:a","aac","-b:a","128k","-ar","44100","-f","flv",destination];
   const child = spawn(process.env.FFMPEG_PATH || "ffmpeg", args, { stdio: ["ignore","ignore","pipe"] });
   broadcastProcess = child;
