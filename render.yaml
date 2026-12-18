@@ -12,6 +12,6 @@ services:
       - key: TIKTOK_USERNAME
         value: "2kafadaralsat"
       - key: TIKTOK_AUTOCONNECT
-        value: "true"
+        value: "false"
       - key: OMEGA_ADMIN_TOKEN
         generateValue: true
