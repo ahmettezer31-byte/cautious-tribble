@@ -861,6 +861,53 @@ app.get("/api/ready", (_, res) => {
   res.json({ ok: true, checkedAt: new Date().toISOString(), readyForLive, readyForUnattended, checks });
 });
 app.get("/api/integrations/jotform/status", (_, res) => res.json({ configured: String(process.env.JOTFORM_WEBHOOK_SECRET || "").length >= 32 && !!process.env.JOTFORM_TASK_FORM_ID, taskFormConfigured: !!process.env.JOTFORM_TASK_FORM_ID, queued: (db.integrationJobs || []).filter(job => job.status === "pending_review").length, totalReceived: (db.integrationJobs || []).length, note: "Görevler yalnızca kuyruğa alınır; otomatik yürütme henüz etkin değildir." }));
+function omegaIstanbulDate(date = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+}
+function ensureOmegaBrainPlan(force = false) {
+  db.brain ||= { plan: null, history: [] };
+  const today = omegaIstanbulDate();
+  if (!force && db.brain.plan?.date === today) return db.brain.plan;
+  const rotation = [
+    ["Günün program konusunu belirle", "Önceki replikleri ve sık konuşulan başlıkları incele; tekrar etmeyen bir konu taslağı hazırla.", "content"],
+    ["Goca Ali ve Küçük Veli skeç taslağı", "İki karakterin farklı kişiliklerini koruyan, doğal atışmalı yeni bir skeç taslağı oluştur.", "script"],
+    ["Yayın hazırlık denetimi", "Sunucu, kalıcı hafıza, ses, 3D ve medya bağlantılarının gerçek durumunu kontrol et; eksikleri raporla.", "operations"],
+    ["Kısa video paketi hazırla", "Günlük skeçten kısa video başlığı, açıklama ve paylaşım metni taslağı çıkar; otomatik paylaşım yapma.", "publishing"],
+    ["Günün performans değerlendirmesi", "Gerçek kayıtlı yorum, hediye ve replik verilerini incele; veri yoksa sonuç uydurma.", "analytics"]
+  ];
+  const offset = Math.floor(Date.parse(today + "T00:00:00Z") / 86400000) % rotation.length;
+  const tasks = rotation.map((_, index) => rotation[(index + offset) % rotation.length]).map((item, index) => ({
+    id: "brain-" + today.replace(/-/g, "") + "-" + (index + 1),
+    title: item[0], instruction: item[1], category: item[2],
+    status: "planned", order: index + 1
+  }));
+  const plan = { date: today, createdAt: new Date().toISOString(), mode: "rule_based_director", tasks };
+  db.brain.plan = plan;
+  db.brain.history = [...(db.brain.history || []), { date: today, createdAt: plan.createdAt, taskCount: tasks.length }].slice(-30);
+  save();
+  return plan;
+}
+app.get("/api/brain", (_, res) => {
+  const plan = ensureOmegaBrainPlan();
+  const aiConfigured = !!(process.env.AI_API_URL && process.env.AI_API_KEY && process.env.AI_MODEL);
+  const mediaConfigured = !!(process.env.MEDIAMTX_PUBLIC_URL && process.env.MEDIAMTX_PUBLISH_USER && process.env.MEDIAMTX_PUBLISH_PASSWORD);
+  res.set("Cache-Control", "no-store");
+  res.json({
+    name: "OMEGA BRAIN",
+    mode: "rule_based_director",
+    modeLabel: aiConfigured ? "Harici AI yapılandırılmış; görev planı kural tabanlı" : "Ücretsiz kural tabanlı yönetim; üretken AI anahtarı bağlı değil",
+    aiConfigured, mediaConfigured,
+    memoryTurns: (db.showMemory?.turns || []).length,
+    rememberedTopics: (db.showMemory?.topics || []).length,
+    plan,
+    safety: { externalPublishing: "approval_required", liveBroadcast: "manual_start_required", arbitraryCodeExecution: false, paidServices: "disabled_without_approval" }
+  });
+});
+app.post("/api/brain/plan", (req, res) => {
+  const plan = ensureOmegaBrainPlan(true);
+  recordEvent("brain_plan_created", { date: plan.date, taskCount: plan.tasks.length });
+  res.status(201).json({ ok: true, plan });
+});
 app.get("/api/show-memory", (_, res) => {
   const memory = db.showMemory || { turns: [], topics: [] };
   res.set("Cache-Control", "no-store");
