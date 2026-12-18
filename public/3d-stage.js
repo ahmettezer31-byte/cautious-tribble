@@ -118,6 +118,24 @@ if(canvas&&status){
   if(pose!=="ready"&&pose!=="listening"){poseState[other]="listening";chooseClip(slots[other],"listening")}
   else if(pose==="ready"){poseState[other]="ready";chooseClip(slots[other],"ready")}
  }
+ function setHostEmotion(name,emotion){
+  if(!emotionState[name])return;
+  const allowed=["neutral","happy","sad","angry","surprised"];
+  emotionState[name]=allowed.includes(emotion)?emotion:"neutral";
+  window.__omegaEmotion={name,value:emotionState[name],until:performance.now()+5000};
+ }
+ function setStudioMood(mood){
+  const profiles={
+   warm:{hemi:1.25,key:2.35,rim:1.1,exposure:1.08},
+   bright:{hemi:1.7,key:3.0,rim:1.35,exposure:1.16},
+   night:{hemi:.58,key:1.15,rim:.72,exposure:.92},
+   neutral:{hemi:1.1,key:2.0,rim:.85,exposure:1.02}
+  };
+  const p=profiles[mood]||profiles.warm;
+  hemi.intensity=p.hemi;key.intensity=p.key;rim.intensity=p.rim;renderer.toneMappingExposure=p.exposure;
+  renderer.render(scene,camera);
+  return mood in profiles;
+ }
  function setSpeechProgress(name,text,progress){
   const chars=[...(text||"").toLocaleLowerCase("tr-TR").replace(/[^a-zçğıöşü]/g,"")];
   if(!chars.length||!slots[name])return;
@@ -458,6 +476,6 @@ if(canvas&&status){
  resizeStage();
  function animate(){requestAnimationFrame(animate);if(document.hidden)return;const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;mixers.forEach(m=>m.update(dt));animateFallback("ali",t,dt);animateFallback("veli",t,dt);animateFace("ali",t,dt);animateFace("veli",t,dt);camera.position.lerp(cameraTarget,1-Math.exp(-dt*3.5));cameraLook.lerp(lookTargets[cameraMode3d],1-Math.exp(-dt*3.5));camera.lookAt(cameraLook);renderer.render(scene,camera)}
  animate();
- window.Omega3D={renderer,scene,slots,getCanvas:()=>canvas,hasModel:name=>!!slots[name],setHostPose,setSpeechProgress,poseState,morphs,jaws,arms,setCamera,resize:resizeStage};
+ window.Omega3D={renderer,scene,slots,getCanvas:()=>canvas,hasModel:name=>!!slots[name],setHostPose,setHostEmotion,setStudioMood,setSpeechProgress,poseState,morphs,jaws,arms,setCamera,resize:resizeStage};
  }
 }
