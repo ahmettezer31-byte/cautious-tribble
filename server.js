@@ -604,7 +604,26 @@ app.post("/api/broadcast/start", (req, res) => {
   } catch { return res.status(400).json({ error: "TikTok RTMP sunucu adresi geçersiz." }); }
   const streamKey = String(req.body.streamKey || "").trim();
   if (!streamKey || /[\r\n]/.test(streamKey) || streamKey.length > 512) return res.status(400).json({ error: "TikTok yayın anahtarı geçersiz." });
-  const destination = base + "/" + streamKey.replace(/^\/+/, "");
+  // Do not report an RTMP broadcast as started unless the real video source exists.
+  // ffprobe is included in the production Docker image through the ffmpeg package.
+  const sourceProbe = spawnSync(process.env.FFPROBE_PATH || "ffprobe", [
+    "-v", "error", "-rtsp_transport", "tcp",
+    "-show_entries", "stream=codec_type", "-of", "json",
+    "rtsp://mediamtx:8554/omega"
+  ], { encoding: "utf8", timeout: 5000, windowsHide: true });
+  if (sourceProbe.error || sourceProbe.status !== 0) {
+    return res.status(409).json({
+      error: sourceProbe.error?.code === "ENOENT"
+        ? "FFprobe bulunamadı. Yayın kaynağı doğrulanamadı."
+        : "Gerçek görüntü kaynağı hazır değil. Önce MediaMTX /omega adresine video gönder."
+    });
+  }
+  let sourceStreams = [];
+  try { sourceStreams = JSON.parse(sourceProbe.stdout || "{}").streams || []; } catch {}
+  if (!sourceStreams.some(stream => stream.codec_type === "video")) {
+    return res.status(409).json({ error: "MediaMTX /omega kaynağında gerçek video akışı bulunamadı. TikTok aktarımı başlatılmadı." });
+  }
+  const destination = base + "/" + streamKey.replace(/^\\/+/, "");
   const args = ["-hide_banner","-loglevel","warning","-rtsp_transport","tcp","-i","rtsp://mediamtx:8554/omega","-map","0:v:0","-map","0:a:0?","-c:v","libx264","-preset","veryfast","-tune","zerolatency","-pix_fmt","yuv420p","-r","30","-g","60","-c:a","aac","-b:a","128k","-ar","44100","-f","flv",destination];
   const child = spawn(process.env.FFMPEG_PATH || "ffmpeg", args, { stdio: ["ignore","ignore","pipe"] });
   broadcastProcess = child;
@@ -655,7 +674,22 @@ app.get("/api/ready", (_, res) => {
   res.set("Cache-Control", "no-store");
   res.json({ ok: true, checkedAt: new Date().toISOString(), readyForLive, readyForUnattended, checks });
 });
-app.get("/api/health", (_,res)=>res.json({ok:true,service:"iki-kafadar-ai-tv-omega"}));
+app.get("/api/health", (_, res) => {
+  const memory = process.memoryUsage();
+  res.set("Cache-Control", "no-store");
+  res.json({
+    ok: true,
+    service: "iki-kafadar-ai-tv-omega",
+    checkedAt: new Date().toISOString(),
+    uptimeSeconds: Math.floor(process.uptime()),
+    runtime: process.version,
+    memory: {
+      rssMb: Math.round(memory.rss / 1024 / 1024),
+      heapUsedMb: Math.round(memory.heapUsed / 1024 / 1024)
+    },
+    activeStudioStreams: clients.size
+  });
+});
 const httpServer = app.listen(PORT, () => {
   console.log(`İKİ KAFADAR AI TV OMEGA hazır: http://localhost:${PORT}`);
   if (serverReconnectEnabled && serverReconnectUsername && process.env.TIKTOK_AUTOCONNECT !== "false") {
