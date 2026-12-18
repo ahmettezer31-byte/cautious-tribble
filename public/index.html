@@ -211,7 +211,22 @@
      const text=[script.title,script.topic,script.scene,script.hook,...(script.lines||[]).map(line=>line.speaker+": "+line.text),script.ending].filter(Boolean).join("\n\n");
      try{await navigator.clipboard.writeText(text);status.textContent="Skeç metni kopyalandı.";}catch{status.textContent="Kopyalama engellendi; metni seçerek kopyalayabilirsin.";}
     });
-    card.append(copy);list.append(card);
+    card.append(copy);
+    const quality=el("button","OTOMATİK KALİTE KONTROLÜ");quality.type="button";quality.className="secondary";
+    const qualityResult=document.createElement("div");qualityResult.className="hint";
+    quality.addEventListener("click",async()=>{
+     quality.disabled=true;qualityResult.textContent="Kontrol ediliyor...";
+     try{
+      const response=await fetch("/api/brain/script/validate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({scriptId:script.id})});
+      const data=await response.json();if(!response.ok)throw new Error(data.error||"Kontrol yapılamadı.");
+      const report=data.report;qualityResult.replaceChildren(el("strong","Kalite puanı: "+report.score+"/100"));
+      for(const check of report.checks)qualityResult.append(el("p",(check.ok?"✓ ":"• ")+check.name));
+      qualityResult.append(el("small",report.note));
+      status.textContent="Kalite kontrolü tamamlandı.";
+     }catch(error){qualityResult.textContent=error.message;}
+     finally{quality.disabled=false;}
+    });
+    card.append(quality,qualityResult);list.append(card);
    }
   }catch(error){status.textContent=error.message;}
   finally{refresh.disabled=false;}
