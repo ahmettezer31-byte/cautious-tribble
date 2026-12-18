@@ -23,6 +23,7 @@
 <section class="panel" id="omegaBrainPanel"><h3>MHR BRAIN · MERKEZİ YÖNETİM</h3><p class="hint">Günlük görevleri planlar, hafıza ve sistem durumunu izler. Harici paylaşım, canlı yayın başlatma ve ücretli işlemler otomatik yapılmaz; onay ve gerçek bağlantı gerekir.</p><p id="omegaBrainStatus" class="status">Merkezi yönetim yükleniyor...</p><div class="controls"><button id="omegaBrainRefresh" type="button">GÜNLÜK PLANI YENİLE</button><button id="omegaBrainExecute" type="button">GÖREVLERİ ÇALIŞTIR</button></div><div id="omegaBrainTasks" class="feed"><p class="empty">Görevler yükleniyor...</p></div></section>
 <section class="panel" id="mhrScriptArchive"><h3>MHR SCRIPT VAULT · SKEÇ ARŞİVİ</h3><p class="hint">MHR BRAIN tarafından oluşturulan kısa skeçler burada kalıcı arşivlenir. Replikleri gözden geçirip çekim metni olarak kullanabilirsin.</p><label for="mhrScriptTopic">İsteğe bağlı skeç konusu<input id="mhrScriptTopic" maxlength="100" placeholder="Örn. Ali'nin ikinci el traktör pazarlığı"></label><div class="controls"><button id="mhrScriptGenerate" type="button">KONUYA GÖRE 45 SANİYELİK SKEÇ ÜRET</button><button id="mhrScriptsRefresh" type="button" class="secondary">ARŞİVİ YENİLE</button><span id="mhrScriptsStatus" class="status">Arşiv yükleniyor...</span></div><div id="mhrScriptsList" class="mhr-script-list"><p class="empty">Kayıtlı skeç aranıyor...</p></div></section>
 
+<section class="panel" id="mhrProductionCenter"><h3>MHR PRODUCTION DESK · BÖLÜM PLANI VE ÜRETİM KUYRUĞU</h3><p class="hint">Program taslağı oluştur, skeçleri üretim kuyruğuna al ve her aşamayı takip et. Buradaki durumlar gerçek video render veya paylaşım yapıldığı anlamına gelmez.</p><label for="mhrEpisodeTopic">Program konusu<input id="mhrEpisodeTopic" maxlength="180" placeholder="Örn. Köy pazarında traktör pazarlığı"></label><div class="controls"><button id="mhrEpisodeCreate" type="button">BÖLÜM PLANI OLUŞTUR</button><button id="mhrProductionRefresh" class="secondary" type="button">ÜRETİM DURUMUNU YENİLE</button></div><p id="mhrProductionStatus" class="status">Üretim merkezi yükleniyor...</p><div id="mhrProductionPlans" class="feed"></div><div id="mhrProductionQueue" class="feed"></div></section>
 <section class="panel" id="omegaControlTower">
 <h3>MHR INFINITY · MERKEZİ KONTROL KULESİ</h3>
 <p class="hint">Program türünü, stüdyo ışığını, karakter ifadelerini ve yayın çizelgesini tek merkezden yönet. Buradaki paylaşım kayıtları yalnızca taslaktır; otomatik gönderim yapılmaz.</p>
@@ -208,7 +209,7 @@
    status.textContent=(data.count||0)+" kayıtlı skeç";
    if(!data.scripts?.length){list.append(el("p","Henüz skeç arşivi yok. MHR BRAIN içinden görevleri çalıştırınca ilk skeç kaydedilir.","empty"));return;}
    for(const script of data.scripts){
-    const card=document.createElement("article");card.className="mhr-script-card";
+    const card=document.createElement("article");card.className="mhr-script-card";card.dataset.scriptId=script.id;
     const heading=el("h4",script.title);card.append(heading);
     card.append(el("small",(script.topic||"Konu belirtilmedi")+" · "+script.durationSeconds+" saniye · "+(script.createdAt?new Date(script.createdAt).toLocaleString("tr-TR"):"Tarih yok"),"hint"));
     if(script.scene)card.append(el("p","Sahne: "+script.scene));
@@ -255,6 +256,30 @@
   finally{generate.disabled=false;}
  });
  refresh.addEventListener("click",load);load();window.setInterval(load,60000);
+})();
+</script>
+<script>
+(()=>{
+ const status=document.getElementById("mhrProductionStatus"),plans=document.getElementById("mhrProductionPlans"),queue=document.getElementById("mhrProductionQueue"),refresh=document.getElementById("mhrProductionRefresh"),create=document.getElementById("mhrEpisodeCreate");
+ if(!status||!plans||!queue||!refresh||!create)return;
+ const node=(tag,value,cls)=>{const el=document.createElement(tag);el.textContent=String(value??"");if(cls)el.className=cls;return el;};
+ async function load(){
+  refresh.disabled=true;
+  try{
+   const r=await fetch("/api/production/overview",{cache:"no-store"});if(!r.ok)throw new Error("Üretim verisi alınamadı.");
+   const data=await r.json();plans.replaceChildren();queue.replaceChildren();
+   status.textContent="Kuyruk: "+Object.entries(data.queueCounts||{}).map(([k,v])=>k+": "+v).join(" · ")+" | Video render: "+(data.capabilities.rendering?"hazır":"bağlı değil")+" | Dış paylaşım: "+(data.capabilities.externalPublishing?"bağlı":"kapalı");
+   plans.append(node("b","BÖLÜM TASLAKLARI"));
+   if(!data.episodePlans?.length)plans.append(node("p","Henüz bölüm planı yok.","empty"));
+   for(const p of data.episodePlans||[]){const card=node("div","");card.className="event";card.append(node("b",p.title+" · "+p.durationMinutes+" dk"));card.append(node("p",p.topic));for(const seg of p.segments||[])card.append(node("small",seg.order+". "+seg.name+" · "+seg.minutes+" dk"));card.append(node("small",p.note));plans.append(card);}
+   queue.append(node("b","ÜRETİM KUYRUĞU"));
+   if(!data.queue?.length)queue.append(node("p","Kuyruk boş. Skeç arşivinden bir metni kuyruğa ekleyebilirsin.","empty"));
+   for(const item of data.queue||[]){const card=node("div","");card.className="event";card.append(node("b",item.title+" · "+item.status));card.append(node("small",item.topic));const choices={draft:["human_review"],human_review:["draft","ready_for_recording"],ready_for_recording:["human_review","rendering"],rendering:["render_failed","ready_for_publish"],render_failed:["rendering","ready_for_recording"],ready_for_publish:["human_review"]};for(const next of choices[item.status]||[]){const b=node("button","Durum: "+next);b.type="button";b.className="secondary";b.style.margin="5px 5px 0 0";b.addEventListener("click",async()=>{b.disabled=true;try{const rr=await fetch("/api/production/queue",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"set_status",id:item.id,status:next})});const out=await rr.json();if(!rr.ok)throw new Error(out.error||"Durum değişmedi.");await load();}catch(e){status.textContent=e.message;b.disabled=false;}});card.append(b);}queue.append(card);}
+   document.querySelectorAll(".mhr-script-card").forEach(card=>{if(card.querySelector("[data-queue-add]"))return;const scriptId=card.dataset.scriptId;if(!scriptId)return;const button=node("button","ÜRETİM KUYRUĞUNA EKLE","secondary");button.type="button";button.dataset.queueAdd="1";button.addEventListener("click",async()=>{button.disabled=true;try{const rr=await fetch("/api/production/queue",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"enqueue_script",scriptId})});const out=await rr.json();if(!rr.ok)throw new Error(out.error||"Kuyruğa eklenemedi.");status.textContent=out.duplicate?"Bu skeç zaten kuyrukta.":"Skeç üretim kuyruğuna eklendi.";await load();}catch(e){status.textContent=e.message;button.disabled=false;}});card.append(button);});
+  }catch(e){status.textContent=e.message;}finally{refresh.disabled=false;}
+ }
+ create.addEventListener("click",async()=>{create.disabled=true;try{const topic=document.getElementById("mhrEpisodeTopic")?.value?.trim()||"";const r=await fetch("/api/production/episode-plan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({topic})});const data=await r.json();if(!r.ok)throw new Error(data.error||"Bölüm planı oluşturulamadı.");status.textContent="Bölüm taslağı kaydedildi: "+data.plan.title;await load();}catch(e){status.textContent=e.message;}finally{create.disabled=false;}});
+ refresh.addEventListener("click",load);load();window.setInterval(load,45000);
 })();
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><script src="/app.js"></script><script type="module" src="/3d-stage.js"></script><script>
