@@ -216,6 +216,11 @@
     for(const line of script.lines||[]){const row=el("p",line.speaker+": "+line.text);dialogue.append(row);}
     card.append(dialogue);
     if(script.ending)card.append(el("p","Final: "+script.ending));
+    if(script.quality){
+     const q=script.quality;
+     card.append(el("p","Son kalite kontrolü: "+q.score+"/100 · "+q.passed+"/"+q.total+" kontrol · "+(q.status==="ready_for_human_review"?"İnsan incelemesine hazır":"Düzeltme gerekiyor"),"hint"));
+     for(const check of q.checks||[])card.append(el("small",(check.ok?"✓ ":"⚠ ")+check.name,"hint"));
+    }
     const copy=el("button","SKEÇ METNİNİ KOPYALA");copy.type="button";copy.className="secondary";
     copy.addEventListener("click",async()=>{
      const text=[script.title,script.topic,script.scene,script.hook,...(script.lines||[]).map(line=>line.speaker+": "+line.text),script.ending].filter(Boolean).join("\n\n");
