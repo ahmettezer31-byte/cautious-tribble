@@ -321,23 +321,65 @@ const OMEGA_SHOW_SEGMENTS = [
   { title:"Kapanışa hazırlık", direction:"Sohbetin önceki ayrıntılarına dön, günün konuşmasından kısa bir sonuç çıkar ve izleyicilere doğal bir sonraki konu merakı bırak. Gerçek yayın kapanışı komutu verme." }
 ];
 const omegaShowStartedAt=Date.now();
+function omegaProgramSegments(){
+ const program=omegaControlState?.program||"sohbet";
+ const sets={
+  sohbet:OMEGA_SHOW_SEGMENTS,
+  "skeç":[
+   {title:"Komik açılış",direction:"Goca Ali iddialı bir cümleyle girsin; Küçük Veli hemen açık bulsun."},
+   {title:"Yanlış anlama",direction:"İki karakter aynı kelimeyi farklı anlasın. Üçüncü karakter ekleme."},
+   {title:"Pazarlık atışması",direction:"Kısa, doğal ve karşılıklı pazarlık diyaloğu kur."},
+   {title:"Beklenmedik dönüş",direction:"Yanlış anlaşılmanın komik sonucu ortaya çıksın."},
+   {title:"Final esprisi",direction:"Önceki konuşmaya bağlı kısa bir final şakası yap."}
+  ],
+  ticaret:[
+   {title:"Bugünün ticaret konusu",direction:"Hayvan, tarla, traktör veya çiftlik ticaretinden bir başlık seç."},
+   {title:"Alış hesabı",direction:"Masraf, nakliye ve riskleri hesaba kat; doğrulanmamış güncel fiyat uydurma."},
+   {title:"Pazarlık masası",direction:"Ali ile Veli farklı pazarlık stratejileri savunsun."},
+   {title:"Kâr ve risk",direction:"Satış fiyatı, gider ve olası kârı ancak veri varsa sayısallaştır."},
+   {title:"Ticaret dersi",direction:"Kısa, uygulanabilir bir sonuç çıkar."}
+  ],
+  bilgi:[
+   {title:"Merak uyandıran soru",direction:"Zamansız, doğrulanabilir bir bilgi sorusu aç."},
+   {title:"İki farklı tahmin",direction:"Ali ve Veli kendi tahminlerini söylesin; emin olmadıkları bilgiyi gerçek diye sunmasın."},
+   {title:"Açıklama",direction:"Bilgiyi basit ve anlaşılır şekilde açıkla."},
+   {title:"Günlük hayata bağla",direction:"Konuyu günlük hayattan bir örnekle anlat."},
+   {title:"Kısa özet",direction:"En önemli bilgiyi tek cümleyle toparla."}
+  ],
+  yarışma:[
+   {title:"Bilgi yarışması açılışı",direction:"İki sunucu birbirine kısa bir genel kültür sorusu yöneltsin."},
+   {title:"İlk tahmin",direction:"Yanlış cevaplar da olabilir; mizahı karakterlerin atışmasından çıkar."},
+   {title:"İkinci soru",direction:"Yeni ve cevabı bilinen bir soru sor."},
+   {title:"Cevap ve açıklama",direction:"Doğru cevabı ve kısa gerekçesini açıkla."},
+   {title:"İzleyici sorusu",direction:"Gerçek izleyici bağlantısı yoksa izleyici cevabı varmış gibi davranma."}
+  ],
+  belgesel:[
+   {title:"Konuya giriş",direction:"Hayvancılık, tarım, kırsal yaşam veya üretim üzerine bir konu tanıt."},
+   {title:"Arka plan",direction:"Genel ve doğrulanabilir bağlam ver; kaynak gerektiren iddiaları kesinleştirme."},
+   {title:"Üretim ve emek",direction:"İşin günlük hayattaki uygulamasını iki sunucu üzerinden anlat."},
+   {title:"Önemli ayrıntı",direction:"Bir teknik ayrıntıyı sade dille açıkla."},
+   {title:"Sonuç",direction:"Kısa bir belgesel özetiyle bitir."}
+  ]
+ };
+ return sets[program]||OMEGA_SHOW_SEGMENTS;
+}
 function currentShowSegment(){
-  const elapsed=Math.max(0,Date.now()-omegaShowStartedAt);
-  const index=Math.floor(elapsed/(5*60*1000))%OMEGA_SHOW_SEGMENTS.length;
-  return {...OMEGA_SHOW_SEGMENTS[index],number:index+1,elapsedMinutes:Math.floor(elapsed/60000)};
+  const elapsed=Math.max(0,Date.now()-omegaShowStartedAt),segments=omegaProgramSegments();
+  const index=Math.floor(elapsed/(5*60*1000))%segments.length;
+  return {...segments[index],number:index+1,elapsedMinutes:Math.floor(elapsed/60000)};
 }
 function renderDailyShowPlan(){
   const target=$("dailyShowPlan");if(!target)return;
-  const active=currentShowSegment();
+  const active=currentShowSegment(),segments=omegaProgramSegments();
   target.replaceChildren();
-  for(const [i,segment] of OMEGA_SHOW_SEGMENTS.entries()){
+  for(const [i,segment] of segments.entries()){
     const item=document.createElement("div");item.className="event";
     const title=document.createElement("strong");title.textContent=(i+1)+". "+segment.title+(i===active.number-1?" · ŞİMDİ":"");
     const detail=document.createElement("small");detail.textContent=segment.direction;
     item.append(title,detail);target.append(item);
   }
-  const status=$("dailyShowStatus");
-  if(status)status.textContent="Otomatik yayın akışı: "+active.title+" · "+active.elapsedMinutes+" dakikadır açık. Konular sırayla değişir.";
+  const status=$("dailyShowStatus"),program=OMEGA_PROGRAM_NAMES[omegaControlState?.program||"sohbet"]||"Sohbet";
+  if(status)status.textContent=program+" yayın akışı: "+active.title+" · "+active.elapsedMinutes+" dakikadır açık. Program bölümleri sırayla değişir.";
 }
 async function autopilotTick(){
  if(autoPaused||aiBusy||isSpeaking()||Date.now()<nextAutoAttemptAt)return;
