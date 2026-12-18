@@ -109,7 +109,11 @@ async function disconnect(){if(reconnectTimer)clearTimeout(reconnectTimer);recon
 function loadVoices(){if(!("speechSynthesis"in window))return;voiceList=speechSynthesis.getVoices();const tr=voiceList.filter(v=>(v.lang||"").toLowerCase().startsWith("tr"));const list=tr.length?tr:voiceList;for(const id of ["aliVoice","veliVoice"]){const el=$(id);if(!el)continue;const prior=localStorage.getItem("omega_"+id)||"";el.innerHTML="<option value=\"\">Otomatik Türkçe ses</option>";list.forEach(v=>{const o=document.createElement("option");o.value=v.name;o.textContent=v.name+" ("+v.lang+")";el.append(o)});el.value=list.some(v=>v.name===prior)?prior:""}$("voiceStatus").textContent=tr.length+" Türkçe ses bulundu. İki ayrı ses seçebilirsin; cihazında tek ses varsa ton farkı kullanılır."}
 ["aliVoice","veliVoice"].forEach(id=>$(id).onchange=()=>{try{localStorage.setItem("omega_"+id,$(id).value)}catch{}});
 if("speechSynthesis"in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
-function loadHostImages(){for(const host of ["ali","veli"]){try{const data=localStorage.getItem("omega_"+host+"_image");if(data)$(host+"Avatar").src=data}catch{}}}
+const OMEGA_REFERENCE_IMAGES={studio:"https://cdn.creativeclaw.co/u/2b634cf1/images/69d02b71-946b-4d53-9fee-31a14a6faa84.png",ali:"https://cdn.creativeclaw.co/u/2b634cf1/images/77661df5-b251-4c76-854d-9a1b47cf8c64.jpg",veli:"https://cdn.creativeclaw.co/u/2b634cf1/images/0468a9d8-5626-4301-9c4b-988ff007ccb2.jpg"};
+const omegaStudioImage=new Image();
+omegaStudioImage.crossOrigin="anonymous";
+omegaStudioImage.src=OMEGA_REFERENCE_IMAGES.studio;
+function loadHostImages(){for(const host of ["ali","veli"]){try{const data=localStorage.getItem("omega_"+host+"_image");$(host+"Avatar").src=data||OMEGA_REFERENCE_IMAGES[host]}catch{$(host+"Avatar").src=OMEGA_REFERENCE_IMAGES[host]}}}
 function setupImageUpload(host){
   $(host+"Image").addEventListener("change",async e=>{
     const file=e.target.files?.[0];if(!file)return;
@@ -432,6 +436,19 @@ function drawBroadcastScene(){
       ctx.fillStyle="#d95757";ctx.beginPath();ctx.arc(46,100,5,0,Math.PI*2);ctx.fill();
       return;
     }catch(error){console.warn("3D yayın görüntüsü alınamadı, güvenli stüdyo yedeğine dönülüyor.",error)}
+  }
+  // Reuse the saved OMEGA AI TV studio reference as the visual fallback when rigged 3D models are absent.
+  if(omegaStudioImage.complete&&omegaStudioImage.naturalWidth){
+    try{
+      ctx.drawImage(omegaStudioImage,0,0,w,h);
+      const shade=ctx.createLinearGradient(0,0,0,h);shade.addColorStop(0,"rgba(3,7,13,.18)");shade.addColorStop(1,"rgba(3,7,13,.58)");
+      ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
+      ctx.fillStyle="#e9d1a5";ctx.font="700 22px system-ui";ctx.textAlign="left";ctx.fillText("AL-SAT PEŞİNDE AI TV",48,48);
+      ctx.fillStyle="#fff";ctx.font="600 13px system-ui";ctx.fillText("GOCA ALİ  •  KÜÇÜK VELİ",50,72);
+      ctx.fillStyle="#d95757";ctx.beginPath();ctx.arc(34,100,5,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#f2dfbd";ctx.font="700 18px Georgia,serif";ctx.textAlign="center";ctx.fillText("İKİ KAFADAR • STÜDYO REFERANS GÖRÜNTÜSÜ",w/2,h-28);
+      return;
+    }catch(error){console.warn("Kayıtlı stüdyo görseli yayın tuvaline aktarılamadı; yerel yedek sahne kullanılacak.",error)}
   }
   const bg=ctx.createLinearGradient(0,0,0,h);bg.addColorStop(0,"#090e18");bg.addColorStop(.55,"#182433");bg.addColorStop(1,"#05080d");ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
   const wall=ctx.createLinearGradient(0,70,0,540);wall.addColorStop(0,"#1c2a3b");wall.addColorStop(1,"#080d15");ctx.fillStyle=wall;ctx.fillRect(0,70,w,470);
