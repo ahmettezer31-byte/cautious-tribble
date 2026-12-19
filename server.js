@@ -1085,7 +1085,7 @@ function runOmegaBrainTask(task) {
   }
   if (task.category === "brand_guard") {
     const scripts = db.brain?.scriptLibrary || [];
-    const forbidden = /\\b(Hasan|İsmail|Muzaffer)\\b/i;
+  const forbidden = /\b(Hasan|İsmail|Muzaffer)\b/i;
     const scan = scripts.slice(-30);
     const violations = scan.filter(item => forbidden.test([item.title,item.topic,...(item.lines||[]).map(line=>line.text)].join(" "))).length;
     return { kind: "brand_guard", scannedScripts: scan.length, violations, checks: [
@@ -1276,7 +1276,7 @@ function executeOmegaBrainPlan() {
 }
 app.get("/api/brain", (_, res) => {
   const plan = ensureOmegaBrainPlan();
-  const aiConfigured = !!(process.env.AI_API_URL && process.env.AI_API_KEY && process.env.AI_MODEL);
+  const aiConfigured = !!(process.env.GEMINI_API_KEY || (process.env.AI_API_URL && process.env.AI_API_KEY && process.env.AI_MODEL));
   const mediaConfigured = !!(process.env.MEDIAMTX_PUBLIC_URL && process.env.MEDIAMTX_PUBLISH_USER && process.env.MEDIAMTX_PUBLISH_PASSWORD);
   res.set("Cache-Control", "no-store");
   res.json({
