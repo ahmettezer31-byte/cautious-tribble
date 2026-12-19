@@ -375,14 +375,12 @@ if(canvas&&status){
    pivot.rotation.y=THREE.MathUtils.damp(pivot.rotation.y,talking?side*.035*Math.sin(t*2+p.phase+index):0,5,dt);
   });
  }
- // Free, always-available articulated 3D hosts. Uploaded GLB models can replace
- // these procedural rigs at any time; no paid generation or remote asset is required.
- const aliFallback=makeFallbackCharacter("ali");
- const veliFallback=makeFallbackCharacter("veli");
- slots.ali={group:aliFallback.group,procedural:aliFallback,mixer:null,clips:[],activeAction:null,activeClip:"Ücretsiz prosedürel 3D hareket"};
- slots.veli={group:veliFallback.group,procedural:veliFallback,mixer:null,clips:[],activeAction:null,activeClip:"Ücretsiz prosedürel 3D hareket"};
- status.textContent="Ücretsiz hareketli 3D sunucular hazır. İsteğe bağlı GLB modelleri yüklenebilir.";
- const diag=document.getElementById("modelDiagnostics");if(diag)diag.textContent="Goca Ali ve Küçük Veli prosedürel 3D modelleri: nefes, göz kırpma, baş hareketi, el-kol jestleri ve konuşma ağzı etkin.";
+ // Use only the approved Goca Ali and Küçük Veli GLB character assets.
+ // Do not create procedural toy-like stand-ins while the real models load.
+ slots.ali=null;
+ slots.veli=null;
+ status.textContent="Goca Ali ve Küçük Veli'nin gerçek 3D karakter modelleri yükleniyor...";
+ const diag=document.getElementById("modelDiagnostics");if(diag)diag.textContent="Gerçek karakter modelleri sunucudan yükleniyor.";
  const modelDbName="omega-character-models";
  function openModelDb(){
   return new Promise((resolve,reject)=>{
@@ -464,7 +462,7 @@ if(canvas&&status){
   const loaded=Object.values(slots).filter(Boolean).length;
   if(loaded===2)status.textContent="Goca Ali ve Küçük Veli'nin iki GLB 3D modeli yüklendi. Animasyon, iskelet ve yüz hedefleri aşağıdaki tanıda listeleniyor.";
   else if(loaded===1)status.textContent="2 modelden 1'i yüklendi. Eksik model: "+(modelLoadFailures.join(", ")||"yükleme kontrol ediliyor")+". Diğer sunucu için yedek 3D karakter kullanılıyor.";
-  else status.textContent="GLB modelleri yüklenemedi. Yedek 3D karakterler gösteriliyor. "+(modelLoadFailures.join(", ")||"Dosya bağlantısını kontrol et.");
+  else status.textContent="Gerçek 3D karakter modelleri yüklenemedi: "+(modelLoadFailures.join(", ")||"Dosya bağlantısını kontrol et")+". Oyuncak yedek karakter gösterilmeyecek.";
  });
  // Prosedürel karakterler hazır olduğundan bekleme katmanı gösterilmez.
  const clock=new THREE.Clock();
