@@ -2,7 +2,7 @@ import express from "express";
 import pg from "pg";
 import { TikTokLiveConnection, WebcastEvent } from "tiktok-live-connector";
 import fs from "node:fs";
-import { randomUUID, randomBytes, timingSafeEqual } from "node:crypto";
+import { randomUUID, randomBytes, timingSafeEqual, createCipheriv, createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawn, spawnSync } from "node:child_process";
@@ -958,6 +958,123 @@ app.post("/api/broadcast/stop", (req,res) => {
   if (!authorized(req)) return res.status(401).json({error:"Yönetici anahtarı geçersiz veya sunucuda OMEGA_ADMIN_TOKEN tanımlı değil."});
   if (broadcastProcess && broadcastProcess.exitCode===null) broadcastProcess.kill("SIGTERM");
   broadcastProcess=null; broadcastState={running:false,startedAt:null,error:"",destinationConfigured:false}; res.json({ok:true});
+});
+
+
+/* TikTok Login Kit OAuth: account authorization only, not LIVE comments or RTMP access. */
+const tiktokOAuthStates = new Map();
+const TIKTOK_DEFAULT_REDIRECT_URI = "https://cautious-tribble-gjei.onrender.com/auth/tiktok/callback";
+function getTikTokOAuthConfig() {
+  return {
+    clientKey: String(process.env.TIKTOK_CLIENT_KEY || "").trim(),
+    clientSecret: String(process.env.TIKTOK_CLIENT_SECRET || "").trim(),
+    redirectUri: String(process.env.TIKTOK_REDIRECT_URI || TIKTOK_DEFAULT_REDIRECT_URI).trim()
+  };
+}
+function tiktokStateCookie(req) {
+  const raw = String(req.headers.cookie || "");
+  const item = raw.split(";").map(x => x.trim()).find(x => x.startsWith("omega_tiktok_oauth_state="));
+  return item ? decodeURIComponent(item.slice("omega_tiktok_oauth_state=".length)) : "";
+}
+function tiktokTokenCipherKey(clientSecret) {
+  return createHash("sha256").update("AL-SAT-PEŞİNDE-AI-TV:TIKTOK-OAUTH:").update(clientSecret).digest();
+}
+function encryptTikTokTokens(payload, clientSecret) {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", tiktokTokenCipherKey(clientSecret), iv);
+  const ciphertext = Buffer.concat([cipher.update(JSON.stringify(payload), "utf8"), cipher.final()]);
+  return { iv: iv.toString("base64"), tag: cipher.getAuthTag().toString("base64"), ciphertext: ciphertext.toString("base64") };
+}
+app.get("/api/tiktok/oauth/status", (_req, res) => {
+  const cfg = getTikTokOAuthConfig();
+  const saved = db.tiktokOAuth || null;
+  res.set("Cache-Control", "no-store");
+  res.json({
+    configured: !!(cfg.clientKey && cfg.clientSecret),
+    connected: !!saved?.encrypted,
+    openId: saved?.openId || "",
+    scope: saved?.scope || "",
+    connectedAt: saved?.connectedAt || null,
+    redirectUri: cfg.redirectUri,
+    note: "TikTok Login Kit hesabı tanıma bağlantısıdır; LIVE yorum/hediye akışı veya RTMP yayın anahtarı sağlamaz."
+  });
+});
+app.get("/auth/tiktok", (req, res) => {
+  const cfg = getTikTokOAuthConfig();
+  if (!cfg.clientKey || !cfg.clientSecret) {
+    return res.status(503).type("html").send("<!doctype html><meta charset=utf-8><title>TikTok ayarı gerekli</title><p>TikTok bağlantısı henüz yapılandırılmadı. Render ortamına TIKTOK_CLIENT_KEY ve TIKTOK_CLIENT_SECRET eklenmeli; TikTok Developer Portal'da Login Kit Web ürünü ve geri dönüş adresi kaydedilmelidir.</p><p><a href='/'>Stüdyoya dön</a></p>");
+  }
+  let redirect;
+  try { redirect = new URL(cfg.redirectUri); if (redirect.protocol !== "https:") throw new Error(); }
+  catch { return res.status(500).send("TIKTOK_REDIRECT_URI geçerli bir HTTPS adresi olmalı."); }
+  const state = randomBytes(32).toString("hex");
+  tiktokOAuthStates.set(state, Date.now() + 10 * 60 * 1000);
+  for (const [key, expiry] of tiktokOAuthStates) if (expiry < Date.now()) tiktokOAuthStates.delete(key);
+  res.setHeader("Set-Cookie", "omega_tiktok_oauth_state=" + encodeURIComponent(state) + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600");
+  res.setHeader("Cache-Control", "no-store");
+  const authorize = new URL("https://www.tiktok.com/v2/auth/authorize/");
+  authorize.searchParams.set("client_key", cfg.clientKey);
+  authorize.searchParams.set("response_type", "code");
+  authorize.searchParams.set("scope", "user.info.basic");
+  authorize.searchParams.set("redirect_uri", cfg.redirectUri);
+  authorize.searchParams.set("state", state);
+  authorize.searchParams.set("disable_auto_auth", "1");
+  res.redirect(authorize.toString());
+});
+app.get("/auth/tiktok/callback", async (req, res) => {
+  const cfg = getTikTokOAuthConfig();
+  const state = String(req.query.state || "");
+  const cookieState = tiktokStateCookie(req);
+  const expiry = tiktokOAuthStates.get(state);
+  tiktokOAuthStates.delete(state);
+  res.setHeader("Set-Cookie", "omega_tiktok_oauth_state=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0");
+  res.setHeader("Cache-Control", "no-store");
+  if (!state || !cookieState || state !== cookieState || !expiry || expiry < Date.now()) {
+    return res.status(400).type("html").send("<!doctype html><meta charset=utf-8><title>TikTok bağlantısı</title><p>Güvenlik doğrulaması başarısız veya süresi doldu. Stüdyoya dönüp yeniden dene.</p><p><a href='/'>Stüdyoya dön</a></p>");
+  }
+  if (req.query.error) {
+    const reason = String(req.query.error_description || req.query.error).slice(0, 240);
+    return res.status(400).type("html").send("<!doctype html><meta charset=utf-8><title>TikTok bağlantısı</title><p>TikTok izin vermedi: " + reason.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])) + "</p><p><a href='/'>Stüdyoya dön</a></p>");
+  }
+  const code = String(req.query.code || "");
+  if (!code || !cfg.clientKey || !cfg.clientSecret) return res.status(400).send("TikTok yetkilendirme kodu veya uygulama ayarları eksik.");
+  try {
+    const body = new URLSearchParams({
+      client_key: cfg.clientKey,
+      client_secret: cfg.clientSecret,
+      code,
+      grant_type: "authorization_code",
+      redirect_uri: cfg.redirectUri
+    });
+    const response = await fetch("https://open.tiktokapis.com/v2/oauth/token/", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", "Cache-Control": "no-cache" },
+      body
+    });
+    const token = await response.json();
+    if (!response.ok || token.error || !token.access_token || !token.refresh_token || !token.open_id) {
+      console.error("TikTok OAuth token exchange failed:", String(token.error_description || token.error || response.status).slice(0, 240));
+      return res.status(502).type("html").send("<!doctype html><meta charset=utf-8><title>TikTok bağlantısı</title><p>TikTok erişim anahtarı alınamadı. Developer Portal ayarlarını ve geri dönüş adresini kontrol et.</p><p><a href='/'>Stüdyoya dön</a></p>");
+    }
+    const secretPayload = {
+      access_token: token.access_token,
+      refresh_token: token.refresh_token,
+      expires_at: Date.now() + Number(token.expires_in || 7200) * 1000,
+      refresh_expires_at: Date.now() + Number(token.refresh_expires_in || 15552000) * 1000,
+      token_type: token.token_type || "Bearer"
+    };
+    db.tiktokOAuth = {
+      encrypted: encryptTikTokTokens(secretPayload, cfg.clientSecret),
+      openId: String(token.open_id),
+      scope: String(token.scope || ""),
+      connectedAt: new Date().toISOString()
+    };
+    save();
+    return res.type("html").send("<!doctype html><meta charset=utf-8><title>TikTok bağlantısı</title><h2>TikTok hesabı bağlandı.</h2><p>Yetkilendirme sunucuda şifreli olarak saklandı. Bu işlem LIVE yorum/hediye veya RTMP izni vermez.</p><p><a href='/'>AL-SAT PEŞİNDE AI TV stüdyosuna dön</a></p>");
+  } catch (error) {
+    console.error("TikTok OAuth callback error:", String(error?.message || error).slice(0, 240));
+    return res.status(502).send("TikTok bağlantısı sırasında sunucu hatası oluştu. Stüdyoya dönüp sistem durumunu kontrol et.");
+  }
 });
 
 app.get("/api/ready", (_, res) => {
