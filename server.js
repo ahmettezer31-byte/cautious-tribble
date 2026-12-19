@@ -234,7 +234,7 @@ app.post("/api/logout", (req, res) => {
   res.json({ ok: true });
 });
 app.use("/api", (req, res, next) => {
-  if (req.path === "/health" || req.path === "/ready" || req.path === "/session" || req.path === "/logout" || req.path === "/ai/status") return next();
+  if (req.path === "/health" || req.path === "/ready" || req.path === "/session" || req.path === "/logout" || req.path === "/ai/status" || req.path === "/tiktok/oauth/status") return next();
   if (!validAdminSession(req)) return res.status(401).json({ error: "Özel stüdyo kilitli. Tek yönetici anahtarıyla giriş yap." });
   res.set("Cache-Control", "private, no-store");
   res.set("Pragma", "no-cache");
