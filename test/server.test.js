@@ -74,7 +74,7 @@ test("private studio health, readiness, login, and logout", { timeout: 20000 }, 
   const ready = await readiness.json();
   assert.equal(readiness.status, 200);
   assert.ok(Array.isArray(ready.checks));
-  assert.ok(ready.checks.some(item => item.id === "storage" && item.state === "ready"));
+  assert.ok(ready.checks.some(item => item.id === "storage" && item.state === "local"), "writable local storage is usable but is not durable Neon persistence");
   assert.ok(ready.checks.some(item => item.id === "security" && item.state === "ready"));
   assert.equal(ready.readyForLive, false, "LIVE is not ready without real platform/media connections");
   assert.equal(ready.readyForUnattended, false, "unattended mode must remain unavailable until cloud rendering exists");
