@@ -439,23 +439,27 @@ if(canvas&&status){
  status.textContent="Goca Ali ve Küçük Veli'nin 3D modelleri yükleniyor...";
  const modelLoadFailures=[];
  Promise.all(["ali","veli"].map(async name=>{
+  const modelPath=name==="ali"?"/models/Goca_Ali.glb":"/models/K_k_Veli.glb";
   try{
-   const saved=await readSavedModel(name);
-   if(saved?.blob){
+   // Always prefer the current studio model from the server. Older models
+   // cached on the phone may be low-quality test assets and must not override it.
+   const response=await fetch(modelPath,{cache:"no-store"});
+   if(!response.ok)throw new Error("Güncel sunucu modeli bulunamadı (HTTP "+response.status+").");
+   const blob=await response.blob();
+   if(!blob.size)throw new Error("Güncel model dosyası boş geldi.");
+   await loadModel(name,new File([blob],modelPath.split("/").pop(),{type:"model/gltf-binary"}),true);
+  }catch(serverError){
+   try{
+    const saved=await readSavedModel(name);
+    if(!saved?.blob)throw serverError;
     await loadModel(name,new File([saved.blob],saved.fileName||name+".glb",{type:"model/gltf-binary"}),true);
-   }else{
-    const modelPath=name==="ali"?"/models/Goca_Ali.glb":"/models/K_k_Veli.glb";
-    const response=await fetch(modelPath,{cache:"no-cache"});
-    if(!response.ok)throw new Error("Sunucu model dosyasını bulamadı (HTTP "+response.status+").");
-    const blob=await response.blob();
-    if(!blob.size)throw new Error("Model dosyası boş geldi.");
-    await loadModel(name,new File([blob],modelPath.split("/").pop(),{type:"model/gltf-binary"}),true);
+    status.textContent=(name==="ali"?"Goca Ali":"Küçük Veli")+" için telefondaki kayıtlı yedek model kullanılıyor.";
+   }catch(error){
+    modelLoadFailures.push(name==="ali"?"Goca Ali":"Küçük Veli");
+    status.textContent=(name==="ali"?"Goca Ali":"Küçük Veli")+" modeli yüklenemedi: "+(error?.message||"Ağ veya depolama hatası");
    }
-   if(!slots[name])modelLoadFailures.push(name==="ali"?"Goca Ali":"Küçük Veli");
-  }catch(error){
-   modelLoadFailures.push(name==="ali"?"Goca Ali":"Küçük Veli");
-   status.textContent=(name==="ali"?"Goca Ali":"Küçük Veli")+" modeli yüklenemedi: "+(error?.message||"Ağ veya depolama hatası");
   }
+  if(!slots[name])modelLoadFailures.push(name==="ali"?"Goca Ali":"Küçük Veli");
  })).then(()=>{
   const loaded=Object.values(slots).filter(Boolean).length;
   if(loaded===2)status.textContent="Goca Ali ve Küçük Veli'nin iki GLB 3D modeli yüklendi. Animasyon, iskelet ve yüz hedefleri aşağıdaki tanıda listeleniyor.";
