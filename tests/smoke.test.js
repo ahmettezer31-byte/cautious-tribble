@@ -32,10 +32,11 @@ test("süre aşımından sonra aynı olay yeniden kabul edilir", () => {
 
 test("yayın sahnesi GLB yüklenmese de gerçek zamanlı Three.js tuvalini kullanır", async () => {
   const app = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
-  assert.match(app, /if\s*\(omega3d\?\.getCanvas\)/);
-  assert.match(app, /ctx\.drawImage\(omega3d\.getCanvas\(\),0,0,w,h\)/);
-  assert.match(app, /window\.Omega3D\?\.setCamera\?\.\(cameraMode\)/);
-  assert.doesNotMatch(app, /omega3d\?\.getCanvas&&Object\.values\(omega3d\.slots\|\|\{\}\)\.some\(Boolean\)/);
+  assert.match(app, /const stage3d=window\.Omega3D/);
+  assert.match(app, /const stageCanvas=stage3d\?\.getCanvas\?\.\(\)/);
+  assert.match(app, /if\(stageCanvas\)/);
+  assert.match(app, /ctx\.drawImage\(stageCanvas,0,0,w,h\)/);
+  assert.match(app, /window\.Omega3D\?\.setCamera\?\.\(shot\)/);
 });
 
 test("Three.js yayın tuvali kare yakalama için çizim tamponunu korur", async () => {
