@@ -411,12 +411,13 @@ if(canvas&&status){
    try{await saveModelFile(name,file)}catch(error){status.textContent="Model açılacak ancak telefona kalıcı kaydedilemedi: "+(error?.message||"Depolama sınırı")}
   }
   if(generation!==modelLoadGeneration[name])return;
-  const url=URL.createObjectURL(file);status.textContent=(name==="ali"?"Goca Ali":"Küçük Veli")+" modeli yükleniyor...";
+  const url=null;status.textContent=(name==="ali"?"Goca Ali":"Küçük Veli")+" modeli yükleniyor...";
   try{
-   const gltf=await loader.loadAsync(url);
+   const bytes=await file.arrayBuffer();
+   const gltf=await loader.parseAsync(bytes,window.location.origin+"/models/");
    if(generation!==modelLoadGeneration[name]){
     gltf.scene.traverse(o=>{if(o.isMesh){o.geometry?.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose()}});
-    URL.revokeObjectURL(url);return;
+    return;
    }
    const root=gltf.scene;const group=new THREE.Group();group.add(root);fitModel(root,name==="ali"?-1.65:1.65);
    let mixer=null;if(gltf.animations?.length){mixer=new THREE.AnimationMixer(root);mixers.push(mixer)}
@@ -428,7 +429,6 @@ if(canvas&&status){
    status.textContent=names.join(" ve ")+" 3D modeli yüklendi. "+(gltf.animations?.length?gltf.animations.length+" animasyon klibi bulundu.":"Animasyon klibi bulunamadı; model sabit durabilir.");
    const empty=stage.querySelector(".empty-model");if(empty)empty.remove();
   }catch(err){
-   URL.revokeObjectURL(url);
    if(generation===modelLoadGeneration[name])status.textContent="Model açılamadı: "+(err?.message||"Dosya biçimini kontrol et.");
   }
  }
@@ -461,10 +461,10 @@ if(canvas&&status){
  })).then(()=>{
   const loaded=Object.values(slots).filter(Boolean).length;
   if(loaded===2)status.textContent="Goca Ali ve Küçük Veli'nin iki GLB 3D modeli yüklendi. Animasyon, iskelet ve yüz hedefleri aşağıdaki tanıda listeleniyor.";
-  else if(loaded===1)status.textContent="2 modelden 1'i yüklendi. Eksik model: "+(modelLoadFailures.join(", ")||"yükleme kontrol ediliyor")+". Diğer sunucu için yedek 3D karakter kullanılıyor.";
+  else if(loaded===1)status.textContent="2 modelden 1'i yüklendi. Eksik model: "+(modelLoadFailures.join(", ")||"yükleme kontrol ediliyor")+". Diğer sunucunun modeli de yüklenemedi.";
   else status.textContent="Gerçek 3D karakter modelleri yüklenemedi: "+(modelLoadFailures.join(", ")||"Dosya bağlantısını kontrol et")+". Oyuncak yedek karakter gösterilmeyecek.";
  });
- // Prosedürel karakterler hazır olduğundan bekleme katmanı gösterilmez.
+ // Gerçek GLB modelleri yüklenene kadar sahne boş kalır; oyuncak yedek üretilmez.
  const clock=new THREE.Clock();
  function resizeStage(){
   const width=Math.max(1,Math.floor(stage.clientWidth||canvas.clientWidth||960));
