@@ -1177,11 +1177,72 @@ function createMhrScriptDraft(topicInput = "") {
   recordEvent("mhr_script_created", { scriptId: script.id, topic: script.topic });
   return script;
 }
-app.post("/api/brain/script", (req, res) => {
+app.post("/api/brain/script", async (req, res) => {
   const ip = req.ip || req.socket.remoteAddress || "unknown";
   if (!rateAllowed("mhr-script:" + ip, 5, 60_000)) return res.status(429).json({ error: "Yeni skeç oluşturma sınırına ulaşıldı. Bir dakika sonra yeniden dene." });
-  const script = createMhrScriptDraft(req.body?.topic);
-  res.status(201).json({ ok: true, script, engine: "local_template", published: false, paidServicesUsed: false });
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return res.status(503).json({ error: "Gemini anahtarı sunucuda tanımlı değil; üretken senaryo oluşturulamadı." });
+  const topic = safeTaskText(req.body?.topic || "Goca Ali ve Küçük Veli'nin günlük bir macerası", 120);
+  const model = String(process.env.GEMINI_MODEL || "gemini-3.8-flash").replace(/[^a-zA-Z0-9._-]/g, "").slice(0, 80);
+  const prompt = `MHR AI TV için yalnızca iki sunuculu, 45 saniyelik özgün bir Türkçe kısa skeç yaz.
+Karakterler yalnızca Goca Ali ve Küçük Veli. Standart Türkiye Türkçesi kullan, Ege şivesi kullanma. Hasan, İsmail ve Muzaffer isimlerini kullanma. Konu: ${topic}.
+Diyaloglarda canlı atışma, doğal mizah, yanlış anlaşılma veya küçük bir sürpriz olsun. Tekrara düşme. Gerçek kişi, gerçek izleyici yorumu veya yaşanmamış olay uydurma.
+Yalnızca geçerli JSON döndür. Şema:
+{"title":"kısa başlık","topic":"konu","hook":"ilk 3 saniyelik merak cümlesi","scene":"sahne tarifi","lines":[{"speaker":"Goca Ali","text":"..."},{"speaker":"Küçük Veli","text":"..."}],"ending":"kapanış cümlesi","direction":["kamera/oyunculuk yönergesi"]}
+En az 8, en fazla 12 replik üret. Konuşmacılar sırayla Goca Ali ve Küçük Veli olsun. Her replik kısa ve seslendirmeye uygun olsun.`;
+  try {
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: { responseMimeType: "application/json", maxOutputTokens: 1800 }
+      }),
+      signal: AbortSignal.timeout(30000)
+    });
+    if (!response.ok) {
+      const detail = await response.text().catch(() => "");
+      console.error("Gemini senaryo üretim hatası:", response.status, detail.slice(0, 400));
+      return res.status(502).json({ error: "Gemini senaryo üretemedi (HTTP " + response.status + "). Model erişimini ve API kotasını kontrol et." });
+    }
+    const payload = await response.json();
+    const raw = (payload.candidates?.[0]?.content?.parts || []).map(part => part.text || "").join("").trim();
+    const cleaned = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+    const generated = JSON.parse(cleaned);
+    const lines = Array.isArray(generated.lines) ? generated.lines.slice(0, 12).map(line => ({
+      speaker: String(line.speaker || "").trim(),
+      text: safeTaskText(line.text, 350)
+    })) : [];
+    const speakers = [...new Set(lines.map(line => line.speaker))];
+    if (lines.length < 8 || speakers.length !== 2 || !speakers.includes("Goca Ali") || !speakers.includes("Küçük Veli") || lines.some(line => !line.text)) {
+      return res.status(502).json({ error: "Gemini senaryosu karakter ve diyalog kontrolünden geçemedi. Yeniden deneyebilirsin." });
+    }
+    const allText = [generated.title, generated.topic, generated.scene, generated.hook, ...lines.map(line => line.text), generated.ending].join(" ");
+    if (/\b(Hasan|İsmail|Muzaffer)\b/i.test(allText)) return res.status(502).json({ error: "Senaryo eski karakter adı içerdiği için güvenlik kontrolünde reddedildi." });
+    const script = {
+      id: cryptoRandom(), createdAt: new Date().toISOString(),
+      title: safeTaskText(generated.title || topic, 120), topic,
+      durationSeconds: 45, format: "Dikey kısa skeç",
+      language: "Standart Türkiye Türkçesi",
+      characters: ["Goca Ali", "Küçük Veli"],
+      scene: safeTaskText(generated.scene || "Sabit MHR AI TV stüdyosu.", 500),
+      hook: safeTaskText(generated.hook || "", 240),
+      lines,
+      ending: safeTaskText(generated.ending || "", 300),
+      direction: Array.isArray(generated.direction) ? generated.direction.slice(0, 8).map(item => safeTaskText(item, 180)) : [],
+      note: "Google Gemini tarafından üretildi. Video render veya platform paylaşımı yapılmadı."
+    };
+    db.brain ||= { plan: null, history: [], scriptLibrary: [] };
+    db.brain.scriptLibrary ||= [];
+    db.brain.scriptLibrary.push(script);
+    db.brain.scriptLibrary = db.brain.scriptLibrary.slice(-100);
+    save();
+    recordEvent("mhr_script_created", { scriptId: script.id, topic: script.topic, engine: "google-gemini" });
+    res.status(201).json({ ok: true, script, engine: "google-gemini", published: false, paidServicesUsed: false });
+  } catch (error) {
+    console.error("Gemini senaryo üretim hatası:", String(error?.message || error).slice(0, 300));
+    res.status(502).json({ error: "Gemini senaryo yanıtı işlenemedi. Yeniden deneyebilirsin." });
+  }
 });
 function executeOmegaBrainPlan() {
   const plan = ensureOmegaBrainPlan();
