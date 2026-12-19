@@ -89,7 +89,7 @@ test("server health and protected RTMP controls", async t => {
     method: "POST", headers: { ...privateHeaders, "Content-Type": "application/json" },
     body: JSON.stringify({ username: "x" })
   })));
-  assert.deepEqual(connectAttempts.map(response => response.status), [400, 400, 400, 429], "TikTok connection attempts must be rate limited");
+  assert.deepEqual(connectAttempts.map(response => response.status), [503, 503, 503, 503], "TikTok must stay unavailable until an official LIVE comments/gifts integration is authorized");
 
   const speechAttempts = await Promise.all(Array.from({ length: 30 }, (_, index) => fetch(base + "/api/line", {
     method: "POST", headers: { ...privateHeaders, "Content-Type": "application/json" },
