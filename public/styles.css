@@ -61,3 +61,5 @@ textarea{resize:vertical;min-height:80px}
 .mhr-script-list{display:grid;gap:10px}.mhr-script-card{background:#101913;border:1px solid var(--line);border-radius:12px;padding:14px}.mhr-script-card h4{margin:0 0 6px;color:var(--gold);font-size:15px}.mhr-script-card p{font-size:13px;line-height:1.55;margin:8px 0}.mhr-script-dialogue{border-left:2px solid var(--gold);padding-left:10px;margin:10px 0}.mhr-script-dialogue p{margin:6px 0}.mhr-script-card button{margin-top:8px}
 
 .mhr-script-card .hint{display:block;font-size:11px}.mhr-script-card button{min-height:40px}.mhr-script-list{min-width:0}
+
+.saved-clip{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:14px;background:#111b15}.saved-clip h4{margin:0 0 8px;color:var(--gold);font-size:13px;letter-spacing:.08em}.saved-clip video{display:block;width:100%;max-height:460px;aspect-ratio:16/9;object-fit:contain;background:#050505;border-radius:10px}
