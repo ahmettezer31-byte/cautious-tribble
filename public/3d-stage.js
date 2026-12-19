@@ -9,7 +9,7 @@ if(canvas&&status){
  try{renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true})}
  catch(error){status.textContent="Bu telefonda WebGL 3D desteği açılamadı. 2D yayın sahnesi kullanılabilir. "+(error?.message||"");renderer=null}
  if(renderer){
- renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
  renderer.setSize(960,540,false);
  renderer.outputColorSpace=THREE.SRGBColorSpace;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -436,30 +436,38 @@ if(canvas&&status){
  }
  document.getElementById("aliModelFile")?.addEventListener("change",e=>loadModel("ali",e.target.files?.[0]));
  document.getElementById("veliModelFile")?.addEventListener("change",e=>loadModel("veli",e.target.files?.[0]));
+ status.textContent="Goca Ali ve Küçük Veli'nin 3D modelleri yükleniyor...";
+ const modelLoadFailures=[];
  Promise.all(["ali","veli"].map(async name=>{
   try{
    const saved=await readSavedModel(name);
    if(saved?.blob){
     await loadModel(name,new File([saved.blob],saved.fileName||name+".glb",{type:"model/gltf-binary"}),true);
-    return;
-   }
-   const modelPath=name==="ali"?"/models/Goca_Ali.glb":"/models/K_k_Veli.glb";
-   const response=await fetch(modelPath,{cache:"no-store"});
-   if(response.ok){
+   }else{
+    const modelPath=name==="ali"?"/models/Goca_Ali.glb":"/models/K_k_Veli.glb";
+    const response=await fetch(modelPath,{cache:"no-cache"});
+    if(!response.ok)throw new Error("Sunucu model dosyasını bulamadı (HTTP "+response.status+").");
     const blob=await response.blob();
+    if(!blob.size)throw new Error("Model dosyası boş geldi.");
     await loadModel(name,new File([blob],modelPath.split("/").pop(),{type:"model/gltf-binary"}),true);
    }
-  }catch(error){status.textContent=(name==="ali"?"Goca Ali":"Küçük Veli")+" 3D modeli yüklenemedi: "+(error?.message||"Ağ veya depolama hatası")}
+   if(!slots[name])modelLoadFailures.push(name==="ali"?"Goca Ali":"Küçük Veli");
+  }catch(error){
+   modelLoadFailures.push(name==="ali"?"Goca Ali":"Küçük Veli");
+   status.textContent=(name==="ali"?"Goca Ali":"Küçük Veli")+" modeli yüklenemedi: "+(error?.message||"Ağ veya depolama hatası");
+  }
  })).then(()=>{
   const loaded=Object.values(slots).filter(Boolean).length;
-  if(loaded)status.textContent=loaded+" animasyonlu 3D sunucu hazır. Prosedürel modeller aktif; özel GLB modelleri yüklenirse bunların yerini alır.";
+  if(loaded===2)status.textContent="Goca Ali ve Küçük Veli'nin iki GLB 3D modeli yüklendi. Animasyon, iskelet ve yüz hedefleri aşağıdaki tanıda listeleniyor.";
+  else if(loaded===1)status.textContent="2 modelden 1'i yüklendi. Eksik model: "+(modelLoadFailures.join(", ")||"yükleme kontrol ediliyor")+". Diğer sunucu için yedek 3D karakter kullanılıyor.";
+  else status.textContent="GLB modelleri yüklenemedi. Yedek 3D karakterler gösteriliyor. "+(modelLoadFailures.join(", ")||"Dosya bağlantısını kontrol et.");
  });
  // Prosedürel karakterler hazır olduğundan bekleme katmanı gösterilmez.
  const clock=new THREE.Clock();
  function resizeStage(){
   const width=Math.max(1,Math.floor(stage.clientWidth||canvas.clientWidth||960));
   const height=Math.max(1,Math.round(width*9/16));
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
   renderer.setSize(width,height,false);
   camera.aspect=width/height;
   camera.updateProjectionMatrix();
