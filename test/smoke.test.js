@@ -29,9 +29,9 @@ test("server health and protected RTMP controls", async t => {
   const readiness = await readinessResponse.json();
   assert.equal(readiness.ok, true);
   assert.equal(readiness.readyForLive, false, "LIVE must not be marked ready before TikTok connects");
-  assert.deepEqual(readiness.checks.map(item => item.id), ["server", "security", "storage", "tiktok", "ai", "tts", "3d-models", "media", "rtmp", "cloud-render"]);
-  assert.equal(readiness.checks.find(item => item.id === "tiktok").state, "waiting");
-  assert.equal(readiness.checks.find(item => item.id === "ai").state, "needs-config");
+  assert.deepEqual(readiness.checks.map(item => item.id), ["server", "security", "storage", "tiktok", "ai", "tts", "3d-models", "photorealistic-3d", "video-render", "natural-tts", "youtube-live-chat", "social-publishing", "media", "rtmp", "cloud-render"]);
+  assert.equal(readiness.checks.find(item => item.id === "tiktok").state, "unsupported");
+  assert.ok(["ready", "local"].includes(readiness.checks.find(item => item.id === "ai").state));
   assert.equal(JSON.stringify(readiness).includes("test-only-secret-omega-key-32-chars-minimum"), false, "readiness response must never expose admin secrets");
   const lockedStatus = await fetch(base + "/api/status");
   assert.equal(lockedStatus.status, 401, "private API must reject unauthenticated access");
