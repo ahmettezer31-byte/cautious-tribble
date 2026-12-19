@@ -205,6 +205,62 @@ async function say(host,text,interrupt=false){
     utterance.onend=utterance.onerror=()=>{currentSpeechStartedAt=0;currentSpeakingHost="";clearHostPoses()};speechSynthesis.speak(utterance);return true;
   }
 }
+const OMEGA_OFFLINE_LINES={
+ ali:[
+ "Veli, bugün pazarlıkta önce ürünü değil, satıcının ne kadar acele ettiğini anlamaya çalışacağız.",
+ "Bir malın fiyatını sormak kolaydır. Asıl mesele, o fiyatın neden öyle olduğunu öğrenmek.",
+ "Ben hesap yapmadan adım atmam. Sen de hesap makinesini görünce kaçma yeter.",
+ "Şu dükkânda herkes çok konuşuyor. Demek ki sessizce fiyat araştıran biziz.",
+ "Alışta acele eden, satışta beklemek zorunda kalır. Bu işin sabır tarafı da var.",
+ "Bir traktörün kaportası parlayabilir ama önce motorun sesini dinleyeceğiz.",
+ "Sen pazarlığa girince fiyat düşüyor mu bilmiyorum, ama benim tansiyon yükseliyor.",
+ "Bugün hedefimiz çok kazanmak değil, yanlış karar vermemek.",
+ "Satıcıya önce çayını içir. Sonra fiyatı konuş. İnsan bazen çaydan sonra yumuşar.",
+ "Kâr defterine yazmadan önce masraf defterini aç. Yol parası da para.",
+ "Bir malı beğenmek başka, o malı doğru fiyata almak başka iştir.",
+ "Bana göre iyi tüccar, her fırsata atlayan değil, kötü fırsatı tanıyandır.",
+ "Veli, senin fikrini alacağım ama önce şu heyecanını bir kenara park et.",
+ "Bugün pazarlıkta üç şey soracağız: geçmişi, durumu ve son fiyatı.",
+ "Satış yapınca seviniyoruz; masrafları çıkarınca gerçek yüzümüzü görüyoruz.",
+ "Bir köyden eli boş dönmek de tecrübedir. Yeter ki cebimiz boş dönmesin.",
+ "Hesabı sağlam tutarsak, yolumuz uzun olsa da başımız ağrımaz.",
+ "Ben bu işe gönül verdim ama gönül, muhasebe tutmuyor Veli."
+ ],
+ veli:[
+ "Ali abi, ben heyecanlanmıyorum. Sadece fırsat görünce gözlerim kendi kendine büyüyor.",
+ "Satıcı çay ikram ettiyse fiyatı da ikram etsin. İkramın devamı gelsin.",
+ "Ben fiyatı düşürürüm de sen her seferinde masraf çıkarıp hevesimi söndürüyorsun.",
+ "Traktörün sesini dinledim abi. Sanki o da satışa çıkmak istemiyor.",
+ "Pazarlıkta susmak önemli diyorlar. Ben susunca satıcı iyi misin diye soruyor.",
+ "Bir malı almadan önce araştıracağız. Sonra da almamak için iyi bir sebep bulacağız.",
+ "Benim hesap makinesi hazır. Yalnız bazen tuşlara heyecandan iki kere basıyorum.",
+ "Abi, satıcı son fiyat dedi. Ben de son sorumu sordum: Bu gerçekten son mu?",
+ "Kârı hesapladım. Bir de yemeği, yolu, konaklamayı ekleyince kâr tatile çıktı.",
+ "Ben fırsat kaçırmam abi. En fazla fırsat beni görünce yön değiştirir.",
+ "Önce malı inceleyelim, sonra fiyatı konuşalım. Bu cümleyi senden öğrendim.",
+ "Satıcı çok emin konuşuyor. Ben de çok emin dinliyorum. Ortada bir denge var.",
+ "Bugün pazarlıkta sakin olacağım. Ama fiyatı duyunca yüzümün ne yapacağına karışamam.",
+ "Abi, sen tecrübeyi anlatıyorsun, ben de o sırada indirim ihtimalini düşünüyorum.",
+ "Bence en iyi alışveriş, eve dönünce tekrar hesap yapmak zorunda kalmadığımız alışveriş.",
+ "Ben bu işi çözdüm: Önce soracağız, sonra bakacağız, en son da düşünmek için süre isteyeceğiz.",
+ "Satıcıya güvenelim ama kontrolü de bırakmayalım. Senin meşhur sözün bu değil miydi?",
+ "Ali abi, bugün az konuşup çok dinleyeceğim. İlk beş dakika için söz veriyorum."
+ ]
+};
+const omegaOfflineCursor={ali:0,veli:0};
+function nextOmegaOfflineLine(host){
+ const lines=OMEGA_OFFLINE_LINES[host]||OMEGA_OFFLINE_LINES.ali;
+ for(let i=0;i<lines.length;i++){
+  const index=(omegaOfflineCursor[host]+i)%lines.length;
+  const line=lines[index];
+  if(!String(lastContext||"").includes(line)){
+   omegaOfflineCursor[host]=(index+1)%lines.length;
+   return line;
+  }
+ }
+ omegaOfflineCursor[host]=(omegaOfflineCursor[host]+1)%lines.length;
+ return lines[omegaOfflineCursor[host]];
+}
 async function askAI(host,context,interrupt=false){
   if(aiBusy||(isSpeaking()&&!interrupt))return false;
   aiBusy=true;
@@ -227,6 +283,15 @@ async function askAI(host,context,interrupt=false){
     if(spoke){hostTurn=host==="ali"?"veli":"ali";lastAutoDialogueAt=Date.now();nextAutoAttemptAt=0;}else{nextAutoAttemptAt=Date.now()+15000;}
     return spoke;
   }catch(e){
+    const isViewerReply=String(context||"").includes("Gerçek TikTok yorumu/olayı:");
+    if(!isViewerReply&&!interrupt&&!autoPaused){
+      const offlineLine=nextOmegaOfflineLine(host);
+      $("connectionText").textContent="Üretken AI anahtarı bağlı değil. Otopilot yerel özgün diyalog havuzuyla sürüyor; bu bölüm üretken AI değildir.";
+      const spoke=await say(host,offlineLine,false);
+      if(spoke){hostTurn=host==="ali"?"veli":"ali";lastAutoDialogueAt=Date.now();nextAutoAttemptAt=Date.now()+22000;}
+      else nextAutoAttemptAt=Date.now()+15000;
+      return spoke;
+    }
     $("connectionText").textContent="Otomatik AI sohbeti beklemede: "+e.message;
     return false;
   }finally{aiBusy=false}
