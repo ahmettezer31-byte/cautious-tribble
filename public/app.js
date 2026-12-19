@@ -179,9 +179,12 @@ async function say(host,text,interrupt=false){
       node.connect(analyser);analyser.connect(mediaAudioContext.destination);analyser.connect(mediaMixDestination);
       cleanupAudioGraph=()=>{try{node.disconnect();analyser.disconnect()}catch{}activeMouthAnalyser=null};
     }
-    audio.ontimeupdate=()=>{if(audio.duration>0)window.Omega3D?.setSpeechProgress?.(host,text,audio.currentTime/audio.duration)};
+    let mouthRaf=0;
+    const stopMouthSync=()=>{if(mouthRaf)cancelAnimationFrame(mouthRaf);mouthRaf=0};
+    const syncMouth=()=>{if(currentSpeechAudio!==audio||audio.paused)return;if(audio.duration>0)window.Omega3D?.setSpeechProgress?.(host,text,audio.currentTime/audio.duration);mouthRaf=requestAnimationFrame(syncMouth)};
+    audio.onplay=()=>{stopMouthSync();syncMouth()};
     await audio.play();
-    await new Promise((resolve,reject)=>{audio.onended=()=>{cleanupAudioGraph();resolve()};audio.onpause=()=>{if(audio.currentTime<audio.duration){cleanupAudioGraph();resolve()}};audio.onerror=()=>{cleanupAudioGraph();reject(new Error("Ses dosyası oynatılamadı."))}});
+    await new Promise((resolve,reject)=>{audio.onended=()=>{stopMouthSync();cleanupAudioGraph();resolve()};audio.onpause=()=>{if(audio.currentTime<audio.duration){stopMouthSync();cleanupAudioGraph();resolve()}};audio.onerror=()=>{stopMouthSync();cleanupAudioGraph();reject(new Error("Ses dosyası oynatılamadı."))}});
     if(currentSpeechAudio!==audio)return false;
     audio.pause();audio.src="";URL.revokeObjectURL(url);currentSpeechUrl="";
     currentSpeechAudio=null;audioSpeaking=false;currentSpeakingHost="";activeMouthAnalyser=null;currentSpeechStartedAt=0;clearHostPoses();
