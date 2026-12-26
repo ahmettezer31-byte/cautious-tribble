@@ -459,6 +459,21 @@ function onChat(data) {
   recentComments.set(commentKey, Date.now());
   const viewerMemory = rememberViewer(user, nickname, "comment", { comment });
   recordEvent("comment", { nickname, username, comment, viewerMemory });
+  const quiz = ensureQuizState();
+  const answerMatch = comment.trim().match(/^([ABCD])(?:[.!\s]|$)/i);
+  if (quiz.active && quiz.current && username && answerMatch) {
+    const answerKey = username.toLocaleLowerCase("tr");
+    if (!quiz.answered[answerKey]) {
+      const answer = answerMatch[1].toUpperCase();
+      const correct = answer === quiz.current.answer;
+      quiz.answered[answerKey] = { answer, correct, at: new Date().toISOString() };
+      quiz.scores[nickname] ||= { correct: 0, answered: 0 };
+      quiz.scores[nickname].answered += 1;
+      if (correct) quiz.scores[nickname].correct += 1;
+      save();
+      emit("quiz", { type: "answer", nickname, answer, correct, scores: quiz.scores, questionIndex: quiz.index });
+    }
+  }
 }
 function onLike(data) {
   if (isDuplicateProviderEvent(data, "like")) return;
