@@ -1569,6 +1569,113 @@ app.get("/api/show-memory", (_, res) => {
     }))
   });
 });
+
+function ensureQuizState() {
+  db.quiz ||= { used: [], batch: [], round: 0, index: 0, active: false, current: null, scores: {}, answered: {}, history: [] };
+  db.quiz.used ||= []; db.quiz.batch ||= []; db.quiz.scores ||= {}; db.quiz.answered ||= {}; db.quiz.history ||= [];
+  return db.quiz;
+}
+function quizNorm(value) { return normalize(String(value || "")).join(" ").slice(0, 300); }
+async function generateQuizBatch() {
+  const quiz = ensureQuizState();
+  const apiKey = process.env.GEMINI_API_KEY;
+  const custom = !!(process.env.AI_API_URL && process.env.AI_API_KEY && process.env.AI_MODEL);
+  if (!apiKey && !custom) throw new Error("Yeni soru üretimi için Render'da GEMINI_API_KEY veya AI sağlayıcı ayarı gerekli.");
+  const recent = quiz.used.slice(-500).map(x => x.question);
+  const prompt = "Türkiye Türkçesinde genel kültür bilgi yarışması için TAM 10 yeni soru üret. Alanları dengeli dağıt: Türkiye tarihi, dünya tarihi, coğrafya, bilim, doğa, sanat, edebiyat, spor ve gündelik genel kültür. Her soru tek ve tartışmasız doğru cevaba sahip olsun. Güncel ve hızla değişen bilgi sorma. Sorular birbirinden farklı olsun. Daha önce sorulanlarla aynı veya anlamca çok yakın soru üretme. Yalnızca geçerli JSON döndür: {\\"questions\\":[{\\"question\\":\\"...\\",\\"options\\":{\\"A\\":\\"...\\",\\"B\\":\\"...\\",\\"C\\":\\"...\\",\\"D\\":\\"...\\"},\\"answer\\":\\"A\\",\\"explanation\\":\\"...\\"}]} Son sorulmuş sorular (tekrar etme): " + JSON.stringify(recent.slice(-250));
+  let raw = "";
+  if (apiKey) {
+    const model = String(process.env.GEMINI_MODEL || "gemini-3.8-flash").replace(/[^a-zA-Z0-9._-]/g, "").slice(0, 80);
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
+      method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.8, responseMimeType: "application/json", maxOutputTokens: 3500 } }),
+      signal: AbortSignal.timeout(30000)
+    });
+    if (!response.ok) throw new Error("Soru üretimi başarısız (Gemini HTTP " + response.status + ").");
+    const data = await response.json();
+    raw = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("\n");
+  } else {
+    const response = await fetch(process.env.AI_API_URL, {
+      method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + process.env.AI_API_KEY },
+      body: JSON.stringify({ model: process.env.AI_MODEL, messages: [{ role: "system", content: "Yalnızca istenen JSON nesnesini üret." }, { role: "user", content: prompt }], temperature: 0.8, max_tokens: 3500 }),
+      signal: AbortSignal.timeout(30000)
+    });
+    if (!response.ok) throw new Error("Soru üretimi başarısız (AI HTTP " + response.status + ").");
+    const data = await response.json(); raw = data.choices?.[0]?.message?.content || "";
+  }
+  const clean = String(raw).replace(/^\x60\x60\x60(?:json)?\s*/i, "").replace(/\s*\x60\x60\x60$/, "").trim();
+  const parsed = JSON.parse(clean);
+  const candidates = Array.isArray(parsed.questions) ? parsed.questions : [];
+  const seen = new Set(quiz.used.map(x => quizNorm(x.question)));
+  const batch = [];
+  for (const item of candidates) {
+    const question = String(item.question || "").trim().slice(0, 400);
+    const options = item.options || {};
+    const answer = String(item.answer || "").trim().toUpperCase();
+    const norm = quizNorm(question);
+    if (!question || !["A","B","C","D"].includes(answer) || !["A","B","C","D"].every(k => typeof options[k] === "string" && options[k].trim()) || seen.has(norm)) continue;
+    seen.add(norm);
+    batch.push({ id: cryptoRandom(), question, options: Object.fromEntries(["A","B","C","D"].map(k => [k, String(options[k]).trim().slice(0,180)])), answer, explanation: String(item.explanation || "").trim().slice(0,400) });
+    if (batch.length === 10) break;
+  }
+  if (batch.length !== 10) throw new Error("AI 10 benzersiz ve geçerli soru üretemedi. Yeni bir paket iste.");
+  return batch;
+}
+app.get("/api/quiz/state", (_req, res) => {
+  const q = ensureQuizState();
+  const current = q.current ? { ...q.current, answer: undefined, explanation: undefined } : null;
+  res.set("Cache-Control", "no-store");
+  res.json({ active: q.active, round: q.round, index: q.index, current, scores: q.scores, batchRemaining: q.batch.length, totalUsed: q.used.length, liveConnected: !!liveStatus.connected });
+});
+app.post("/api/quiz/start", async (_req, res) => {
+  const q = ensureQuizState();
+  try {
+    if (!q.batch.length) q.batch = await generateQuizBatch();
+    q.round += 1; q.index = 0; q.active = true; q.current = null; q.answered = {};
+    save(); res.json({ ok: true, round: q.round, totalUsed: q.used.length, batchRemaining: q.batch.length });
+  } catch (error) { res.status(503).json({ error: String(error.message || error) }); }
+});
+app.post("/api/quiz/next", async (_req, res) => {
+  const q = ensureQuizState();
+  if (!q.active) return res.status(409).json({ error: "Önce yarışmayı başlat." });
+  if (q.current) {
+    q.used.push({ question: q.current.question, at: new Date().toISOString() });
+    q.history.push({ question: q.current.question, round: q.round, index: q.index });
+    q.history = q.history.slice(-1000); q.current = null;
+  }
+  if (q.index >= 10) {
+    q.active = false; q.batch = [];
+    try { q.batch = await generateQuizBatch(); }
+    catch (error) { save(); return res.status(503).json({ error: "10 soruluk tur tamamlandı. Yeni tur için soru üretimi bekliyor: " + String(error.message || error) }); }
+    q.round += 1; q.index = 0; q.answered = {};
+  }
+  if (!q.batch.length) {
+    try { q.batch = await generateQuizBatch(); }
+    catch (error) { return res.status(503).json({ error: String(error.message || error) }); }
+  }
+  q.current = q.batch.shift();
+  q.index += 1; q.active = true; q.answered = {};
+  save();
+  res.json({ ok: true, round: q.round, index: q.index, current: { id: q.current.id, question: q.current.question, options: q.current.options }, scores: q.scores, batchRemaining: q.batch.length });
+});
+app.post("/api/quiz/answer", (req, res) => {
+  const q = ensureQuizState();
+  const username = cleanName(req.body?.username || "");
+  const answer = String(req.body?.answer || "").trim().toUpperCase();
+  if (!q.active || !q.current) return res.status(409).json({ error: "Şu anda açık soru yok." });
+  if (!username || !["A","B","C","D"].includes(answer)) return res.status(400).json({ error: "Kullanıcı adı ve A/B/C/D cevabı gerekli." });
+  const key = username.toLocaleLowerCase("tr");
+  if (q.answered[key]) return res.status(409).json({ error: "Bu soruya daha önce cevap verdin." });
+  const correct = answer === q.current.answer;
+  q.answered[key] = { answer, correct, at: new Date().toISOString() };
+  q.scores[username] ||= { correct: 0, answered: 0 };
+  q.scores[username].answered += 1;
+  if (correct) q.scores[username].correct += 1;
+  save();
+  emit("quiz", { type: "answer", username, answer, correct, scores: q.scores, questionIndex: q.index });
+  res.json({ ok: true, correct, scores: q.scores });
+});
+
 app.get("/api/health", (_, res) => {
   const memory = process.memoryUsage();
   res.set("Cache-Control", "no-store");
